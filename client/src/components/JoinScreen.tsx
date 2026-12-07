@@ -2,7 +2,12 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { AlertCircle, ArrowRight, Camera, Clock, KeyRound, Lock, Trash2 } from 'lucide-react';
 import type { ActionAck, RoomPublicState } from '@yilbasi/shared';
-import { compressAndUploadAvatar } from '../lib/avatarUpload.js';
+import {
+  clearCachedAvatar,
+  compressAndUploadAvatar,
+  ensureCachedAvatarUploaded,
+  readCachedAvatar,
+} from '../lib/avatarUpload.js';
 import { soundEngine } from '../lib/soundEngine.js';
 import type { SavedPlayerSession } from '../hooks/useGameClient.js';
 import { VipAvatarBadge } from './ui/VipAvatarBadge.js';
@@ -30,10 +35,13 @@ export function JoinScreen({
   onResumeSession,
   onDiscardSavedSession,
 }: JoinScreenProps) {
+  const [initialCachedAvatar] = useState(() => readCachedAvatar());
   const [nickname, setNickname] = useState('');
   const [entryPin, setEntryPin] = useState('');
-  const [avatarId, setAvatarId] = useState<string | undefined>(undefined);
-  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | undefined>(undefined);
+  const [avatarId, setAvatarId] = useState<string | undefined>(initialCachedAvatar?.avatarId);
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | undefined>(
+    initialCachedAvatar?.dataUrl
+  );
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -87,10 +95,20 @@ export function JoinScreen({
     }
     soundEngine.playPop();
     setSubmitting(true);
+    let resolvedAvatarId = avatarId;
+    if (avatarPreviewUrl && avatarPreviewUrl.startsWith('data:image/')) {
+      const ensured = await ensureCachedAvatarUploaded(avatarPreviewUrl, avatarId);
+      if (ensured) {
+        resolvedAvatarId = ensured;
+        setAvatarId(ensured);
+      } else {
+        resolvedAvatarId = undefined;
+      }
+    }
     const res = await onJoin({
       nickname: trimmed,
       entryPin: trimmedPin,
-      avatarId,
+      avatarId: resolvedAvatarId,
       honeypot,
       formOpenedAt: openedAtRef.current,
     });
@@ -273,6 +291,7 @@ export function JoinScreen({
                         <button
                           type="button"
                           onClick={() => {
+                            clearCachedAvatar();
                             setAvatarId(undefined);
                             setAvatarPreviewUrl(undefined);
                           }}

@@ -1,3 +1,43 @@
+const STORAGE_CACHED_AVATAR = 'yilbasi2027_cached_avatar';
+
+export interface CachedAvatar {
+  dataUrl: string;
+  avatarId?: string;
+}
+
+export function readCachedAvatar(): CachedAvatar | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_CACHED_AVATAR);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedAvatar> | null;
+    if (!parsed || typeof parsed.dataUrl !== 'string' || !parsed.dataUrl.startsWith('data:image/')) {
+      return null;
+    }
+    return {
+      dataUrl: parsed.dataUrl,
+      avatarId: typeof parsed.avatarId === 'string' && parsed.avatarId.length > 0 ? parsed.avatarId : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedAvatar(cached: CachedAvatar): void {
+  try {
+    window.localStorage.setItem(STORAGE_CACHED_AVATAR, JSON.stringify(cached));
+  } catch {
+    // localStorage dolu veya devre dışıysa sessizce devam et
+  }
+}
+
+export function clearCachedAvatar(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_CACHED_AVATAR);
+  } catch {
+    // localStorage devre dışıysa sessizce devam et
+  }
+}
+
 export function resolveAvatarUrl(avatarUrl?: string | null): string | undefined {
   if (!avatarUrl) return undefined;
   if (avatarUrl.startsWith('data:') || avatarUrl.startsWith('http://') || avatarUrl.startsWith('https://')) {
@@ -42,6 +82,61 @@ function renderSquareDataUrl(img: HTMLImageElement, size: number, quality: numbe
   return canvas.toDataURL('image/jpeg', quality);
 }
 
+export async function uploadAvatarDataUrl(dataUrl: string): Promise<{
+  avatarId: string;
+  avatarUrl: string;
+  previewUrl: string;
+}> {
+  const apiBase = import.meta.env.VITE_API_URL ?? '';
+  const res = await fetch(`${apiBase}/api/avatar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ dataUrl }),
+  });
+
+  const json = (await res.json().catch(() => null)) as
+    | { ok?: boolean; avatarId?: string; avatarUrl?: string; message?: string }
+    | null;
+
+  if (!res.ok || !json?.ok || !json.avatarId || !json.avatarUrl) {
+    throw new Error(json?.message ?? 'Fotoğraf yüklenemedi. Lütfen tekrar deneyin.');
+  }
+
+  writeCachedAvatar({ dataUrl, avatarId: json.avatarId });
+
+  return {
+    avatarId: json.avatarId,
+    avatarUrl: json.avatarUrl,
+    previewUrl: dataUrl,
+  };
+}
+
+export async function ensureCachedAvatarUploaded(
+  dataUrl: string,
+  currentAvatarId?: string
+): Promise<string | undefined> {
+  const apiBase = import.meta.env.VITE_API_URL ?? '';
+  if (currentAvatarId) {
+    try {
+      const checkRes = await fetch(`${apiBase}/api/avatar/${encodeURIComponent(currentAvatarId)}`, {
+        method: 'HEAD',
+      });
+      if (checkRes.ok) {
+        return currentAvatarId;
+      }
+    } catch {
+      // Sunucu kontrolü başarısızsa yeniden yüklemeyi dene
+    }
+  }
+
+  try {
+    const uploaded = await uploadAvatarDataUrl(dataUrl);
+    return uploaded.avatarId;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function compressAndUploadAvatar(file: File): Promise<{
   avatarId: string;
   avatarUrl: string;
@@ -60,24 +155,5 @@ export async function compressAndUploadAvatar(file: File): Promise<{
     dataUrl = renderSquareDataUrl(img, 128, 0.68);
   }
 
-  const apiBase = import.meta.env.VITE_API_URL ?? '';
-  const res = await fetch(`${apiBase}/api/avatar`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ dataUrl }),
-  });
-
-  const json = (await res.json().catch(() => null)) as
-    | { ok?: boolean; avatarId?: string; avatarUrl?: string; message?: string }
-    | null;
-
-  if (!res.ok || !json?.ok || !json.avatarId || !json.avatarUrl) {
-    throw new Error(json?.message ?? 'Fotoğraf yüklenemedi. Lütfen tekrar deneyin.');
-  }
-
-  return {
-    avatarId: json.avatarId,
-    avatarUrl: json.avatarUrl,
-    previewUrl: dataUrl,
-  };
+  return uploadAvatarDataUrl(dataUrl);
 }
