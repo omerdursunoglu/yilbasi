@@ -190,6 +190,7 @@ export class RoomManager {
   private readonly chatMessages: ChatMessagePublic[] = [];
   private completedGames: CompletedGameRecord[] = [];
   private podium: PodiumSummary | null = null;
+  private lastGamePodium: PodiumSummary | null = null;
   private activeGame: AnyGameInternalState | null = null;
 
   private activeConnectionsCountProvider: () => number = () => 0;
@@ -935,6 +936,7 @@ export class RoomManager {
     this.pendingModeration.length = 0;
     this.panicNotice = null;
     this.podium = null;
+    this.lastGamePodium = null;
     this.isPaused = false;
     this.pausedAt = null;
 
@@ -1030,6 +1032,7 @@ export class RoomManager {
         this.pausedAt = null;
         this.activeGame = null;
         this.podium = null;
+        this.lastGamePodium = null;
         this.panicNotice = null;
         this.completedGames = [];
         this.pendingModeration.length = 0;
@@ -1051,6 +1054,7 @@ export class RoomManager {
         this.pausedAt = null;
         this.activeGame = null;
         this.podium = null;
+        this.lastGamePodium = null;
         this.panicNotice = null;
         this.completedGames = [];
         this.waitingQueue.clear();
@@ -1151,6 +1155,7 @@ export class RoomManager {
       case 'back-to-lobby': {
         this.activeGame = null;
         this.podium = null;
+        this.lastGamePodium = null;
         this.pendingModeration.length = 0;
         this.panicNotice = null;
         this.isPaused = false;
@@ -1168,6 +1173,9 @@ export class RoomManager {
         if (this.roomPhase === 'in-game' && this.activeGame) {
           return { ok: false, message: 'Önce aktif oyunu bitirmelisin.' };
         }
+        if (this.roomPhase !== 'podium') {
+          this.lastGamePodium = null;
+        }
         const overallLeaderboard = this.buildOverallLeaderboard();
         this.activeGame = null;
         this.pendingModeration.length = 0;
@@ -1176,9 +1184,10 @@ export class RoomManager {
         this.pausedAt = null;
         this.podium = {
           mode: 'final',
+          canToggleGameView: Boolean(this.lastGamePodium),
           gameId: 'overall',
           gameTitle: 'Nihai Genel Sıralama',
-          finishedAt: now,
+          finishedAt: this.lastGamePodium?.finishedAt ?? now,
           top3: overallLeaderboard.slice(0, 3),
           rankings: overallLeaderboard,
           f1PointsAwarded: [],
@@ -1195,6 +1204,43 @@ export class RoomManager {
         return { ok: true, message: 'Nihai sıralama herkese gösteriliyor!' };
       }
 
+      case 'set-podium-view': {
+        if (!this.roomActive) {
+          return { ok: false, message: 'Önce partiyi başlatmalısın.' };
+        }
+        if (this.roomPhase !== 'podium') {
+          return { ok: false, message: 'Sadece sıralama ekranında görünüm değiştirilebilir.' };
+        }
+        if (action.view === 'game') {
+          if (!this.lastGamePodium) {
+            return { ok: false, message: 'Gösterilecek oyun sıralaması bulunamadı.' };
+          }
+          this.podium = {
+            ...this.lastGamePodium,
+            canToggleGameView: true,
+          };
+          this.store.logAudit(modSessionId, 'set-podium-view', 'view=game', now);
+          this.saveSnapshot('set-podium-view-game', now);
+          this.broadcaster.onStateChanged();
+          return { ok: true, message: 'Bu oyunun sıralaması izleyenlere gösteriliyor.' };
+        }
+        const overallLeaderboard = this.buildOverallLeaderboard();
+        this.podium = {
+          mode: 'final',
+          canToggleGameView: Boolean(this.lastGamePodium),
+          gameId: 'overall',
+          gameTitle: 'Genel Sıralama',
+          finishedAt: this.lastGamePodium?.finishedAt ?? now,
+          top3: overallLeaderboard.slice(0, 3),
+          rankings: overallLeaderboard,
+          f1PointsAwarded: [],
+        };
+        this.store.logAudit(modSessionId, 'set-podium-view', 'view=overall', now);
+        this.saveSnapshot('set-podium-view-overall', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true, message: 'Genel sıralama izleyenlere gösteriliyor.' };
+      }
+
       case 'panic-clear': {
         // ACİL PANİK BUTONU: tüm kullanıcı metinlerini anında temizle ve güvenli ekrana çek
         if (this.activeGame) {
@@ -1203,6 +1249,7 @@ export class RoomManager {
         }
         this.activeGame = null;
         this.podium = null;
+        this.lastGamePodium = null;
         this.pendingModeration.length = 0;
         this.chatMessages.length = 0;
         this.isPaused = false;
@@ -1595,8 +1642,9 @@ export class RoomManager {
     }
 
     const gameLeaderboard = this.buildCurrentGameLeaderboard();
-    this.podium = {
+    const gamePodium: PodiumSummary = {
       mode: 'game',
+      canToggleGameView: true,
       gameId,
       gameTitle: gameMeta.title,
       finishedAt: now,
@@ -1609,6 +1657,8 @@ export class RoomManager {
         f1Points: pl.f1Points,
       })),
     };
+    this.lastGamePodium = gamePodium;
+    this.podium = gamePodium;
 
     this.activeGame = null;
     this.pendingModeration.length = 0;

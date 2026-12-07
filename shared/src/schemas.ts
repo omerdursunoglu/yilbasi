@@ -219,6 +219,10 @@ export const ModActionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('show-final-podium'),
   }),
   z.strictObject({
+    kind: z.literal('set-podium-view'),
+    view: z.enum(['game', 'overall']),
+  }),
+  z.strictObject({
     kind: z.literal('panic-clear'),
   }),
   z.strictObject({

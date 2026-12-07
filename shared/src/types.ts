@@ -248,6 +248,7 @@ export interface LeaderboardEntry {
 
 export interface PodiumSummary {
   mode?: 'game' | 'final';
+  canToggleGameView?: boolean;
   gameId: GameId | 'overall';
   gameTitle: string;
   finishedAt: number;

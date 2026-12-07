@@ -12,7 +12,6 @@ import { FloatingCommsDock } from './components/FloatingCommsDock.js';
 import { JoinScreen } from './components/JoinScreen.js';
 import { ModeratorDrawer } from './components/ModeratorDrawer.js';
 import { ModPendingQueue } from './components/ModPendingQueue.js';
-import { LeaderboardPanel } from './components/LeaderboardPanel.js';
 import { CelebrationOverlay } from './components/CelebrationOverlay.js';
 import { SafeWaitingScreen } from './components/SafeWaitingScreen.js';
 import { AfkBanner } from './components/AfkBanner.js';
@@ -306,8 +305,7 @@ export function App() {
 
                 {roomState.me?.isAfk && <AfkBanner onReturn={returnFromAfk} />}
 
-                <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
-                  <section className="min-w-0 lg:col-span-8">
+                <section className="mx-auto w-full max-w-4xl min-w-0">
                     {roomState.roomPhase === 'safe-waiting' && (
                       <SafeWaitingScreen
                         notice={roomState.panicNotice}
@@ -423,11 +421,6 @@ export function App() {
                       </div>
                     )}
                   </section>
-
-                  <div className="min-w-0 lg:col-span-4">
-                    <LeaderboardPanel roomState={roomState} />
-                  </div>
-                </div>
               </>
             )
           )}
