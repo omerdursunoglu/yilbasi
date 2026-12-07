@@ -88,15 +88,15 @@ export function ModeratorDrawer({
     <div
       role="region"
       aria-label="Moderatör Çekmecesi"
-      className="relative z-30 bg-white/95 px-3 py-4 shadow-[0_18px_40px_-18px_rgba(136,20,74,0.22)] backdrop-blur-xl sm:px-5"
+      className="relative z-30 bg-white/95 px-3 py-4 shadow-[0_18px_40px_-18px_rgba(136,20,74,0.22)] backdrop-blur-xl dark:bg-[#200E19]/95 dark:shadow-[0_18px_40px_-18px_rgba(0,0,0,0.7)] dark:ring-1 dark:ring-[#FFB6D9]/10 sm:px-5"
     >
       <div className="mx-auto max-w-6xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <span className="rounded-full bg-[#FCE6F0] px-3 py-1 font-extrabold text-[#C91868]">
+            <span className="rounded-full bg-[#FCE6F0] px-3 py-1 font-extrabold text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]">
               Ece Yönetim Paneli
             </span>
-            <span className="font-scoreboard font-bold text-[#7D4B65]">
+            <span className="font-scoreboard font-bold text-[#7D4B65] dark:text-[#B488A0]">
               {roomState.mod.activeConnectionsCount} bağlantı • {roomState.mod.bannedCount} engelli
             </span>
           </div>
@@ -117,7 +117,7 @@ export function ModeratorDrawer({
                 <button
                   type="button"
                   onClick={() => setConfirmAction(null)}
-                  className="min-h-[40px] rounded-xl bg-[#FDF2F7] px-3 text-xs font-bold text-[#5F2F48]"
+                  className="min-h-[40px] rounded-xl bg-[#FDF2F7] px-3 text-xs font-bold text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]"
                 >
                   İptal
                 </button>
@@ -126,7 +126,7 @@ export function ModeratorDrawer({
               <button
                 type="button"
                 onClick={() => setConfirmAction('logout')}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#FDF2F7] px-3 text-xs font-bold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#FDF2F7] px-3 text-xs font-bold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" /> Çıkış
               </button>
@@ -135,7 +135,7 @@ export function ModeratorDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE]"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]"
             >
               <ChevronUp className="h-4 w-4" aria-hidden="true" /> Kapat
             </button>
@@ -145,7 +145,7 @@ export function ModeratorDrawer({
         <div
           role="tablist"
           aria-label="Moderatör yönetim sekmeleri"
-          className="grid grid-cols-3 gap-1 rounded-2xl bg-[#FDF2F7] p-1"
+          className="grid grid-cols-3 gap-1 rounded-2xl bg-[#FDF2F7] p-1 dark:bg-[#2B1422]"
         >
           <button
             type="button"
@@ -157,8 +157,8 @@ export function ModeratorDrawer({
             }}
             className={`min-h-[42px] rounded-xl px-2 text-xs font-extrabold transition ${
               activeTab === 'stage'
-                ? 'bg-white text-[#C91868] shadow-xs'
-                : 'text-[#5F2F48] hover:text-[#240B18]'
+                ? 'bg-white text-[#C91868] shadow-xs dark:bg-[#200E19] dark:text-[#FF6BB0]'
+                : 'text-[#5F2F48] hover:text-[#240B18] dark:text-[#DAB5C9] dark:hover:text-[#FCEEF5]'
             }`}
           >
             Sahne &amp; Oyun
@@ -173,8 +173,8 @@ export function ModeratorDrawer({
             }}
             className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition ${
               activeTab === 'security'
-                ? 'bg-white text-[#C91868] shadow-xs'
-                : 'text-[#5F2F48] hover:text-[#240B18]'
+                ? 'bg-white text-[#C91868] shadow-xs dark:bg-[#200E19] dark:text-[#FF6BB0]'
+                : 'text-[#5F2F48] hover:text-[#240B18] dark:text-[#DAB5C9] dark:hover:text-[#FCEEF5]'
             }`}
           >
             <span>Güvenlik &amp; Oda</span>
@@ -194,8 +194,8 @@ export function ModeratorDrawer({
             }}
             className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition ${
               activeTab === 'players'
-                ? 'bg-white text-[#C91868] shadow-xs'
-                : 'text-[#5F2F48] hover:text-[#240B18]'
+                ? 'bg-white text-[#C91868] shadow-xs dark:bg-[#200E19] dark:text-[#FF6BB0]'
+                : 'text-[#5F2F48] hover:text-[#240B18] dark:text-[#DAB5C9] dark:hover:text-[#FCEEF5]'
             }`}
           >
             <span>Oyuncular ({roomState.players.length})</span>
@@ -208,12 +208,12 @@ export function ModeratorDrawer({
         </div>
 
         {activeTab === 'stage' && (
-          <div className="space-y-3 rounded-2xl bg-[#FDF2F7] p-4">
+          <div className="space-y-3 rounded-2xl bg-[#FDF2F7] p-4 dark:bg-[#2B1422]">
             <div className="grid gap-3 lg:grid-cols-12">
               <div className={selectedGame === 'manifest-arena' ? 'lg:col-span-4' : 'lg:col-span-7'}>
                 <label
                   htmlFor="mod-game-select"
-                  className="mb-1.5 block text-[11px] font-extrabold text-[#5F2F48]"
+                  className="mb-1.5 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
                 >
                   Oyun Seçimi
                 </label>
@@ -221,7 +221,7 @@ export function ModeratorDrawer({
                   id="mod-game-select"
                   value={selectedGame}
                   onChange={(e) => onSelectGame(e.target.value as GameId)}
-                  className="min-h-[44px] w-full rounded-xl bg-white px-3 text-sm font-bold text-[#240B18]"
+                  className="min-h-[44px] w-full rounded-xl bg-white px-3 text-sm font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
                 >
                   {GAME_IDS.map((gid) => (
                     <option key={gid} value={gid}>
@@ -235,7 +235,7 @@ export function ModeratorDrawer({
                 <div className="lg:col-span-3">
                   <label
                     htmlFor="mod-arena-category"
-                    className="mb-1.5 block text-[11px] font-extrabold text-[#5F2F48]"
+                    className="mb-1.5 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
                   >
                     Kategori
                   </label>
@@ -251,7 +251,7 @@ export function ModeratorDrawer({
                         },
                       })
                     }
-                    className="min-h-[44px] w-full rounded-xl bg-white px-3 text-sm font-bold text-[#240B18]"
+                    className="min-h-[44px] w-full rounded-xl bg-white px-3 text-sm font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
                   >
                     <option value="mixed">Karışık</option>
                     <option value="music-pop">Müzik &amp; Pop Kültür</option>
@@ -285,7 +285,7 @@ export function ModeratorDrawer({
                   className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
                     settingsOpen
                       ? 'bg-[#C5DF3A] text-[#1A2603]'
-                      : 'bg-white text-[#240B18] hover:bg-[#FCE2EE]'
+                      : 'bg-white text-[#240B18] hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]'
                   }`}
                 >
                   <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -309,7 +309,7 @@ export function ModeratorDrawer({
                       <button
                         type="button"
                         onClick={() => setConfirmAction(null)}
-                        className="min-h-[44px] rounded-xl bg-white px-2.5 text-xs font-bold text-[#5F2F48]"
+                        className="min-h-[44px] rounded-xl bg-white px-2.5 text-xs font-bold text-[#5F2F48] dark:bg-[#200E19] dark:text-[#DAB5C9]"
                       >
                         İptal
                       </button>
@@ -318,7 +318,7 @@ export function ModeratorDrawer({
                     <button
                       type="button"
                       onClick={() => setConfirmAction('end-game')}
-                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-white px-3 text-xs font-extrabold text-[#C91868] hover:bg-[#FCE2EE]"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-white px-3 text-xs font-extrabold text-[#C91868] hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]"
                     >
                       <Trophy className="h-4 w-4" aria-hidden="true" /> Bitir
                     </button>
@@ -340,7 +340,7 @@ export function ModeratorDrawer({
                     <button
                       type="button"
                       onClick={() => setConfirmAction(null)}
-                      className="min-h-[44px] rounded-xl bg-white px-2.5 text-xs font-bold text-[#5F2F48]"
+                      className="min-h-[44px] rounded-xl bg-white px-2.5 text-xs font-bold text-[#5F2F48] dark:bg-[#200E19] dark:text-[#DAB5C9]"
                     >
                       İptal
                     </button>
@@ -356,7 +356,7 @@ export function ModeratorDrawer({
                         void onModAction({ kind: 'back-to-lobby' });
                       }
                     }}
-                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-white px-3 text-xs font-bold text-[#240B18] hover:bg-[#FCE2EE]"
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-white px-3 text-xs font-bold text-[#240B18] hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]"
                   >
                     <Home className="h-4 w-4" aria-hidden="true" /> Lobi
                   </button>
@@ -379,9 +379,9 @@ export function ModeratorDrawer({
 
         {activeTab === 'security' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#FDF2F7] p-4">
-              <div className="flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-3">
-                <label htmlFor="mod-best-n" className="text-xs font-bold text-[#5F2F48]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#FDF2F7] p-4 dark:bg-[#2B1422]">
+              <div className="flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-3 dark:bg-[#200E19]">
+                <label htmlFor="mod-best-n" className="text-xs font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
                   Genel Skor:
                 </label>
                 <select
@@ -393,7 +393,7 @@ export function ModeratorDrawer({
                       val === 'all' ? 'all' : (Number(val) as 3 | 4 | 5);
                     void onModAction({ kind: 'set-best-n', bestN });
                   }}
-                  className="min-h-[36px] rounded-lg bg-[#FDF2F7] px-2 text-xs font-extrabold text-[#C91868]"
+                  className="min-h-[36px] rounded-lg bg-[#FDF2F7] px-2 text-xs font-extrabold text-[#C91868] dark:bg-[#2B1422] dark:text-[#FF6BB0]"
                 >
                   {BEST_N_VALUES.map((v) => (
                     <option key={String(v)} value={String(v)}>
@@ -409,7 +409,7 @@ export function ModeratorDrawer({
                   soundEngine.playCelebration();
                   void onModAction({ kind: 'test-celebration' });
                 }}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE2EE]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]"
               >
                 <PartyPopper className="h-4 w-4" aria-hidden="true" />
                 Kutlama Testi
@@ -427,17 +427,19 @@ export function ModeratorDrawer({
         {activeTab === 'players' && (
           <div className="space-y-3">
             {roomState.mod.waitingQueue.length > 0 && (
-              <div className="rounded-2xl bg-[#EAF4B6] p-4">
-                <h4 className="mb-2.5 text-xs font-extrabold text-[#1A2603]">
+              <div className="rounded-2xl bg-[#EAF4B6] p-4 dark:bg-[#2B3709]">
+                <h4 className="mb-2.5 text-xs font-extrabold text-[#1A2603] dark:text-[#DDF46E]">
                   Bekleme Odası ({roomState.mod.waitingQueue.length})
                 </h4>
                 <div className="flex flex-wrap gap-2">
                   {roomState.mod.waitingQueue.map((w) => (
                     <div
                       key={w.id}
-                      className="flex items-center gap-2 rounded-2xl bg-white py-1 pl-3 pr-1"
+                      className="flex items-center gap-2 rounded-2xl bg-white py-1 pl-3 pr-1 dark:bg-[#200E19]"
                     >
-                      <span className="text-sm font-extrabold text-[#240B18]">{w.nickname}</span>
+                      <span className="text-sm font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+                        {w.nickname}
+                      </span>
                       <button
                         type="button"
                         aria-label={`${w.nickname} oyuncusunu kabul et`}
@@ -474,12 +476,12 @@ export function ModeratorDrawer({
               </div>
             )}
 
-            <div className="rounded-2xl bg-[#FDF2F7] p-4">
-              <h4 className="mb-2.5 text-xs font-extrabold text-[#5F2F48]">
+            <div className="rounded-2xl bg-[#FDF2F7] p-4 dark:bg-[#2B1422]">
+              <h4 className="mb-2.5 text-xs font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]">
                 Odadaki Oyuncular ({roomState.players.length})
               </h4>
               {roomState.players.length === 0 ? (
-                <p className="text-xs font-semibold text-[#7D4B65]">
+                <p className="text-xs font-semibold text-[#7D4B65] dark:text-[#B488A0]">
                   Henüz sahneye katılan oyuncu yok.
                 </p>
               ) : (
@@ -487,7 +489,7 @@ export function ModeratorDrawer({
                   {roomState.players.map((p) => (
                     <div
                       key={p.id}
-                      className="flex items-center gap-2 rounded-full bg-white py-1 pl-1.5 pr-2 text-xs"
+                      className="flex items-center gap-2 rounded-full bg-white py-1 pl-1.5 pr-2 text-xs dark:bg-[#200E19]"
                     >
                       <VipAvatarBadge
                         nickname={p.nickname}
@@ -496,9 +498,19 @@ export function ModeratorDrawer({
                         isConnected={p.isConnected}
                         size="sm"
                       />
-                      <span className="font-extrabold text-[#240B18]">{p.nickname}</span>
-                      {p.isAfk && <span className="font-bold text-[#B45309]">(İzleyici)</span>}
-                      {!p.isConnected && <span className="font-bold text-[#C81E3D]">(Koptu)</span>}
+                      <span className="font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+                        {p.nickname}
+                      </span>
+                      {p.isAfk && (
+                        <span className="font-bold text-[#B45309] dark:text-[#FBBF24]">
+                          (İzleyici)
+                        </span>
+                      )}
+                      {!p.isConnected && (
+                        <span className="font-bold text-[#C81E3D] dark:text-[#FB7185]">
+                          (Koptu)
+                        </span>
+                      )}
 
                       {!p.isModeratorPlayer &&
                         (confirmBanId === p.id ? (
@@ -507,7 +519,7 @@ export function ModeratorDrawer({
                               aria-label="Engel kapsamı"
                               value={banScope}
                               onChange={(e) => setBanScope(e.target.value as DefaultBanScope)}
-                              className="min-h-[36px] rounded-full bg-[#FDF2F7] px-2 text-[11px] font-extrabold text-[#240B18]"
+                              className="min-h-[36px] rounded-full bg-[#FDF2F7] px-2 text-[11px] font-extrabold text-[#240B18] dark:bg-[#2B1422] dark:text-[#FCEEF5]"
                             >
                               <option value="device">Sadece Cihaz</option>
                               <option value="ip-and-device">Cihaz + IP</option>
@@ -520,7 +532,7 @@ export function ModeratorDrawer({
                                   e.target.value === 'perm' ? null : Number(e.target.value)
                                 )
                               }
-                              className="min-h-[36px] rounded-full bg-[#FDF2F7] px-2 text-[11px] font-extrabold text-[#240B18]"
+                              className="min-h-[36px] rounded-full bg-[#FDF2F7] px-2 text-[11px] font-extrabold text-[#240B18] dark:bg-[#2B1422] dark:text-[#FCEEF5]"
                             >
                               <option value="5">5 dk</option>
                               <option value="15">15 dk</option>
@@ -546,7 +558,7 @@ export function ModeratorDrawer({
                             <button
                               type="button"
                               onClick={() => setConfirmBanId(null)}
-                              className="min-h-[36px] rounded-full bg-[#FDF2F7] px-2.5 font-bold text-[#5F2F48]"
+                              className="min-h-[36px] rounded-full bg-[#FDF2F7] px-2.5 font-bold text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]"
                             >
                               İptal
                             </button>
@@ -563,7 +575,7 @@ export function ModeratorDrawer({
                             }}
                             aria-label={`${p.nickname} oyuncusunu odadan çıkar ve engelle`}
                             title="Oyuncuyu Engelle"
-                            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-[#C81E3D] transition hover:bg-[#FFF0F3]"
+                            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-[#C81E3D] transition hover:bg-[#FFF0F3] dark:text-[#FB7185] dark:hover:bg-[#43121E]"
                           >
                             <Ban className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>

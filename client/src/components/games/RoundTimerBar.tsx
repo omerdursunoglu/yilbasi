@@ -36,7 +36,7 @@ export function RoundTimerBar({
 
   if (endsAt == null) {
     return (
-      <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#DDF6EB] px-3.5 py-2 text-xs font-extrabold text-[#06472C]">
+      <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#DDF6EB] px-3.5 py-2 text-xs font-extrabold text-[#06472C] dark:bg-[#0D3826] dark:text-[#6EE7B7]">
         <span className="inline-flex items-center gap-1.5">
           <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
           {isPaused ? 'Duraklatıldı' : (manualLabel ?? 'Sohbet Modu')}
@@ -54,17 +54,17 @@ export function RoundTimerBar({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs font-extrabold">
-        <span className="inline-flex items-center gap-1.5 text-[#7D4B65]">
+        <span className="inline-flex items-center gap-1.5 text-[#7D4B65] dark:text-[#B488A0]">
           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           {isPaused ? 'Duraklatıldı' : 'Kalan Süre'}
         </span>
         <span
           className={`font-scoreboard text-sm font-extrabold ${
             urgent
-              ? 'animate-pulse text-[#C81E3D]'
+              ? 'animate-pulse text-[#C81E3D] dark:text-[#FB7185]'
               : warning
-                ? 'text-[#B45309]'
-                : 'text-[#C91868]'
+                ? 'text-[#B45309] dark:text-[#FBBF24]'
+                : 'text-[#C91868] dark:text-[#FF6BB0]'
           }`}
         >
           {secondsLeft}s
@@ -77,7 +77,7 @@ export function RoundTimerBar({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        className="h-2 w-full overflow-hidden rounded-full bg-[#FDF2F7]"
+        className="h-2 w-full overflow-hidden rounded-full bg-[#FDF2F7] dark:bg-[#2B1422]"
       >
         <div
           className="h-full w-full origin-left rounded-full transition-transform duration-200 ease-linear"

@@ -31,19 +31,19 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     }
 
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#FCE9F2] p-6 text-center text-[#240B18]">
-        <div className="pink-stage-card w-full max-w-md rounded-3xl p-8">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F3] text-[#C81E3D]">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#FCE9F2] p-6 text-center text-[#240B18] dark:bg-[#13070F] dark:text-[#FCEEF5]">
+        <div className="stage-surface w-full max-w-md rounded-3xl p-8">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F3] text-[#C81E3D] dark:bg-[#43121E] dark:text-[#FDA4AF]">
             <AlertTriangle className="h-7 w-7" aria-hidden="true" />
           </div>
-          <h1 className="font-display text-2xl font-extrabold text-[#240B18]">
+          <h1 className="font-display text-2xl font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
             Sahne Yüklenemedi
           </h1>
-          <p className="mt-2 text-sm font-semibold text-[#5F2F48]">
+          <p className="mt-2 text-sm font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
             Geçici bir görüntüleme hatası oluştu. Sayfayı yenileyerek kaldığın yerden devam edebilirsin.
           </p>
           {this.state.message && (
-            <p className="font-scoreboard mt-3 rounded-xl bg-[#FDF0F6] px-3 py-2 text-[11px] font-bold text-[#7D4B65]">
+            <p className="font-scoreboard mt-3 rounded-xl bg-[#FDF0F6] px-3 py-2 text-[11px] font-bold text-[#7D4B65] dark:bg-[#2B1422] dark:text-[#B488A0]">
               {this.state.message}
             </p>
           )}

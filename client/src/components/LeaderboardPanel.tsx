@@ -22,29 +22,29 @@ function PodiumStep({
   const palette =
     position === 1
       ? {
-          bg: 'bg-[#FFF5D6]',
+          bg: 'bg-[#FFF5D6] dark:bg-[#3A2B09]',
           badge: 'bg-[#F5C43D] text-[#240B18]',
           height: 'pt-4 pb-3 min-h-[124px]',
-          scoreColor: 'text-[#8C5A00]',
+          scoreColor: 'text-[#8C5A00] dark:text-[#FCD34D]',
         }
       : position === 2
         ? {
-            bg: 'bg-[#F1F5F9]',
+            bg: 'bg-[#F1F5F9] dark:bg-[#232A38]',
             badge: 'bg-[#CBD5E1] text-[#1E293B]',
             height: 'pt-3 pb-2.5 min-h-[106px]',
-            scoreColor: 'text-[#334155]',
+            scoreColor: 'text-[#334155] dark:text-[#CBD5E1]',
           }
         : {
-            bg: 'bg-[#FDF1E6]',
+            bg: 'bg-[#FDF1E6] dark:bg-[#361F12]',
             badge: 'bg-[#E29A63] text-[#240B18]',
             height: 'pt-3 pb-2.5 min-h-[96px]',
-            scoreColor: 'text-[#7C3F0E]',
+            scoreColor: 'text-[#7C3F0E] dark:text-[#FDBA74]',
           };
 
   return (
     <div
       className={`relative flex flex-col items-center justify-between rounded-2xl px-2 text-center transition ${palette.bg} ${palette.height} ${
-        isMe ? 'ring-2 ring-[#C91868] ring-offset-2 ring-offset-white' : ''
+        isMe ? 'ring-2 ring-[#C91868] ring-offset-2 ring-offset-white dark:ring-[#FF6BB0] dark:ring-offset-[#200E19]' : ''
       }`}
     >
       <span
@@ -63,7 +63,9 @@ function PodiumStep({
       </div>
 
       <div className="mt-1.5 w-full min-w-0">
-        <div className="truncate text-xs font-extrabold text-[#240B18]">{entry.nickname}</div>
+        <div className="truncate text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+          {entry.nickname}
+        </div>
         <div className={`font-scoreboard mt-0.5 text-sm font-extrabold ${palette.scoreColor}`}>
           <NumberTicker value={entry.score} />
           <span className="ml-0.5 text-[11px] font-bold">p</span>
@@ -99,11 +101,13 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
     <aside className="stage-surface flex flex-col rounded-[28px] p-5">
       <div className="mb-3.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Trophy className="h-4 w-4 text-[#C91868]" aria-hidden="true" />
-          <h3 className="font-display text-base font-extrabold text-[#240B18]">Podyum</h3>
+          <Trophy className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+          <h3 className="font-display text-base font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+            Podyum
+          </h3>
         </div>
         {tab === 'overall' && (
-          <span className="font-scoreboard rounded-full bg-[#FDF2F7] px-2.5 py-0.5 text-[10px] font-extrabold text-[#7D4B65]">
+          <span className="font-scoreboard rounded-full bg-[#FDF2F7] px-2.5 py-0.5 text-[10px] font-extrabold text-[#7D4B65] dark:bg-[#2B1422] dark:text-[#B488A0]">
             {roomState.bestN === 'all' ? 'Tüm Oyunlar' : `En İyi ${roomState.bestN}`}
           </span>
         )}
@@ -113,7 +117,7 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
       <div
         role="tablist"
         aria-label="Sıralama görünümü"
-        className="relative mb-4 grid grid-cols-2 rounded-2xl bg-[#FDF2F7] p-1"
+        className="relative mb-4 grid grid-cols-2 rounded-2xl bg-[#FDF2F7] p-1 dark:bg-[#2B1422]"
       >
         <button
           type="button"
@@ -124,7 +128,9 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
             setTab('current');
           }}
           className={`relative z-10 min-h-[40px] rounded-xl px-2 text-xs font-extrabold transition-colors ${
-            tab === 'current' ? 'text-[#1A2603]' : 'text-[#5F2F48] hover:text-[#240B18]'
+            tab === 'current'
+              ? 'text-[#1A2603]'
+              : 'text-[#5F2F48] hover:text-[#240B18] dark:text-[#DAB5C9] dark:hover:text-[#FCEEF5]'
           }`}
         >
           {tab === 'current' && (
@@ -146,7 +152,9 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
             setTab('overall');
           }}
           className={`relative z-10 min-h-[40px] rounded-xl px-2 text-xs font-extrabold transition-colors ${
-            tab === 'overall' ? 'text-white' : 'text-[#5F2F48] hover:text-[#240B18]'
+            tab === 'overall'
+              ? 'text-white'
+              : 'text-[#5F2F48] hover:text-[#240B18] dark:text-[#DAB5C9] dark:hover:text-[#FCEEF5]'
           }`}
         >
           {tab === 'overall' && (
@@ -161,7 +169,7 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
       </div>
 
       {entries.length === 0 ? (
-        <div className="rounded-2xl bg-[#FDF2F7] p-6 text-center text-xs font-bold text-[#7D4B65]">
+        <div className="rounded-2xl bg-[#FDF2F7] p-6 text-center text-xs font-bold text-[#7D4B65] dark:bg-[#2B1422] dark:text-[#B488A0]">
           İlk puanlar burada belirecek.
         </div>
       ) : (
@@ -207,18 +215,18 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
           )}
 
           {rest.length > 0 && (
-            <div className="divide-y divide-[#C91868]/8">
+            <div className="divide-y divide-[#C91868]/8 dark:divide-[#FF6BB0]/10">
               {visibleRest.map((entry) => {
                 const isMe = entry.playerId === myId;
                 return (
                   <div
                     key={entry.playerId}
                     className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 transition ${
-                      isMe ? 'bg-[#FCE6F0]' : ''
+                      isMe ? 'bg-[#FCE6F0] dark:bg-[#471F36]' : ''
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="font-scoreboard w-5 shrink-0 text-center text-xs font-extrabold text-[#7D4B65]">
+                      <span className="font-scoreboard w-5 shrink-0 text-center text-xs font-extrabold text-[#7D4B65] dark:text-[#B488A0]">
                         {entry.rank}
                       </span>
 
@@ -231,19 +239,19 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
 
                       <div className="min-w-0">
                         <div className="flex items-center gap-1">
-                          <span className="truncate text-sm font-extrabold text-[#240B18]">
+                          <span className="truncate text-sm font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
                             {entry.nickname}
                           </span>
                           {entry.isModeratorPlayer && (
-                            <Crown className="h-3.5 w-3.5 shrink-0 text-[#D99B00]" aria-hidden="true" />
+                            <Crown className="h-3.5 w-3.5 shrink-0 text-[#D99B00] dark:text-[#F5C43D]" aria-hidden="true" />
                           )}
                         </div>
                       </div>
                     </div>
 
-                    <span className="font-scoreboard shrink-0 text-sm font-extrabold text-[#C91868]">
+                    <span className="font-scoreboard shrink-0 text-sm font-extrabold text-[#C91868] dark:text-[#FF6BB0]">
                       <NumberTicker value={entry.score} />
-                      <span className="ml-0.5 text-[11px] font-bold text-[#7D4B65]">p</span>
+                      <span className="ml-0.5 text-[11px] font-bold text-[#7D4B65] dark:text-[#B488A0]">p</span>
                     </span>
                   </div>
                 );
@@ -256,7 +264,7 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
                     soundEngine.playPop();
                     setShowAllRows((v) => !v);
                   }}
-                  className="mt-2 min-h-[40px] w-full rounded-xl bg-[#FDF2F7] text-xs font-extrabold text-[#C91868] hover:bg-[#FCE2EE]"
+                  className="mt-2 min-h-[40px] w-full rounded-xl bg-[#FDF2F7] text-xs font-extrabold text-[#C91868] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]"
                 >
                   {showAllRows ? 'Daralt' : `Tümünü Gör (+${rest.length - 6})`}
                 </button>

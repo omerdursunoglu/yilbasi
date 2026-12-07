@@ -34,11 +34,11 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
   return (
     <div className="stage-surface space-y-6 rounded-[28px] p-5 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FCE6F0] px-3 py-1 text-xs font-extrabold text-[#C91868]">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FCE6F0] px-3 py-1 text-xs font-extrabold text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]">
           <Zap className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Bilgi Arenası • {state.question.categoryLabel}</span>
         </div>
-        <span className="font-scoreboard rounded-full bg-[#FDF2F7] px-3 py-1 text-xs font-extrabold text-[#5F2F48]">
+        <span className="font-scoreboard rounded-full bg-[#FDF2F7] px-3 py-1 text-xs font-extrabold text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]">
           {state.roundNumber} / {state.totalRounds}
         </span>
       </div>
@@ -50,7 +50,7 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
         isPaused={isPaused}
       />
 
-      <h2 className="font-display text-2xl font-extrabold leading-snug text-[#240B18] sm:text-3xl">
+      <h2 className="font-display text-2xl font-extrabold leading-snug text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
         {state.question.prompt}
       </h2>
 
@@ -76,12 +76,12 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
               }}
               className={`group flex min-h-[64px] items-center justify-between gap-3 rounded-2xl p-4 text-left transition active:scale-[0.98] ${
                 isCorrect
-                  ? 'bg-[#DDF6EB] text-[#06472C] ring-2 ring-[#0C7A4D]'
+                  ? 'bg-[#DDF6EB] text-[#06472C] ring-2 ring-[#0C7A4D] dark:bg-[#0D3826] dark:text-[#6EE7B7] dark:ring-[#34D399]'
                   : isWrongMine
-                    ? 'bg-[#FFF0F3] text-[#9F1239] ring-2 ring-[#C81E3D]'
+                    ? 'bg-[#FFF0F3] text-[#9F1239] ring-2 ring-[#C81E3D] dark:bg-[#43121E] dark:text-[#FDA4AF] dark:ring-[#FB7185]'
                     : isMine
-                      ? 'bg-[#FCE2EE] text-[#240B18] ring-2 ring-[#C91868]'
-                      : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE]'
+                      ? 'bg-[#FCE2EE] text-[#240B18] ring-2 ring-[#C91868] dark:bg-[#471F36] dark:text-[#FCEEF5] dark:ring-[#FF6BB0]'
+                      : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]'
               } disabled:cursor-default`}
             >
               <div className="flex items-center gap-3.5">
@@ -93,7 +93,7 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
                         ? 'bg-[#C81E3D] text-white'
                         : isMine
                           ? 'bg-[#C91868] text-white'
-                          : 'bg-white text-[#C91868] group-hover:bg-[#C91868] group-hover:text-white'
+                          : 'bg-white text-[#C91868] group-hover:bg-[#C91868] group-hover:text-white dark:bg-[#200E19] dark:text-[#FF6BB0] dark:group-hover:bg-[#C91868] dark:group-hover:text-white'
                   }`}
                 >
                   {OPTION_LABELS[idx]}
@@ -102,10 +102,14 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
-                {isCorrect && <CheckCircle2 className="h-5 w-5 text-[#0C7A4D]" aria-hidden="true" />}
-                {isWrongMine && <XCircle className="h-5 w-5 text-[#C81E3D]" aria-hidden="true" />}
+                {isCorrect && (
+                  <CheckCircle2 className="h-5 w-5 text-[#0C7A4D] dark:text-[#34D399]" aria-hidden="true" />
+                )}
+                {isWrongMine && (
+                  <XCircle className="h-5 w-5 text-[#C81E3D] dark:text-[#FB7185]" aria-hidden="true" />
+                )}
                 {isReveal && state.reveal && (
-                  <span className="font-scoreboard rounded-full bg-white/85 px-2.5 py-0.5 text-xs font-extrabold text-[#5F2F48]">
+                  <span className="font-scoreboard rounded-full bg-white/85 px-2.5 py-0.5 text-xs font-extrabold text-[#5F2F48] dark:bg-[#200E19]/85 dark:text-[#DAB5C9]">
                     {state.reveal.optionCounts[idx] ?? 0}
                   </span>
                 )}
@@ -116,21 +120,21 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
       </div>
 
       {state.phase === 'question' && myChoice !== null && (
-        <div className="rounded-2xl bg-[#EAF4B6] p-3.5 text-center text-xs font-extrabold text-[#1A2603]">
+        <div className="rounded-2xl bg-[#EAF4B6] p-3.5 text-center text-xs font-extrabold text-[#1A2603] dark:bg-[#2B3709] dark:text-[#DDF46E]">
           Cevabın kilitlendi ({state.submittedPlayerIds.length} kişi cevapladı)
         </div>
       )}
 
       {isReveal && state.reveal && (
-        <div className="space-y-1.5 rounded-2xl bg-[#FDF2F7] p-4 sm:p-5">
-          <div className="text-sm font-extrabold text-[#C91868] sm:text-base">
+        <div className="space-y-1.5 rounded-2xl bg-[#FDF2F7] p-4 dark:bg-[#2B1422] sm:p-5">
+          <div className="text-sm font-extrabold text-[#C91868] dark:text-[#FF6BB0] sm:text-base">
             {state.mySubmission?.isCorrect
               ? `Harikasın! +${state.mySubmission.pointsAwarded ?? 0} puan`
               : state.mySubmission
                 ? 'Bu tur puan çıkmadı.'
                 : 'Süre doldu.'}
           </div>
-          <p className="text-sm font-semibold leading-relaxed text-[#5F2F48]">
+          <p className="text-sm font-semibold leading-relaxed text-[#5F2F48] dark:text-[#DAB5C9]">
             {state.reveal.explanation}
           </p>
         </div>

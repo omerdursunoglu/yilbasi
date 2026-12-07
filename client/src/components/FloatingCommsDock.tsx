@@ -221,7 +221,16 @@ export function FloatingCommsDock({
     }
   };
 
-  const someoneSpeaking = Object.values(speakingMap).some(Boolean);
+  const activeSpeakers = voicePeers.filter(
+    (p) => !p.isMuted && !p.isListenOnly && Boolean(speakingMap[p.peerId])
+  );
+  const someoneSpeaking = activeSpeakers.length > 0;
+  const activeSpeakerLabel =
+    activeSpeakers.length === 1
+      ? `${activeSpeakers[0]!.nickname}`
+      : activeSpeakers.length > 1
+        ? `${activeSpeakers[0]!.nickname} +${activeSpeakers.length - 1}`
+        : null;
 
   return (
     <>
@@ -243,18 +252,18 @@ export function FloatingCommsDock({
           <section
             role="dialog"
             aria-label="Canlı Sohbet"
-            className="pointer-events-auto flex w-[calc(100vw-1.5rem)] max-w-[360px] flex-col overflow-hidden rounded-[26px] bg-white/95 shadow-[0_24px_60px_-18px_rgba(136,20,74,0.32)] ring-1 ring-[#C91868]/12 backdrop-blur-xl sm:w-[370px]"
+            className="pointer-events-auto flex w-[calc(100vw-1.5rem)] max-w-[360px] flex-col overflow-hidden rounded-[26px] bg-white/95 shadow-[0_24px_60px_-18px_rgba(136,20,74,0.32)] ring-1 ring-[#C91868]/12 backdrop-blur-xl dark:bg-[#200E19]/95 dark:shadow-[0_24px_60px_-18px_rgba(0,0,0,0.75)] dark:ring-[#FFB6D9]/12 sm:w-[370px]"
           >
-            <div className="flex items-center justify-between gap-2 bg-[#FDF2F7] px-4 py-3">
+            <div className="flex items-center justify-between gap-2 bg-[#FDF2F7] px-4 py-3 dark:bg-[#2B1422]">
               <div className="flex items-center gap-2">
                 <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#C91868] text-white">
                   <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="font-display text-sm font-extrabold text-[#240B18]">
+                  <h2 className="font-display text-sm font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
                     Canlı Sohbet
                   </h2>
-                  <p className="text-[11px] font-bold text-[#7D4B65]">
+                  <p className="text-[11px] font-bold text-[#7D4B65] dark:text-[#B488A0]">
                     Sessiz mod • {chatMessages.length} mesaj
                   </p>
                 </div>
@@ -267,7 +276,7 @@ export function FloatingCommsDock({
                     onClick={() => void onModAction({ kind: 'clear-chat' })}
                     title="Sohbeti Temizle"
                     aria-label="Sohbeti Temizle"
-                    className="inline-flex h-8 items-center gap-1 rounded-xl bg-white px-2.5 text-[11px] font-extrabold text-[#C81E3D] transition hover:bg-[#FFF0F3]"
+                    className="inline-flex h-8 items-center gap-1 rounded-xl bg-white px-2.5 text-[11px] font-extrabold text-[#C81E3D] transition hover:bg-[#FFF0F3] dark:bg-[#200E19] dark:text-[#FDA4AF] dark:hover:bg-[#43121E]"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Temizle</span>
@@ -277,7 +286,7 @@ export function FloatingCommsDock({
                   type="button"
                   onClick={() => onSetChatOpen(false)}
                   aria-label="Sohbeti Kapat"
-                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[#5F2F48] transition hover:bg-[#FCE6F0] hover:text-[#240B18]"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[#5F2F48] transition hover:bg-[#FCE6F0] hover:text-[#240B18] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -286,7 +295,7 @@ export function FloatingCommsDock({
 
             <div className="flex max-h-[44dvh] min-h-[190px] flex-col gap-2 overflow-y-auto px-3.5 py-3 sm:max-h-[320px]">
               {chatMessages.length === 0 ? (
-                <div className="my-auto rounded-2xl bg-[#FDF2F7] px-4 py-6 text-center text-xs font-bold text-[#7D4B65]">
+                <div className="my-auto rounded-2xl bg-[#FDF2F7] px-4 py-6 text-center text-xs font-bold text-[#7D4B65] dark:bg-[#2B1422] dark:text-[#B488A0]">
                   Henüz mesaj yok. İlk selamı sen gönder!
                 </div>
               ) : (
@@ -303,7 +312,7 @@ export function FloatingCommsDock({
                         className={`relative max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
                           isMine
                             ? 'rounded-br-md bg-[#C91868] text-white'
-                            : 'rounded-bl-md bg-[#FDF2F7] text-[#240B18]'
+                            : 'rounded-bl-md bg-[#FDF2F7] text-[#240B18] dark:bg-[#2B1422] dark:text-[#FCEEF5]'
                         }`}
                       >
                         <div className="mb-0.5 flex items-center gap-1.5 text-[10px] font-extrabold">
@@ -314,20 +323,20 @@ export function FloatingCommsDock({
                               aria-hidden="true"
                             />
                           )}
-                          <span className={isMine ? 'text-white/90' : 'text-[#5F2F48]'}>
+                          <span className={isMine ? 'text-white/90' : 'text-[#5F2F48] dark:text-[#DAB5C9]'}>
                             {isMine ? 'Sen' : msg.nickname}
                           </span>
                           {msg.isModerator && (
                             <Crown
                               className={`h-3 w-3 shrink-0 ${
-                                isMine ? 'text-[#F5C43D]' : 'text-[#C91868]'
+                                isMine ? 'text-[#F5C43D]' : 'text-[#C91868] dark:text-[#FF6BB0]'
                               }`}
                               aria-hidden="true"
                             />
                           )}
                           <span
                             className={`font-scoreboard ml-1 text-[10px] font-semibold ${
-                              isMine ? 'text-white/75' : 'text-[#7D4B65]'
+                              isMine ? 'text-white/75' : 'text-[#7D4B65] dark:text-[#B488A0]'
                             }`}
                           >
                             {formatTime(msg.createdAt)}
@@ -346,7 +355,7 @@ export function FloatingCommsDock({
                               className={`ml-1 rounded p-0.5 transition ${
                                 isMine
                                   ? 'text-white/75 hover:bg-white/20 hover:text-white'
-                                  : 'text-[#7D4B65] hover:bg-[#FCE2EE] hover:text-[#C81E3D]'
+                                  : 'text-[#7D4B65] hover:bg-[#FCE2EE] hover:text-[#C81E3D] dark:text-[#B488A0] dark:hover:bg-[#43121E] dark:hover:text-[#FDA4AF]'
                               }`}
                             >
                               <Trash2 className="h-3 w-3" aria-hidden="true" />
@@ -364,7 +373,7 @@ export function FloatingCommsDock({
 
             <form
               onSubmit={handleSendChat}
-              className="flex items-center gap-2 border-t border-[#F7D1E3]/60 bg-white px-3 py-2.5"
+              className="flex items-center gap-2 border-t border-[#F7D1E3]/60 bg-white px-3 py-2.5 dark:border-[#FFB6D9]/12 dark:bg-[#200E19]"
             >
               <input
                 ref={inputRef}
@@ -374,7 +383,7 @@ export function FloatingCommsDock({
                 maxLength={240}
                 placeholder="Mesaj yaz..."
                 aria-label="Sohbet mesajı"
-                className="candy-input min-h-[40px] flex-1 rounded-xl px-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65]/70"
+                className="candy-input min-h-[40px] flex-1 rounded-xl px-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65]/70 dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]/70"
               />
               <button
                 type="submit"
@@ -393,9 +402,9 @@ export function FloatingCommsDock({
           <section
             role="dialog"
             aria-label="Sesli İletişim"
-            className="pointer-events-auto flex w-[calc(100vw-1.5rem)] max-w-[360px] flex-col overflow-hidden rounded-[26px] bg-white/95 shadow-[0_24px_60px_-18px_rgba(136,20,74,0.32)] ring-1 ring-[#C91868]/12 backdrop-blur-xl sm:w-[370px]"
+            className="pointer-events-auto flex w-[calc(100vw-1.5rem)] max-w-[360px] flex-col overflow-hidden rounded-[26px] bg-white/95 shadow-[0_24px_60px_-18px_rgba(136,20,74,0.32)] ring-1 ring-[#C91868]/12 backdrop-blur-xl dark:bg-[#200E19]/95 dark:shadow-[0_24px_60px_-18px_rgba(0,0,0,0.75)] dark:ring-[#FFB6D9]/12 sm:w-[370px]"
           >
-            <div className="flex items-center justify-between gap-2 bg-[#FDF2F7] px-4 py-3">
+            <div className="flex items-center justify-between gap-2 bg-[#FDF2F7] px-4 py-3 dark:bg-[#2B1422]">
               <div className="flex items-center gap-2">
                 <span
                   className={`flex h-7 w-7 items-center justify-center rounded-xl ${
@@ -405,10 +414,10 @@ export function FloatingCommsDock({
                   <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="font-display text-sm font-extrabold text-[#240B18]">
+                  <h2 className="font-display text-sm font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
                     Sesli İletişim
                   </h2>
-                  <p className="text-[11px] font-bold text-[#7D4B65]">
+                  <p className="text-[11px] font-bold text-[#7D4B65] dark:text-[#B488A0]">
                     {voicePeers.length === 0
                       ? 'Şu an odada kimse yok'
                       : `${voicePeers.length} kişi seste`}
@@ -423,7 +432,7 @@ export function FloatingCommsDock({
                     onClick={() => void onRefreshAudioPipeline()}
                     title="Kulaklık / Ses Aygıtını Yenile"
                     aria-label="Kulaklık ve ses aygıtını yenile"
-                    className="inline-flex h-8 items-center gap-1 rounded-xl bg-white px-2.5 text-[11px] font-extrabold text-[#C91868] transition hover:bg-[#FCE6F0]"
+                    className="inline-flex h-8 items-center gap-1 rounded-xl bg-white px-2.5 text-[11px] font-extrabold text-[#C91868] transition hover:bg-[#FCE6F0] dark:bg-[#200E19] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]"
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Yenile</span>
@@ -433,7 +442,7 @@ export function FloatingCommsDock({
                   type="button"
                   onClick={() => setVoiceOpen(false)}
                   aria-label="Ses Panelini Kapat"
-                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[#5F2F48] transition hover:bg-[#FCE6F0] hover:text-[#240B18]"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[#5F2F48] transition hover:bg-[#FCE6F0] hover:text-[#240B18] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -442,7 +451,7 @@ export function FloatingCommsDock({
 
             <div className="space-y-3 p-3.5">
               {autoplayBlocked && inVoice && (
-                <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#FFF8EB] p-2.5 text-xs font-bold text-[#78350F]">
+                <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#FFF8EB] p-2.5 text-xs font-bold text-[#78350F] dark:bg-[#3B2609] dark:text-[#FCD34D]">
                   <span>Tarayıcı sesi otomatik başlatmayı duraklattı.</span>
                   <button
                     type="button"
@@ -458,7 +467,7 @@ export function FloatingCommsDock({
               )}
 
               {voiceError && (
-                <div className="rounded-2xl bg-[#FFF0F3] p-3 text-xs font-bold text-[#9F1239]">
+                <div className="rounded-2xl bg-[#FFF0F3] p-3 text-xs font-bold text-[#9F1239] dark:bg-[#43121E] dark:text-[#FDA4AF]">
                   <p>{voiceError}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
@@ -474,7 +483,7 @@ export function FloatingCommsDock({
                     <button
                       type="button"
                       onClick={onClearVoiceError}
-                      className="rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#5F2F48]"
+                      className="rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#5F2F48] dark:bg-[#200E19] dark:text-[#DAB5C9]"
                     >
                       Kapat
                     </button>
@@ -484,7 +493,7 @@ export function FloatingCommsDock({
 
               {!inVoice ? (
                 <div className="space-y-2.5">
-                  <p className="text-xs font-semibold text-[#5F2F48]">
+                  <p className="text-xs font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
                     İsteyenler sesli sohbete katılıp konuşabilir veya mikrofon açmadan sadece dinleyebilir.
                   </p>
                   <div className="grid grid-cols-2 gap-2">
@@ -501,7 +510,7 @@ export function FloatingCommsDock({
                       type="button"
                       disabled={isJoiningVoice}
                       onClick={() => void onJoinVoice({ listenOnly: true })}
-                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE2EE] disabled:opacity-50"
+                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE2EE] disabled:opacity-50 dark:bg-[#2B1422] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]"
                     >
                       <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>Sadece Dinle</span>
@@ -509,13 +518,20 @@ export function FloatingCommsDock({
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F4F9DA] p-2.5">
-                  <div className="text-xs font-extrabold text-[#1A2603]">
-                    {isListenOnly
-                      ? 'Dinleyici Modundasın'
-                      : isMuted
-                        ? 'Mikrofon Kapalı'
-                        : 'Mikrofon Açık'}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F4F9DA] p-2.5 dark:bg-[#2B3709]">
+                  <div>
+                    <div className="text-xs font-extrabold text-[#1A2603] dark:text-[#DDF46E]">
+                      {isListenOnly
+                        ? 'Dinleyici Modundasın'
+                        : isMuted
+                          ? 'Mikrofon Kapalı'
+                          : 'Mikrofon Açık'}
+                    </div>
+                    {!isListenOnly && (
+                      <div className="text-[10px] font-bold text-[#3F5E06] dark:text-[#B4DA27]">
+                        Otomatik gürültü engelleme aktif
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5">
                     {isListenOnly ? (
@@ -534,7 +550,7 @@ export function FloatingCommsDock({
                         aria-label={isMuted ? 'Mikrofonu Aç' : 'Mikrofonu Kapat'}
                         className={`inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2.5 text-[11px] font-extrabold transition ${
                           isMuted
-                            ? 'bg-white text-[#5F2F48] hover:bg-[#FCE6F0]'
+                            ? 'bg-white text-[#5F2F48] hover:bg-[#FCE6F0] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]'
                             : 'bg-[#1A2603] text-[#C5DF3A]'
                         }`}
                       >
@@ -567,15 +583,15 @@ export function FloatingCommsDock({
 
               {/* Kulaklık / Mikrofon Seçici (cihaz birden fazlaysa veya kulaklık takıldıysa) */}
               {inVoice && (audioInputs.length > 0 || (supportsOutputSelect && audioOutputs.length > 1)) && (
-                <div className="space-y-1.5 rounded-2xl bg-[#FDF2F7] p-2.5">
+                <div className="space-y-1.5 rounded-2xl bg-[#FDF2F7] p-2.5 dark:bg-[#2B1422]">
                   {!isListenOnly && audioInputs.length > 0 && (
-                    <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#5F2F48]">
+                    <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
                       <span className="shrink-0">Mikrofon:</span>
                       <select
                         value={selectedInputId}
                         onChange={(e) => void onSelectInputDevice(e.target.value)}
                         aria-label="Mikrofon aygıtı"
-                        className="min-w-0 flex-1 truncate rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-[#240B18]"
+                        className="min-w-0 flex-1 truncate rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
                       >
                         {audioInputs.map((dev) => (
                           <option key={dev.deviceId} value={dev.deviceId}>
@@ -586,13 +602,13 @@ export function FloatingCommsDock({
                     </label>
                   )}
                   {supportsOutputSelect && audioOutputs.length > 1 && (
-                    <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#5F2F48]">
+                    <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
                       <span className="shrink-0">Çıkış:</span>
                       <select
                         value={selectedOutputId}
                         onChange={(e) => onSelectOutputDevice(e.target.value)}
                         aria-label="Hoparlör veya kulaklık aygıtı"
-                        className="min-w-0 flex-1 truncate rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-[#240B18]"
+                        className="min-w-0 flex-1 truncate rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
                       >
                         {audioOutputs.map((dev) => (
                           <option key={dev.deviceId} value={dev.deviceId}>
@@ -608,7 +624,7 @@ export function FloatingCommsDock({
               {/* Sesteki Katılımcılar */}
               <div className="max-h-[200px] space-y-1.5 overflow-y-auto">
                 {voicePeers.length === 0 ? (
-                  <div className="rounded-2xl bg-[#FDF2F7] px-3 py-4 text-center text-[11px] font-bold text-[#7D4B65]">
+                  <div className="rounded-2xl bg-[#FDF2F7] px-3 py-4 text-center text-[11px] font-bold text-[#7D4B65] dark:bg-[#2B1422] dark:text-[#B488A0]">
                     İlk katılan sen ol!
                   </div>
                 ) : (
@@ -620,29 +636,31 @@ export function FloatingCommsDock({
                       <div
                         key={peer.peerId}
                         className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2 transition ${
-                          isSpeaking ? 'bg-[#F4F9DA] ring-1 ring-[#C5DF3A]' : 'bg-[#FDF2F7]'
+                          isSpeaking
+                            ? 'bg-[#F4F9DA] ring-1 ring-[#C5DF3A] dark:bg-[#2B3709]'
+                            : 'bg-[#FDF2F7] dark:bg-[#2B1422]'
                         }`}
                       >
                         <div className="flex min-w-0 items-center gap-2">
                           <span
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white ${
-                              isSpeaking ? 'ring-2 ring-[#8CA80C] ring-offset-1' : ''
+                              isSpeaking ? 'ring-2 ring-[#8CA80C] ring-offset-1 dark:ring-offset-[#2B3709]' : ''
                             }`}
                             style={{ backgroundColor: peer.avatarColor }}
                           >
                             {peer.nickname.slice(0, 1).toUpperCase()}
                           </span>
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1 text-xs font-extrabold text-[#240B18]">
+                            <div className="flex items-center gap-1 text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
                               <span className="truncate">
                                 {peer.nickname}
                                 {isSelf ? ' (Sen)' : ''}
                               </span>
                               {peer.isModerator && (
-                                <Crown className="h-3 w-3 shrink-0 text-[#C91868]" aria-hidden="true" />
+                                <Crown className="h-3 w-3 shrink-0 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
                               )}
                             </div>
-                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#7D4B65]">
+                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#7D4B65] dark:text-[#B488A0]">
                               <span>
                                 {peer.isListenOnly
                                   ? 'Sadece dinliyor'
@@ -656,10 +674,10 @@ export function FloatingCommsDock({
                                 <span
                                   className={`rounded-full px-1.5 py-0.2 text-[9px] font-extrabold ${
                                     peerTransportMap[peer.peerId] === 'p2p'
-                                      ? 'bg-[#DDF6EB] text-[#06472C]'
+                                      ? 'bg-[#DDF6EB] text-[#06472C] dark:bg-[#0D3826] dark:text-[#6EE7B7]'
                                       : peerTransportMap[peer.peerId] === 'relay'
-                                        ? 'bg-[#FFF5D6] text-[#8C5A00]'
-                                        : 'bg-white text-[#7D4B65]'
+                                        ? 'bg-[#FFF5D6] text-[#8C5A00] dark:bg-[#3A2B09] dark:text-[#FCD34D]'
+                                        : 'bg-white text-[#7D4B65] dark:bg-[#200E19] dark:text-[#B488A0]'
                                   }`}
                                 >
                                   {peerTransportMap[peer.peerId] === 'p2p'
@@ -675,13 +693,15 @@ export function FloatingCommsDock({
 
                         <div className="flex shrink-0 items-center gap-1">
                           {peer.isListenOnly ? (
-                            <Headphones className="h-3.5 w-3.5 text-[#7D4B65]" aria-hidden="true" />
+                            <Headphones className="h-3.5 w-3.5 text-[#7D4B65] dark:text-[#B488A0]" aria-hidden="true" />
                           ) : peer.isMuted ? (
-                            <MicOff className="h-3.5 w-3.5 text-[#7D4B65]" aria-hidden="true" />
+                            <MicOff className="h-3.5 w-3.5 text-[#7D4B65] dark:text-[#B488A0]" aria-hidden="true" />
                           ) : (
                             <Mic
                               className={`h-3.5 w-3.5 ${
-                                isSpeaking ? 'text-[#0C7A4D]' : 'text-[#5F2F48]'
+                                isSpeaking
+                                  ? 'text-[#0C7A4D] dark:text-[#34D399]'
+                                  : 'text-[#5F2F48] dark:text-[#DAB5C9]'
                               }`}
                               aria-hidden="true"
                             />
@@ -697,10 +717,10 @@ export function FloatingCommsDock({
                                   : `${peer.nickname} sesini kıs`
                               }
                               title={locallyMuted ? 'Kendi ekranımda sesini aç' : 'Kendi ekranımda sustur'}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#5F2F48] transition hover:bg-[#FCE2EE]"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#5F2F48] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]"
                             >
                               {locallyMuted ? (
-                                <VolumeX className="h-3.5 w-3.5 text-[#C81E3D]" aria-hidden="true" />
+                                <VolumeX className="h-3.5 w-3.5 text-[#C81E3D] dark:text-[#FB7185]" aria-hidden="true" />
                               ) : (
                                 <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                               )}
@@ -713,7 +733,7 @@ export function FloatingCommsDock({
                               onClick={() => void onKickVoicePeer(peer.peerId)}
                               aria-label={`${peer.nickname} sesten çıkar`}
                               title="Sesten Çıkar"
-                              className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#C81E3D] transition hover:bg-[#FFF0F3]"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#C81E3D] transition hover:bg-[#FFF0F3] dark:bg-[#200E19] dark:text-[#FDA4AF] dark:hover:bg-[#43121E]"
                             >
                               <UserX className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -738,7 +758,7 @@ export function FloatingCommsDock({
               title={isMuted ? 'Mikrofonu Aç' : 'Mikrofonu Sustur'}
               className={`flex h-12 w-12 items-center justify-center rounded-full shadow-[0_12px_28px_-10px_rgba(36,11,24,0.35)] transition active:scale-95 ${
                 isMuted
-                  ? 'bg-white text-[#C81E3D] ring-1 ring-[#C81E3D]/25'
+                  ? 'bg-white text-[#C81E3D] ring-1 ring-[#C81E3D]/25 dark:bg-[#200E19] dark:text-[#FDA4AF] dark:ring-[#FB7185]/35'
                   : 'bg-[#1A2603] text-[#C5DF3A]'
               }`}
             >
@@ -753,27 +773,40 @@ export function FloatingCommsDock({
           <button
             type="button"
             onClick={handleToggleVoicePanel}
-            aria-label="Sesli İletişim"
+            aria-label={
+              activeSpeakerLabel
+                ? `Sesli İletişim — ${activeSpeakerLabel} konuşuyor`
+                : 'Sesli İletişim'
+            }
             aria-expanded={voiceOpen}
             title="Sesli İletişim"
-            className={`relative inline-flex h-12 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold shadow-[0_14px_30px_-10px_rgba(136,20,74,0.34)] transition active:scale-95 ${
+            className={`relative inline-flex h-12 max-w-[190px] items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold shadow-[0_14px_30px_-10px_rgba(136,20,74,0.34)] transition active:scale-95 ${
               inVoice
-                ? 'bg-[#C5DF3A] text-[#1A2603] ring-2 ring-white'
+                ? 'bg-[#C5DF3A] text-[#1A2603] ring-2 ring-white dark:ring-[#200E19]'
                 : voiceOpen
-                  ? 'bg-[#240B18] text-white'
-                  : 'bg-white/95 text-[#240B18] ring-1 ring-[#C91868]/15 hover:bg-[#FDF2F7]'
+                  ? 'bg-[#240B18] text-white dark:bg-[#FF6BB0] dark:text-[#240B18]'
+                  : 'bg-white/95 text-[#240B18] ring-1 ring-[#C91868]/15 hover:bg-[#FDF2F7] dark:bg-[#200E19]/95 dark:text-[#FCEEF5] dark:ring-[#FFB6D9]/20 dark:hover:bg-[#2B1422]'
             }`}
           >
-            <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{inVoice ? 'Seste' : 'Ses'}</span>
+            {someoneSpeaking ? (
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#0C7A4D] animate-pulse"
+              />
+            ) : (
+              <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span className="truncate">
+              {activeSpeakerLabel ? activeSpeakerLabel : inVoice ? 'Seste' : 'Ses'}
+            </span>
             {voicePeers.length > 0 && (
               <span
-                className={`font-scoreboard inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold ${
+                className={`font-scoreboard inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold ${
                   someoneSpeaking
-                    ? 'bg-[#0C7A4D] text-white animate-pulse'
+                    ? 'bg-[#0C7A4D] text-white'
                     : inVoice
                       ? 'bg-[#1A2603]/15 text-[#1A2603]'
-                      : 'bg-[#FCE6F0] text-[#C91868]'
+                      : 'bg-[#FCE6F0] text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]'
                 }`}
               >
                 {voicePeers.length}
@@ -793,7 +826,7 @@ export function FloatingCommsDock({
             title="Canlı Sohbet"
             className={`relative flex h-13 w-13 items-center justify-center rounded-full shadow-[0_14px_32px_-10px_rgba(201,24,104,0.55)] transition active:scale-95 ${
               chatOpen
-                ? 'bg-[#240B18] text-white'
+                ? 'bg-[#240B18] text-white dark:bg-[#FF6BB0] dark:text-[#240B18]'
                 : 'bg-[#C91868] text-white hover:bg-[#AD1258]'
             }`}
           >
@@ -806,7 +839,7 @@ export function FloatingCommsDock({
             {unreadChatCount > 0 && !chatOpen && (
               <span
                 aria-hidden="true"
-                className="font-scoreboard absolute -top-1 -right-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#C81E3D] px-1 text-[11px] font-extrabold text-white ring-2 ring-white"
+                className="font-scoreboard absolute -top-1 -right-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#C81E3D] px-1 text-[11px] font-extrabold text-white ring-2 ring-white dark:ring-[#13070F]"
               >
                 {unreadChatCount > 99 ? '99+' : unreadChatCount}
               </span>

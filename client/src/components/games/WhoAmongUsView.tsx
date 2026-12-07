@@ -54,11 +54,11 @@ export function WhoAmongUsView({
   return (
     <div className="stage-surface space-y-6 rounded-[28px] p-5 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF3D4] px-3 py-1 text-xs font-extrabold text-[#9A4D00]">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF3D4] px-3 py-1 text-xs font-extrabold text-[#9A4D00] dark:bg-[#3B2609] dark:text-[#FCD34D]">
           <ScanEye className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Bizden Kim?</span>
         </div>
-        <span className="font-scoreboard rounded-full bg-[#FDF2F7] px-3 py-1 text-xs font-extrabold text-[#5F2F48]">
+        <span className="font-scoreboard rounded-full bg-[#FDF2F7] px-3 py-1 text-xs font-extrabold text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]">
           {state.roundNumber} / {state.totalRounds}
         </span>
       </div>
@@ -70,7 +70,7 @@ export function WhoAmongUsView({
         isPaused={isPaused}
       />
 
-      <h2 className="font-display text-2xl font-extrabold leading-snug text-[#240B18] sm:text-3xl">
+      <h2 className="font-display text-2xl font-extrabold leading-snug text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
         {state.prompt}
       </h2>
 
@@ -80,7 +80,7 @@ export function WhoAmongUsView({
             <div className="flex justify-end">
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7D4B65]"
+                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7D4B65] dark:text-[#B488A0]"
                   aria-hidden="true"
                 />
                 <input
@@ -89,7 +89,7 @@ export function WhoAmongUsView({
                   value={candSearch}
                   onChange={(e) => setCandSearch(e.target.value)}
                   placeholder="İsim ara..."
-                  className="candy-input min-h-[40px] w-48 rounded-xl pl-8 pr-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65]"
+                  className="candy-input min-h-[40px] w-48 rounded-xl pl-8 pr-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65] dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]"
                 />
               </div>
             </div>
@@ -113,8 +113,8 @@ export function WhoAmongUsView({
                   }}
                   className={`flex min-h-[54px] items-center gap-2.5 rounded-2xl px-3 text-left text-sm font-extrabold transition active:scale-[0.97] sm:text-base ${
                     isMine
-                      ? 'bg-[#FCE2EE] text-[#C91868] ring-2 ring-[#C91868]'
-                      : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE]'
+                      ? 'bg-[#FCE2EE] text-[#C91868] ring-2 ring-[#C91868] dark:bg-[#471F36] dark:text-[#FF6BB0] dark:ring-[#FF6BB0]'
+                      : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]'
                   } disabled:cursor-default`}
                 >
                   <VipAvatarBadge nickname={cand.nickname} isMe={isMine} size="sm" />
@@ -124,7 +124,7 @@ export function WhoAmongUsView({
             })}
           </div>
           {state.myVoteTargetId && (
-            <p className="text-center text-xs font-extrabold text-[#0C7A4D]">
+            <p className="text-center text-xs font-extrabold text-[#0C7A4D] dark:text-[#34D399]">
               Oyun kaydedildi ({state.votedPlayerIds.length} kişi oy verdi)
             </p>
           )}
@@ -139,18 +139,21 @@ export function WhoAmongUsView({
               <div
                 key={item.candidateId}
                 className={`rounded-2xl p-4 ${
-                  isWin ? 'bg-[#FCE2EE]' : 'bg-[#FDF2F7]'
+                  isWin
+                    ? 'bg-[#FCE2EE] dark:bg-[#471F36]'
+                    : 'bg-[#FDF2F7] dark:bg-[#2B1422]'
                 }`}
               >
                 <div className="flex items-center justify-between text-sm font-extrabold sm:text-base">
-                  <span className="text-[#240B18]">
-                    {item.nickname} {isWin && <span className="text-[#C91868]">★</span>}
+                  <span className="text-[#240B18] dark:text-[#FCEEF5]">
+                    {item.nickname}{' '}
+                    {isWin && <span className="text-[#C91868] dark:text-[#FF6BB0]">★</span>}
                   </span>
-                  <span className="font-scoreboard text-[#C91868]">
+                  <span className="font-scoreboard text-[#C91868] dark:text-[#FF6BB0]">
                     {item.votes} oy ({item.percentage}%)
                   </span>
                 </div>
-                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white">
+                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white dark:bg-[#200E19]">
                   <div
                     className="h-full w-full origin-left rounded-full transition-transform duration-500"
                     style={{
@@ -164,17 +167,20 @@ export function WhoAmongUsView({
           })}
 
           {state.reveal.winners.length > 0 && (
-            <div className="rounded-2xl bg-[#DDF6EB] p-4">
-              <div className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#06472C]">
+            <div className="rounded-2xl bg-[#DDF6EB] p-4 dark:bg-[#0D3826]">
+              <div className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#06472C] dark:text-[#6EE7B7]">
                 Çoğunluğu Yakalayanlar
               </div>
               <div className="flex flex-wrap gap-2">
                 {state.reveal.winners.map((w) => (
                   <span
                     key={w.playerId}
-                    className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#240B18]"
+                    className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
                   >
-                    {w.nickname} <strong className="font-scoreboard text-[#0C7A4D]">+{w.points}p</strong>
+                    {w.nickname}{' '}
+                    <strong className="font-scoreboard text-[#0C7A4D] dark:text-[#34D399]">
+                      +{w.points}p
+                    </strong>
                   </span>
                 ))}
               </div>

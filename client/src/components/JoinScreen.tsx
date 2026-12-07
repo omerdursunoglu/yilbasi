@@ -67,16 +67,16 @@ export function JoinScreen({
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           className="stage-surface w-full rounded-[28px] p-8"
         >
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FCE6F0] text-[#C91868]">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FCE6F0] text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]">
             <Clock className="h-7 w-7 animate-pulse" aria-hidden="true" />
           </div>
-          <h1 className="font-display text-2xl font-extrabold text-[#240B18]">
+          <h1 className="font-display text-2xl font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
             Sahne Arkasında Bekliyorsun
           </h1>
-          <p className="mt-2 text-sm font-semibold text-[#5F2F48]">
-            Rumuzun: <strong className="text-[#C91868]">{roomState?.me?.nickname}</strong>
+          <p className="mt-2 text-sm font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+            Rumuzun: <strong className="text-[#C91868] dark:text-[#FF6BB0]">{roomState?.me?.nickname}</strong>
           </p>
-          <p className="mt-3 text-sm leading-relaxed text-[#7D4B65]">
+          <p className="mt-3 text-sm leading-relaxed text-[#7D4B65] dark:text-[#B488A0]">
             Ece seni onayladığında sahne otomatik açılacak.
           </p>
         </motion.div>
@@ -93,7 +93,7 @@ export function JoinScreen({
         className="stage-surface w-full overflow-hidden rounded-[28px]"
       >
         {/* Toz Pembe Stüdyo Görseli */}
-        <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#F7D1E3]">
+        <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#F7D1E3] dark:bg-[#2B1422]">
           <img
             src="/toz-pembe-stage.jpg"
             alt="Toz Pembe Stüdyo Sahnesi"
@@ -101,15 +101,15 @@ export function JoinScreen({
           />
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent"
+            className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent dark:from-[#200E19]"
           />
         </div>
 
         <div className="px-6 pb-7 pt-2 sm:px-8 sm:pb-8">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#240B18] sm:text-3xl">
-            ECE&apos;nin <span className="text-[#C91868]">Yılbaşı Partisi</span>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
+            Test
           </h1>
-          <p className="mt-1.5 text-sm font-semibold text-[#5F2F48]">
+          <p className="mt-1.5 text-sm font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
             Rumuzunu yaz, canlı parti oyunlarına katıl.
           </p>
 
@@ -143,14 +143,14 @@ export function JoinScreen({
                   soundEngine.playPop();
                   onDiscardSavedSession();
                 }}
-                className="min-h-[44px] w-full rounded-2xl bg-[#FDF2F7] text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18]"
+                className="min-h-[44px] w-full rounded-2xl bg-[#FDF2F7] text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
               >
                 Farklı bir rumuzla katıl
               </button>
               {error && (
                 <div
                   role="alert"
-                  className="flex items-center gap-2 rounded-2xl bg-[#FFF0F3] px-3.5 py-2.5 text-xs font-bold text-[#9F1239]"
+                  className="flex items-center gap-2 rounded-2xl bg-[#FFF0F3] px-3.5 py-2.5 text-xs font-bold text-[#9F1239] dark:bg-[#43121E] dark:text-[#FDA4AF]"
                 >
                   <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{error}</span>
@@ -160,7 +160,7 @@ export function JoinScreen({
           ) : (
             <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
               {roomState?.roomLocked && !roomState?.mod?.authenticated && (
-                <div className="flex items-center gap-2.5 rounded-2xl bg-[#FFF8EB] p-3.5 text-xs font-bold text-[#78350F]">
+                <div className="flex items-center gap-2.5 rounded-2xl bg-[#FFF8EB] p-3.5 text-xs font-bold text-[#78350F] dark:bg-[#3B2609] dark:text-[#FCD34D]">
                   <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Oda şu an yeni girişlere kilitli.</span>
                 </div>
@@ -193,11 +193,11 @@ export function JoinScreen({
                 <div className="mb-1.5 flex items-center justify-between">
                   <label
                     htmlFor="nickname-input"
-                    className="text-xs font-extrabold text-[#5F2F48]"
+                    className="text-xs font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
                   >
                     Rumuzun
                   </label>
-                  <span className="font-scoreboard text-[11px] font-bold text-[#7D4B65]">
+                  <span className="font-scoreboard text-[11px] font-bold text-[#7D4B65] dark:text-[#B488A0]">
                     {nickname.length}/16
                   </span>
                 </div>
@@ -214,7 +214,7 @@ export function JoinScreen({
                     setNickname(e.target.value);
                     if (error) setError(null);
                   }}
-                  className="candy-input min-h-[52px] w-full rounded-2xl px-4 text-base font-bold text-[#240B18] placeholder:text-[#7D4B65]/70"
+                  className="candy-input min-h-[52px] w-full rounded-2xl px-4 text-base font-bold text-[#240B18] placeholder:text-[#7D4B65]/70 dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]/70"
                 />
               </div>
 
@@ -222,7 +222,7 @@ export function JoinScreen({
                 <div
                   id="nickname-error"
                   role="alert"
-                  className="flex items-center gap-2 rounded-2xl bg-[#FFF0F3] px-3.5 py-2.5 text-xs font-bold text-[#9F1239]"
+                  className="flex items-center gap-2 rounded-2xl bg-[#FFF0F3] px-3.5 py-2.5 text-xs font-bold text-[#9F1239] dark:bg-[#43121E] dark:text-[#FDA4AF]"
                 >
                   <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{error}</span>
@@ -257,7 +257,7 @@ export function JoinScreen({
           soundEngine.playPop();
           onOpenModLogin();
         }}
-        className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-extrabold text-[#7D4B65] transition hover:text-[#C91868]"
+        className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-extrabold text-[#7D4B65] transition hover:text-[#C91868] dark:text-[#B488A0] dark:hover:text-[#FF6BB0]"
       >
         <Crown className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{isModAuthenticated ? 'Yayıncı Sahnesine Dön' : 'Yayıncı Girişi'}</span>

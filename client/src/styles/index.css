@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  color-scheme: light;
   --bg-blush: #FBEAF2;
   --bg-blush-deep: #F5D0E2;
   --surface-porcelain: #FFFFFF;
@@ -16,6 +19,25 @@
   --accent-star-gold: #F5C43D;
   --accent-ruby: #C81E3D;
   --status-emerald: #0C7A4D;
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-blush: #13070F;
+  --bg-blush-deep: #1D0B17;
+  --surface-porcelain: #200E19;
+  --surface-candy: #2B1422;
+  --surface-candy-hover: #381B2C;
+  --surface-chrome: #251B28;
+  --ink-berry: #FCEEF5;
+  --ink-plum: #DAB5C9;
+  --ink-muted: #B488A0;
+  --accent-bubblegum: #F462A6;
+  --accent-pink-bright: #FF75B5;
+  --accent-ipod-lime: #C5DF3A;
+  --accent-star-gold: #F5C43D;
+  --accent-ruby: #FB7185;
+  --status-emerald: #34D399;
 }
 
 @layer base {
@@ -41,7 +63,12 @@
 
   ::selection {
     background-color: rgba(236, 82, 152, 0.22);
-    color: #240B18;
+    color: var(--ink-berry);
+  }
+
+  html.dark ::selection {
+    background-color: rgba(244, 98, 166, 0.32);
+    color: #FCEEF5;
   }
 
   :focus-visible {
@@ -62,10 +89,17 @@
 
 /* Toz Pembe Yüzey Sistemi: Sınır (border) yerine ton farkı ve yumuşak derinlik */
 .stage-surface {
-  background-color: #FFFFFF;
+  background-color: var(--surface-porcelain);
   box-shadow:
     0 20px 48px -24px rgba(136, 20, 74, 0.16),
     0 2px 10px -4px rgba(136, 20, 74, 0.06);
+}
+
+html.dark .stage-surface {
+  box-shadow:
+    0 22px 54px -22px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 182, 217, 0.08),
+    0 0 0 1px rgba(255, 182, 217, 0.07);
 }
 
 .stage-panel {
@@ -75,19 +109,31 @@
     0 1px 4px rgba(136, 20, 74, 0.04);
 }
 
+html.dark .stage-panel {
+  background-color: rgba(32, 14, 25, 0.88);
+  box-shadow:
+    0 14px 36px -18px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 182, 217, 0.08);
+}
+
 .candy-well {
-  background-color: #FDF2F7;
+  background-color: var(--surface-candy);
 }
 
 .candy-input {
-  background-color: #FDF2F7;
+  background-color: var(--surface-candy);
   transition: background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .candy-input:focus {
-  background-color: #FFFFFF;
+  background-color: var(--surface-porcelain);
   box-shadow: 0 0 0 2.5px rgba(201, 24, 104, 0.28);
   outline: none;
+}
+
+html.dark .candy-input:focus {
+  background-color: #1A0A14;
+  box-shadow: 0 0 0 2.5px rgba(244, 98, 166, 0.42);
 }
 
 @keyframes blushFloat {
@@ -122,6 +168,13 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(201, 24, 104, 0.45);
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(244, 98, 166, 0.28);
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 98, 166, 0.5);
 }
 
 @media (prefers-reduced-motion: reduce) {

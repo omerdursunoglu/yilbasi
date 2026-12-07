@@ -4,6 +4,7 @@ import { Ban, Crown, PauseCircle, RefreshCw, WifiOff } from 'lucide-react';
 import type { GameId } from '@yilbasi/shared';
 import { useGameClient } from './hooks/useGameClient.js';
 import { useFullscreen } from './hooks/useFullscreen.js';
+import { useTheme } from './hooks/useTheme.js';
 import { useVoiceChat } from './hooks/useVoiceChat.js';
 import { AuroraStage } from './components/ui/AuroraStage.js';
 import { TopBar } from './components/TopBar.js';
@@ -56,6 +57,7 @@ export function App() {
   } = useGameClient();
 
   const { isFullscreen, toggleFullscreen } = useFullscreen();
+  const { isDark, toggleTheme } = useTheme();
   const [stageEntered, setStageEntered] = useState(false);
   const [modModalOpen, setModModalOpen] = useState(false);
   const [modDrawerOpen, setModDrawerOpen] = useState(false);
@@ -156,21 +158,23 @@ export function App() {
     const secs = banRemainingSec !== null ? banRemainingSec % 60 : 0;
     return (
       <MotionConfig reducedMotion="user">
-        <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[#FBEAF2] p-6 text-center">
+        <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[#FBEAF2] p-6 text-center dark:bg-[#13070F]">
           <AuroraStage />
           <div className="stage-surface relative z-10 w-full max-w-md rounded-[28px] p-8">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F3] text-[#C81E3D]">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F3] text-[#C81E3D] dark:bg-[#43121E] dark:text-[#FDA4AF]">
               <Ban className="h-7 w-7" aria-hidden="true" />
             </div>
-            <h1 className="font-display text-2xl font-extrabold text-[#240B18]">
+            <h1 className="font-display text-2xl font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
               Erişim Engellendi
             </h1>
-            <p className="mt-2 text-sm font-semibold text-[#5F2F48]">{banState.reason}</p>
+            <p className="mt-2 text-sm font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+              {banState.reason}
+            </p>
 
             {banRemainingSec !== null && (
-              <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3.5 py-2 text-xs font-extrabold text-[#5F2F48]">
+              <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3.5 py-2 text-xs font-extrabold text-[#5F2F48] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#DAB5C9]">
                 <span>Kalan süre:</span>
-                <span className="font-scoreboard text-sm text-[#C91868]">
+                <span className="font-scoreboard text-sm text-[#C91868] dark:text-[#FF6BB0]">
                   {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
                 </span>
               </div>
@@ -188,7 +192,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setModModalOpen(true)}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#C91868]/25 bg-white px-4 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE9F2]"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#C91868]/25 bg-white px-4 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE9F2] dark:border-[#FF6BB0]/30 dark:bg-[#2B1422] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]"
               >
                 <Crown className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Yayıncı / Moderatör Girişi</span>
@@ -208,7 +212,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#FBEAF2] text-[#240B18]">
+      <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#FBEAF2] text-[#240B18] dark:bg-[#13070F] dark:text-[#FCEEF5]">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-[#C91868] focus:px-4 focus:py-2.5 focus:text-xs focus:font-extrabold focus:text-white"
@@ -229,6 +233,8 @@ export function App() {
           onToggleCameraSafeMode={() => setCameraSafeMode((v) => !v)}
           isFullscreen={isFullscreen}
           onToggleFullscreen={toggleFullscreen}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
           onModAction={sendModAction}
         />
 
@@ -255,12 +261,12 @@ export function App() {
             <div
               className={`rounded-2xl px-4 py-3 text-center text-xs font-extrabold shadow-lg backdrop-blur-xl sm:text-sm ${
                 toast.type === 'error'
-                  ? 'bg-[#FFF0F3]/96 text-[#9F1239]'
+                  ? 'bg-[#FFF0F3]/96 text-[#9F1239] dark:bg-[#43121E]/96 dark:text-[#FDA4AF]'
                   : toast.type === 'warning'
-                    ? 'bg-[#FFF8EB]/96 text-[#78350F]'
+                    ? 'bg-[#FFF8EB]/96 text-[#78350F] dark:bg-[#3B2609]/96 dark:text-[#FCD34D]'
                     : toast.type === 'success'
-                      ? 'bg-[#E6FAF1]/96 text-[#06472C]'
-                      : 'bg-white/96 text-[#240B18]'
+                      ? 'bg-[#E6FAF1]/96 text-[#06472C] dark:bg-[#0D3826]/96 dark:text-[#6EE7B7]'
+                      : 'bg-white/96 text-[#240B18] dark:bg-[#200E19]/96 dark:text-[#FCEEF5]'
               }`}
             >
               {toast.text}
@@ -281,7 +287,7 @@ export function App() {
           {canAccessStage && !connected && (
             <div
               role="alert"
-              className="mb-4 flex items-center justify-center gap-2 rounded-2xl bg-[#FFF0F3] px-4 py-3 text-xs font-extrabold text-[#9F1239] sm:text-sm"
+              className="mb-4 flex items-center justify-center gap-2 rounded-2xl bg-[#FFF0F3] px-4 py-3 text-xs font-extrabold text-[#9F1239] dark:bg-[#43121E] dark:text-[#FDA4AF] sm:text-sm"
             >
               <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Sunucu bağlantısı koptu, yeniden bağlanılıyor...</span>
@@ -302,9 +308,9 @@ export function App() {
             roomState && (
               <>
                 {isMod && !isJoined && (
-                  <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl bg-white/80 px-4 py-2.5 text-xs">
-                    <span className="font-bold text-[#5F2F48]">
-                      Yalnızca <strong className="text-[#C91868]">Yayıncı Kontrolü</strong> modundasın. Oyuncu olarak da katılmak istersen çıkış yapıp rumuz alabilirsin.
+                  <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl bg-white/80 px-4 py-2.5 text-xs dark:bg-[#200E19]/88 dark:ring-1 dark:ring-[#FFB6D9]/10">
+                    <span className="font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
+                      Yalnızca <strong className="text-[#C91868] dark:text-[#FF6BB0]">Yayıncı Kontrolü</strong> modundasın. Oyuncu olarak da katılmak istersen çıkış yapıp rumuz alabilirsin.
                     </span>
                   </div>
                 )}
@@ -362,7 +368,7 @@ export function App() {
                         {roomState.isPaused && (
                           <div
                             role="status"
-                            className="flex items-center justify-center gap-2 rounded-2xl bg-[#FFF0F6] px-4 py-3 text-xs font-extrabold text-[#9F1254] sm:text-sm"
+                            className="flex items-center justify-center gap-2 rounded-2xl bg-[#FFF0F6] px-4 py-3 text-xs font-extrabold text-[#9F1254] dark:bg-[#3B1A2D] dark:text-[#FF8CC2] sm:text-sm"
                           >
                             <PauseCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                             <span>Yayın Duraklatıldı — Ece devam ettirdiğinde açılacak</span>

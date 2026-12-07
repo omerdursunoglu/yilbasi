@@ -5,8 +5,10 @@ import {
   Lock,
   Maximize2,
   Minimize2,
+  Moon,
   ShieldAlert,
   Sparkles,
+  Sun,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -24,6 +26,8 @@ interface TopBarProps {
   onToggleCameraSafeMode: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
+  isDark: boolean;
+  onToggleTheme: () => void;
   onModAction: (action: ModActionInput) => Promise<unknown>;
 }
 
@@ -38,6 +42,8 @@ export function TopBar({
   onToggleCameraSafeMode,
   isFullscreen,
   onToggleFullscreen,
+  isDark,
+  onToggleTheme,
   onModAction,
 }: TopBarProps) {
   const [muted, toggleMute] = useSoundMute();
@@ -45,25 +51,25 @@ export function TopBar({
   const waitingCount = roomState?.mod?.waitingQueue?.length ?? 0;
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/82 shadow-[0_6px_28px_-14px_rgba(136,20,74,0.14)] backdrop-blur-xl">
+    <header className="sticky top-0 z-40 w-full bg-white/82 shadow-[0_6px_28px_-14px_rgba(136,20,74,0.14)] backdrop-blur-xl dark:bg-[#200E19]/88 dark:shadow-[0_6px_28px_-14px_rgba(0,0,0,0.65)] dark:ring-1 dark:ring-[#FFB6D9]/10">
       <div
         className={`mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 sm:px-5 ${
           isFullscreen ? 'py-1.5 sm:py-2' : 'py-2.5'
         }`}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FCE6F0] text-[#C91868]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FCE6F0] text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 leading-tight">
             <div className="flex items-center gap-1.5">
-              <span className="truncate font-display text-sm font-extrabold text-[#240B18] sm:text-base">
-                ECE&apos;nin <span className="text-[#C91868]">Yılbaşı Partisi</span>
+              <span className="truncate font-display text-sm font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-base">
+                Ana Sayfa
               </span>
               {roomState?.roomLocked && (
                 <span
                   title="Oda Kilitli"
-                  className="inline-flex shrink-0 items-center rounded-full bg-[#FCE6F0] p-1 text-[#C91868]"
+                  className="inline-flex shrink-0 items-center rounded-full bg-[#FCE6F0] p-1 text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]"
                 >
                   <Lock className="h-3 w-3" aria-hidden="true" />
                 </span>
@@ -73,13 +79,19 @@ export function TopBar({
               <span
                 aria-hidden="true"
                 className={`h-2 w-2 shrink-0 rounded-full ${
-                  connected ? 'bg-[#98B814]' : 'bg-[#C81E3D] animate-pulse'
+                  connected ? 'bg-[#98B814] dark:bg-[#C5DF3A]' : 'bg-[#C81E3D] dark:bg-[#FB7185] animate-pulse'
                 }`}
               />
-              <span className={connected ? 'text-[#5F2F48]' : 'text-[#C81E3D]'}>
+              <span
+                className={
+                  connected
+                    ? 'text-[#5F2F48] dark:text-[#DAB5C9]'
+                    : 'text-[#C81E3D] dark:text-[#FB7185]'
+                }
+              >
                 {connected ? (
                   <>
-                    <span className="font-scoreboard font-extrabold text-[#240B18]">
+                    <span className="font-scoreboard font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
                       {roomState?.players.length ?? 0}
                     </span>{' '}
                     sahnede
@@ -95,6 +107,24 @@ export function TopBar({
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              onToggleTheme();
+            }}
+            aria-label={isDark ? 'Aydınlık Moda Geç' : 'Karanlık Moda Geç'}
+            aria-pressed={isDark}
+            title={isDark ? 'Aydınlık Mod' : 'Karanlık Mod'}
+            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-2xl bg-[#FDF2F7] text-[#C91868] transition hover:bg-[#FCE2EE] active:scale-95 dark:bg-[#2B1422] dark:text-[#F5C43D] dark:hover:bg-[#381B2C] sm:min-h-[44px] sm:min-w-[44px]"
+          >
+            {isDark ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => onToggleFullscreen()}
             aria-label={isFullscreen ? 'Tam Ekrandan Çık' : 'Tam Ekran Modunu Aç'}
             aria-pressed={isFullscreen}
@@ -102,7 +132,7 @@ export function TopBar({
             className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-2xl text-xs font-extrabold transition active:scale-95 sm:min-h-[44px] sm:min-w-[44px] ${
               isFullscreen
                 ? 'bg-[#C91868] px-2.5 text-white shadow-sm hover:bg-[#AD1258] sm:px-3'
-                : 'bg-[#FDF2F7] text-[#C91868] hover:bg-[#FCE2EE]'
+                : 'bg-[#FDF2F7] text-[#C91868] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]'
             }`}
           >
             {isFullscreen ? (
@@ -123,7 +153,7 @@ export function TopBar({
             title={muted ? 'Sesi Aç' : 'Sesi Kapat'}
             className={`flex min-h-[40px] min-w-[40px] items-center justify-center rounded-2xl transition active:scale-95 sm:min-h-[44px] sm:min-w-[44px] ${
               muted
-                ? 'bg-[#FDF2F7] text-[#7D4B65] hover:bg-[#FCE2EE] hover:text-[#240B18]'
+                ? 'bg-[#FDF2F7] text-[#7D4B65] hover:bg-[#FCE2EE] hover:text-[#240B18] dark:bg-[#2B1422] dark:text-[#B488A0] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]'
                 : 'bg-[#C5DF3A] text-[#1A2603] hover:brightness-95'
             }`}
           >
@@ -143,7 +173,7 @@ export function TopBar({
               }}
               aria-label="Yayıncı Girişi"
               title="Yayıncı / Moderatör Girişi"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE2EE] active:scale-95"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE2EE] active:scale-95 dark:bg-[#2B1422] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]"
             >
               <Crown className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">Yayıncı</span>
@@ -161,8 +191,8 @@ export function TopBar({
                 title="Kamera Modu: Onay bekleyen mesajları gizle"
                 className={`hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl transition active:scale-95 sm:flex ${
                   cameraSafeMode
-                    ? 'bg-[#DDF6EB] text-[#06472C]'
-                    : 'bg-[#FDF2F7] text-[#5F2F48] hover:bg-[#FCE2EE]'
+                    ? 'bg-[#DDF6EB] text-[#06472C] dark:bg-[#0D3826] dark:text-[#6EE7B7]'
+                    : 'bg-[#FDF2F7] text-[#5F2F48] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]'
                 }`}
               >
                 {cameraSafeMode ? (
@@ -183,7 +213,7 @@ export function TopBar({
                 className={`relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold transition active:scale-95 ${
                   modDrawerOpen
                     ? 'bg-[#C91868] text-white'
-                    : 'bg-[#FDF2F7] text-[#C91868] hover:bg-[#FCE2EE]'
+                    : 'bg-[#FDF2F7] text-[#C91868] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]'
                 }`}
               >
                 <Crown className="h-4 w-4 shrink-0" aria-hidden="true" />

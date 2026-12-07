@@ -63,7 +63,7 @@ export function VipAvatarBadge({
       <div
         className={`flex items-center justify-center font-display font-extrabold tracking-tight transition ${sizeClasses} ${
           !isConnected ? 'opacity-40 grayscale' : isAfk ? 'opacity-60' : ''
-        } ${isMe ? 'ring-2 ring-[#C91868] ring-offset-2 ring-offset-white' : ''}`}
+        } ${isMe ? 'ring-2 ring-[#C91868] ring-offset-2 ring-offset-white dark:ring-[#FF6BB0] dark:ring-offset-[#200E19]' : ''}`}
         style={{
           backgroundColor: tone.bg,
           color: tone.text,

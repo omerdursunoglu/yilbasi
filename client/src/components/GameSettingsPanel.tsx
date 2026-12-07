@@ -68,16 +68,16 @@ function DurationField({
     <div className="space-y-2 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <label htmlFor={id} className="block text-xs font-extrabold text-[#240B18]">
+          <label htmlFor={id} className="block text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
             {label}
           </label>
-          {hint && <div className="text-[11px] font-semibold text-[#7D4B65]">{hint}</div>}
+          {hint && <div className="text-[11px] font-semibold text-[#7D4B65] dark:text-[#B488A0]">{hint}</div>}
         </div>
         <span
           className={`font-scoreboard rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
             valueSec === 0
-              ? 'bg-[#DDF6EB] text-[#06472C]'
-              : 'bg-white text-[#C91868]'
+              ? 'bg-[#DDF6EB] text-[#06472C] dark:bg-[#0D3826] dark:text-[#6EE7B7]'
+              : 'bg-white text-[#C91868] dark:bg-[#200E19] dark:text-[#FF6BB0]'
           }`}
         >
           {valueSec === 0 ? 'Süresiz' : `${valueSec} sn`}
@@ -95,7 +95,7 @@ function DurationField({
             className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl px-3 text-xs font-extrabold transition ${
               valueSec === 0
                 ? 'bg-[#0C7A4D] text-white'
-                : 'bg-white text-[#5F2F48] hover:bg-[#FCE2EE]'
+                : 'bg-white text-[#5F2F48] hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]'
             }`}
           >
             <InfinityIcon className="h-3.5 w-3.5" aria-hidden="true" /> Süresiz
@@ -113,7 +113,7 @@ function DurationField({
             className={`font-scoreboard min-h-[40px] min-w-[44px] rounded-xl px-2.5 text-xs font-extrabold transition ${
               valueSec === sec
                 ? 'bg-[#C5DF3A] text-[#1A2603]'
-                : 'bg-white text-[#5F2F48] hover:bg-[#FCE2EE]'
+                : 'bg-white text-[#5F2F48] hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]'
             }`}
           >
             {sec}s
@@ -135,9 +135,9 @@ function DurationField({
                 applyCustomDraft();
               }
             }}
-            className="font-scoreboard min-h-[40px] w-16 rounded-xl bg-white px-2 text-center text-xs font-extrabold text-[#240B18]"
+            className="font-scoreboard min-h-[40px] w-16 rounded-xl bg-white px-2 text-center text-xs font-extrabold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
           />
-          <span className="text-[11px] font-bold text-[#7D4B65]">sn</span>
+          <span className="text-[11px] font-bold text-[#7D4B65] dark:text-[#B488A0]">sn</span>
           {isDirty && (
             <button
               type="button"
@@ -197,7 +197,7 @@ function NumberStepperField({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
-      <label htmlFor={id} className="text-xs font-extrabold text-[#240B18]">
+      <label htmlFor={id} className="text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
         {label}
       </label>
       <div className="flex items-center gap-1.5">
@@ -209,7 +209,7 @@ function NumberStepperField({
             soundEngine.playPop();
             onCommit(Math.max(min, value - step));
           }}
-          className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl bg-white text-sm font-extrabold text-[#240B18] disabled:opacity-35"
+          className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl bg-white text-sm font-extrabold text-[#240B18] disabled:opacity-35 dark:bg-[#200E19] dark:text-[#FCEEF5]"
         >
           -
         </button>
@@ -228,9 +228,9 @@ function NumberStepperField({
               applyDraft();
             }
           }}
-          className="font-scoreboard min-h-[40px] w-16 rounded-xl bg-white px-2 text-center text-xs font-extrabold text-[#C91868]"
+          className="font-scoreboard min-h-[40px] w-16 rounded-xl bg-white px-2 text-center text-xs font-extrabold text-[#C91868] dark:bg-[#200E19] dark:text-[#FF6BB0]"
         />
-        <span className="text-[11px] font-bold text-[#7D4B65]">{unit}</span>
+        <span className="text-[11px] font-bold text-[#7D4B65] dark:text-[#B488A0]">{unit}</span>
         <button
           type="button"
           aria-label={`${label} artır`}
@@ -239,7 +239,7 @@ function NumberStepperField({
             soundEngine.playPop();
             onCommit(Math.min(max, value + step));
           }}
-          className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl bg-white text-sm font-extrabold text-[#240B18] disabled:opacity-35"
+          className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl bg-white text-sm font-extrabold text-[#240B18] disabled:opacity-35 dark:bg-[#200E19] dark:text-[#FCEEF5]"
         >
           +
         </button>
@@ -268,12 +268,14 @@ function ToggleField({ label, hint, checked, onChange }: ToggleFieldProps) {
       className="flex min-h-[48px] w-full items-center justify-between gap-3 py-3 text-left last:pb-0"
     >
       <div>
-        <div className="text-xs font-extrabold text-[#240B18]">{label}</div>
-        <div className="text-[11px] font-semibold text-[#7D4B65]">{hint}</div>
+        <div className="text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]">{label}</div>
+        <div className="text-[11px] font-semibold text-[#7D4B65] dark:text-[#B488A0]">{hint}</div>
       </div>
       <span
         className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
-          checked ? 'bg-[#0C7A4D] text-white' : 'bg-white text-[#5F2F48]'
+          checked
+            ? 'bg-[#0C7A4D] text-white'
+            : 'bg-white text-[#5F2F48] dark:bg-[#200E19] dark:text-[#DAB5C9]'
         }`}
       >
         {checked ? 'Açık' : 'Kapalı'}
@@ -303,9 +305,12 @@ export function GameSettingsPanel({
       case 'manifest-arena': {
         const s = allSettings['manifest-arena'];
         return (
-          <div className="divide-y divide-[#C91868]/10">
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-              <label htmlFor="arena-category-select" className="text-xs font-extrabold text-[#240B18]">
+              <label
+                htmlFor="arena-category-select"
+                className="text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]"
+              >
                 Soru Kategorisi
               </label>
               <select
@@ -316,7 +321,7 @@ export function GameSettingsPanel({
                     category: e.target.value as ManifestArenaCategory,
                   })
                 }
-                className="min-h-[40px] rounded-xl bg-white px-3 text-xs font-bold text-[#240B18]"
+                className="min-h-[40px] rounded-xl bg-white px-3 text-xs font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
               >
                 <option value="mixed">Karışık</option>
                 <option value="music-pop">Müzik &amp; Pop Kültür</option>
@@ -369,7 +374,7 @@ export function GameSettingsPanel({
       case 'who-manifested': {
         const s = allSettings['who-manifested'];
         return (
-          <div className="divide-y divide-[#C91868]/10">
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
             <DurationField
               id="wm-collect-sec"
               label="Dilek Yazma Süresi"
@@ -415,7 +420,7 @@ export function GameSettingsPanel({
       case 'common-mind': {
         const s = allSettings['common-mind'];
         return (
-          <div className="divide-y divide-[#C91868]/10">
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
             <NumberStepperField
               id="cm-rounds"
               label="Tur Sayısı"
@@ -470,7 +475,7 @@ export function GameSettingsPanel({
       case 'emoji-cipher': {
         const s = allSettings['emoji-cipher'];
         return (
-          <div className="divide-y divide-[#C91868]/10">
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
             <NumberStepperField
               id="ec-rounds"
               label="Tur Sayısı"
@@ -527,7 +532,7 @@ export function GameSettingsPanel({
       case 'who-among-us': {
         const s = allSettings['who-among-us'];
         return (
-          <div className="divide-y divide-[#C91868]/10">
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
             <NumberStepperField
               id="wau-rounds"
               label="Soru Sayısı"
@@ -573,7 +578,7 @@ export function GameSettingsPanel({
         const s = allSettings['midnight-panic'];
         const invalidRange = s.minTurnSec > s.initialTurnSec;
         return (
-          <div className="divide-y divide-[#C91868]/10">
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
             <NumberStepperField
               id="mp-rounds"
               label="Tur Sayısı"
@@ -624,7 +629,7 @@ export function GameSettingsPanel({
             {invalidRange && (
               <div
                 role="alert"
-                className="rounded-xl bg-[#FFF0F3] px-3 py-2 text-xs font-bold text-[#9F1239]"
+                className="rounded-xl bg-[#FFF0F3] px-3 py-2 text-xs font-bold text-[#9F1239] dark:bg-[#43121E] dark:text-[#FDA4AF]"
               >
                 Minimum süre başlangıç süresinden büyük olamaz; değer eşitlendi.
               </div>
@@ -651,11 +656,11 @@ export function GameSettingsPanel({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#C91868]">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-[#C91868] dark:text-[#FF6BB0]">
             {GAME_CATALOG[gameId].title} Ayarları
           </span>
           {isActiveGame && (
-            <span className="rounded-full bg-[#DDF6EB] px-2.5 py-0.5 text-[10px] font-extrabold text-[#06472C]">
+            <span className="rounded-full bg-[#DDF6EB] px-2.5 py-0.5 text-[10px] font-extrabold text-[#06472C] dark:bg-[#0D3826] dark:text-[#6EE7B7]">
               Aktif
             </span>
           )}
@@ -666,7 +671,7 @@ export function GameSettingsPanel({
             soundEngine.playPop();
             void onModAction({ kind: 'reset-game-settings', gameId });
           }}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 text-[11px] font-extrabold text-[#5F2F48] transition hover:text-[#240B18]"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 text-[11px] font-extrabold text-[#5F2F48] transition hover:text-[#240B18] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:text-[#FCEEF5]"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Sıfırla
         </button>

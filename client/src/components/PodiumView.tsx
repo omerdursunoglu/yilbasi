@@ -31,7 +31,7 @@ export function PodiumView({ podium, isMod, onModAction }: PodiumViewProps) {
           <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Oyun Podyumu</span>
         </div>
-        <h2 className="font-display mt-3 text-2xl font-extrabold text-[#240B18] sm:text-3xl">
+        <h2 className="font-display mt-3 text-2xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
           {podium.gameTitle} Tamamlandı
         </h2>
       </div>
@@ -46,10 +46,10 @@ export function PodiumView({ podium, isMod, onModAction }: PodiumViewProps) {
               key={entry.playerId}
               className={`flex flex-col items-center rounded-2xl p-5 ${
                 isFirst
-                  ? 'bg-[#FFF5D6] sm:order-2 sm:py-7'
+                  ? 'bg-[#FFF5D6] dark:bg-[#3A2B09] sm:order-2 sm:py-7'
                   : isSecond
-                    ? 'bg-[#F1F5F9] sm:order-1'
-                    : 'bg-[#FDF1E6] sm:order-3'
+                    ? 'bg-[#F1F5F9] dark:bg-[#232A38] sm:order-1'
+                    : 'bg-[#FDF1E6] dark:bg-[#361F12] sm:order-3'
               }`}
             >
               <div className="mb-3 flex items-center gap-1.5">
@@ -57,13 +57,13 @@ export function PodiumView({ podium, isMod, onModAction }: PodiumViewProps) {
                   aria-hidden="true"
                   className={`h-4 w-4 ${
                     isFirst
-                      ? 'text-[#B45309]'
+                      ? 'text-[#B45309] dark:text-[#FBBF24]'
                       : isSecond
-                        ? 'text-[#475569]'
-                        : 'text-[#9A3412]'
+                        ? 'text-[#475569] dark:text-[#94A3B8]'
+                        : 'text-[#9A3412] dark:text-[#FB923C]'
                   }`}
                 />
-                <span className="font-scoreboard text-xs font-extrabold text-[#5F2F48]">
+                <span className="font-scoreboard text-xs font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]">
                   {entry.rank}. Sıra
                 </span>
               </div>
@@ -74,16 +74,16 @@ export function PodiumView({ podium, isMod, onModAction }: PodiumViewProps) {
                 size="lg"
               />
 
-              <div className="font-display mt-3 w-full truncate text-lg font-extrabold text-[#240B18]">
+              <div className="font-display mt-3 w-full truncate text-lg font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
                 {entry.nickname}
               </div>
               <div
                 className={`font-scoreboard mt-1 text-base font-extrabold ${
                   isFirst
-                    ? 'text-[#8C5A00]'
+                    ? 'text-[#8C5A00] dark:text-[#FCD34D]'
                     : isSecond
-                      ? 'text-[#334155]'
-                      : 'text-[#7C3F0E]'
+                      ? 'text-[#334155] dark:text-[#CBD5E1]'
+                      : 'text-[#7C3F0E] dark:text-[#FDBA74]'
                 }`}
               >
                 <NumberTicker value={entry.score} /> p
@@ -94,19 +94,23 @@ export function PodiumView({ podium, isMod, onModAction }: PodiumViewProps) {
       </div>
 
       {podium.f1PointsAwarded.length > 0 && (
-        <div className="rounded-2xl bg-[#FDF2F7] p-4 text-left">
-          <h3 className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-[#7D4B65]">
+        <div className="rounded-2xl bg-[#FDF2F7] p-4 text-left dark:bg-[#2B1422]">
+          <h3 className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-[#7D4B65] dark:text-[#B488A0]">
             Genel Sıralamaya Eklenen Puanlar
           </h3>
           <div className="flex flex-wrap gap-2">
             {podium.f1PointsAwarded.map((item) => (
               <span
                 key={item.playerId}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs dark:bg-[#200E19]"
               >
-                <span className="font-scoreboard font-bold text-[#7D4B65]">{item.rank}.</span>
-                <span className="font-extrabold text-[#240B18]">{item.nickname}</span>
-                <span className="font-scoreboard font-extrabold text-[#0C7A4D]">
+                <span className="font-scoreboard font-bold text-[#7D4B65] dark:text-[#B488A0]">
+                  {item.rank}.
+                </span>
+                <span className="font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+                  {item.nickname}
+                </span>
+                <span className="font-scoreboard font-extrabold text-[#0C7A4D] dark:text-[#34D399]">
                   +{item.f1Points}p
                 </span>
               </span>
@@ -128,8 +132,8 @@ export function PodiumView({ podium, isMod, onModAction }: PodiumViewProps) {
           <span>Lobiye Dön</span>
         </button>
       ) : (
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#FDF2F7] px-4 py-2 text-xs font-bold text-[#5F2F48]">
-          <Sparkles className="h-4 w-4 text-[#C91868]" aria-hidden="true" />
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#FDF2F7] px-4 py-2 text-xs font-bold text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]">
+          <Sparkles className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
           <span>Ece yeni oyunu seçtiğinde sahne otomatik açılacak.</span>
         </div>
       )}

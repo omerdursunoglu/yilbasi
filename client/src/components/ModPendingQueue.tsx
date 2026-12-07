@@ -20,7 +20,7 @@ export function ModPendingQueue({
   if (cameraSafeMode) {
     return (
       <div className="stage-panel mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs">
-        <div className="flex items-center gap-2 font-extrabold text-[#C91868]">
+        <div className="flex items-center gap-2 font-extrabold text-[#C91868] dark:text-[#FF6BB0]">
           <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             Kamera Gizliliği Açık — <strong className="font-scoreboard">{items.length}</strong> mesaj bekliyor
@@ -32,7 +32,7 @@ export function ModPendingQueue({
             soundEngine.playPop();
             onDisableCameraSafe();
           }}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#FCE6F0] px-3 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FAD6E7]"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#FCE6F0] px-3 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FAD6E7] dark:bg-[#3B1A2D] dark:text-[#FF6BB0] dark:hover:bg-[#4A2038]"
         >
           <Eye className="h-4 w-4" aria-hidden="true" />
           <span>Göster</span>
@@ -45,12 +45,12 @@ export function ModPendingQueue({
     <div className="stage-surface mb-4 rounded-[24px] p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4 text-[#C91868]" aria-hidden="true" />
-          <h3 className="font-display text-sm font-extrabold text-[#240B18]">
+          <ShieldAlert className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+          <h3 className="font-display text-sm font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
             Ön-Onay Kuyruğu ({items.length})
           </h3>
         </div>
-        <span className="text-xs font-semibold text-[#7D4B65]">
+        <span className="text-xs font-semibold text-[#7D4B65] dark:text-[#B488A0]">
           Yayına düşmeden onayla veya reddet
         </span>
       </div>
@@ -59,15 +59,17 @@ export function ModPendingQueue({
         {items.map((item) => (
           <div
             key={item.id}
-            className="flex items-center justify-between gap-3 rounded-2xl bg-[#FDF2F7] p-3"
+            className="flex items-center justify-between gap-3 rounded-2xl bg-[#FDF2F7] p-3 dark:bg-[#2B1422]"
           >
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#7D4B65]">
-                <span className="text-[#C91868]">{item.nickname}</span>
+              <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#7D4B65] dark:text-[#B488A0]">
+                <span className="text-[#C91868] dark:text-[#FF6BB0]">{item.nickname}</span>
                 <span>•</span>
                 <span>{GAME_CATALOG[item.gameId]?.title ?? item.gameId}</span>
               </div>
-              <p className="mt-0.5 break-words text-sm font-bold text-[#240B18]">{item.text}</p>
+              <p className="mt-0.5 break-words text-sm font-bold text-[#240B18] dark:text-[#FCEEF5]">
+                {item.text}
+              </p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               <button

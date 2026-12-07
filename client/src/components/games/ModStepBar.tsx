@@ -152,7 +152,7 @@ export function ModStepBar({ game, isPaused, onModAction }: ModStepBarProps) {
           className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 ${
             isPaused
               ? 'bg-[#C5DF3A] text-[#1A2603]'
-              : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE]'
+              : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]'
           }`}
         >
           {isPaused ? (
@@ -169,10 +169,10 @@ export function ModStepBar({ game, isPaused, onModAction }: ModStepBarProps) {
             soundEngine.playPop();
             void onModAction({ kind: 'adjust-timer', deltaSec: 15 });
           }}
-          className="font-scoreboard inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] active:scale-95"
+          className="font-scoreboard inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] active:scale-95 dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]"
           title="Mevcut süreye +15 saniye ekle"
         >
-          <Plus className="h-3.5 w-3.5 text-[#C91868]" aria-hidden="true" /> 15s
+          <Plus className="h-3.5 w-3.5 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" /> 15s
         </button>
 
         {step.canMakeManual && (
@@ -182,7 +182,7 @@ export function ModStepBar({ game, isPaused, onModAction }: ModStepBarProps) {
               soundEngine.playPop();
               void onModAction({ kind: 'adjust-timer', makeManual: true });
             }}
-            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#DDF6EB] px-3 text-xs font-extrabold text-[#06472C] transition hover:brightness-95 active:scale-95"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#DDF6EB] px-3 text-xs font-extrabold text-[#06472C] transition hover:brightness-95 active:scale-95 dark:bg-[#0D3826] dark:text-[#6EE7B7]"
             title="Sayacı durdurup moderatör geçişli sohbet moduna al"
           >
             <InfinityIcon className="h-3.5 w-3.5" aria-hidden="true" /> Süresiz
@@ -190,7 +190,7 @@ export function ModStepBar({ game, isPaused, onModAction }: ModStepBarProps) {
         )}
 
         {step.isManual && (
-          <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#DDF6EB] px-3 text-xs font-extrabold text-[#06472C]">
+          <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#DDF6EB] px-3 text-xs font-extrabold text-[#06472C] dark:bg-[#0D3826] dark:text-[#6EE7B7]">
             <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
             Sohbet Modu
           </span>

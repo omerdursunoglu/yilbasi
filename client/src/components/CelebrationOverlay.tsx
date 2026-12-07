@@ -66,7 +66,7 @@ export function CelebrationOverlay({
       onClick={(e) => {
         if (e.target === e.currentTarget) onDismissLocal();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#240B18]/45 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#240B18]/45 p-4 backdrop-blur-md dark:bg-black/65"
     >
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
@@ -79,19 +79,22 @@ export function CelebrationOverlay({
           type="button"
           onClick={onDismissLocal}
           aria-label="Kutlama ekranını kapat"
-          className="absolute right-4 top-4 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-[#FDF2F7] text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18]"
+          className="absolute right-4 top-4 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-[#FDF2F7] text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FCE6F0] text-[#C91868]">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FCE6F0] text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]">
           <PartyPopper className="h-8 w-8" aria-hidden="true" />
         </div>
 
-        <h2 id="celebration-title" className="font-display text-3xl font-extrabold text-[#C91868]">
+        <h2
+          id="celebration-title"
+          className="font-display text-3xl font-extrabold text-[#C91868] dark:text-[#FF6BB0]"
+        >
           Mutlu Yıllar 2027
         </h2>
-        <p className="mt-3 text-sm font-semibold leading-relaxed text-[#5F2F48]">
+        <p className="mt-3 text-sm font-semibold leading-relaxed text-[#5F2F48] dark:text-[#DAB5C9]">
           Tüm dileklerinin gerçeğe dönüştüğü, sağlık, şans ve neşe dolu harika bir 2027 olsun!
         </p>
 
@@ -113,7 +116,7 @@ export function CelebrationOverlay({
                 soundEngine.playPop();
                 onClearGlobal();
               }}
-              className="min-h-[46px] rounded-2xl bg-[#FDF2F7] px-4 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE]"
+              className="min-h-[46px] rounded-2xl bg-[#FDF2F7] px-4 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]"
             >
               Herkesten Kapat
             </button>
