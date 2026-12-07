@@ -451,6 +451,26 @@ export function attachSocketHandlers(
       return;
     }
 
+    if (!session.playerId) {
+      const parsedAuthReconnect = PlayerReconnectSchema.safeParse({
+        reconnectToken: socket.handshake.auth?.reconnectToken,
+        deviceId: socket.handshake.auth?.deviceId,
+      });
+      if (parsedAuthReconnect.success) {
+        session.deviceId = parsedAuthReconnect.data.deviceId;
+        const res = room.reconnectByToken(
+          parsedAuthReconnect.data.reconnectToken,
+          parsedAuthReconnect.data.deviceId,
+          session.ipHash,
+          isSessionActiveMod(session)
+        );
+        if (res.ok && res.playerId) {
+          session.playerId = res.playerId;
+          session.waitingId = null;
+        }
+      }
+    }
+
     if (isSessionActiveMod(session) && !session.playerId) {
       ensureModSessionPlayer(session);
     }

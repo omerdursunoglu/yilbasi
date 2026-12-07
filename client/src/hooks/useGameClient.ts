@@ -24,6 +24,7 @@ const STORAGE_DEVICE_ID = 'yilbasi2027_device_id';
 const STORAGE_RECONNECT_TOKEN = 'yilbasi2027_reconnect_token';
 const STORAGE_SAVED_PROFILE = 'yilbasi2027_saved_profile';
 const STORAGE_MOD_TOKEN = 'yilbasi2027_mod_token';
+const STORAGE_STAGE_CACHE = 'yilbasi2027_stage_cache_v1';
 
 export interface SavedPlayerProfile {
   nickname: string;
@@ -131,6 +132,38 @@ function normalizeRoomState(state: RoomPublicState): RoomPublicState {
   };
 }
 
+function readCachedStage(): RoomPublicState | null {
+  try {
+    const hasRecon = Boolean(readStoredString('local', STORAGE_RECONNECT_TOKEN));
+    const hasMod = Boolean(readStoredString('session', STORAGE_MOD_TOKEN));
+    if (!hasRecon && !hasMod) return null;
+    const raw = sessionStorage.getItem(STORAGE_STAGE_CACHE);
+    if (!raw) return null;
+    const parsed = normalizeRoomState(JSON.parse(raw) as RoomPublicState);
+    const hasAccess =
+      Boolean(parsed.mod?.authenticated) ||
+      (Boolean(parsed.roomActive) && Boolean(parsed.me?.playerId));
+    return hasAccess ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedStage(state: RoomPublicState | null): void {
+  try {
+    if (
+      !state ||
+      (!state.mod?.authenticated && (!state.roomActive || !state.me?.playerId))
+    ) {
+      sessionStorage.removeItem(STORAGE_STAGE_CACHE);
+      return;
+    }
+    sessionStorage.setItem(STORAGE_STAGE_CACHE, JSON.stringify(state));
+  } catch {
+    // Storage devre dışıysa sessizce devam et
+  }
+}
+
 export interface ToastMessage {
   id: number;
   type: 'info' | 'error' | 'warning' | 'success';
@@ -148,17 +181,19 @@ export interface BanState {
 }
 
 export function useGameClient() {
-  const [roomState, setRoomState] = useState<RoomPublicState | null>(null);
+  const [initialCachedStage] = useState(() => readCachedStage());
+  const [roomState, setRoomState] = useState<RoomPublicState | null>(initialCachedStage);
   const [connected, setConnected] = useState(false);
+  const [hasConnectedOnce, setHasConnectedOnce] = useState(false);
   const [banState, setBanState] = useState<BanState | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [savedSession, setSavedSession] = useState<SavedPlayerSession | null>(null);
   const [savedProfile, setSavedProfile] = useState<SavedPlayerProfile | null>(() => readSavedProfile());
-  const [hasEnteredStage, setHasEnteredStage] = useState(false);
-  const [autoReconnecting, setAutoReconnecting] = useState(() =>
-    Boolean(readStoredString('local', STORAGE_RECONNECT_TOKEN))
+  const [hasEnteredStage, setHasEnteredStage] = useState(() => Boolean(initialCachedStage));
+  const [autoReconnecting, setAutoReconnecting] = useState(
+    () => Boolean(readStoredString('local', STORAGE_RECONNECT_TOKEN)) && !initialCachedStage
   );
-  const [serverNow, setServerNow] = useState(() => Date.now());
+  const [serverNow, setServerNow] = useState(() => initialCachedStage?.serverTime ?? Date.now());
   const [socketInstance, setSocketInstance] = useState<Socket | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessagePublic[]>([]);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
@@ -167,15 +202,24 @@ export function useGameClient() {
   const clockOffsetRef = useRef(0);
   const socketRef = useRef<Socket | null>(null);
   const chatOpenRef = useRef(false);
-  const roomStateRef = useRef<RoomPublicState | null>(null);
+  const roomStateRef = useRef<RoomPublicState | null>(initialCachedStage);
   const deviceIdRef = useRef<string>(getOrCreateDeviceId());
-  const hasEnteredStageRef = useRef(false);
+  const hasEnteredStageRef = useRef(Boolean(initialCachedStage));
   const prevStateMetaRef = useRef<{
     roomPhase: RoomPublicState['roomPhase'];
     activeRoundId: string | null;
     pendingQueueLen: number;
     waitingQueueLen: number;
-  } | null>(null);
+  } | null>(
+    initialCachedStage
+      ? {
+          roomPhase: initialCachedStage.roomPhase,
+          activeRoundId: initialCachedStage.activeGame?.roundId ?? null,
+          pendingQueueLen: initialCachedStage.mod?.pendingQueue.length ?? 0,
+          waitingQueueLen: initialCachedStage.mod?.waitingQueue.length ?? 0,
+        }
+      : null
+  );
 
   const showToast = useCallback((type: ToastMessage['type'], text: string) => {
     const id = Date.now();
@@ -187,6 +231,7 @@ export function useGameClient() {
 
   useEffect(() => {
     const modToken = readStoredString('session', STORAGE_MOD_TOKEN);
+    const initialReconnectToken = readStoredString('local', STORAGE_RECONNECT_TOKEN);
     const apiBase = import.meta.env.VITE_API_URL ?? '';
     const socket = io(apiBase || undefined, {
       transports: ['websocket', 'polling'],
@@ -194,7 +239,12 @@ export function useGameClient() {
       reconnection: true,
       reconnectionDelay: 800,
       reconnectionDelayMax: 4000,
-      auth: modToken ? { modToken } : {},
+      auth: {
+        ...(modToken ? { modToken } : {}),
+        ...(initialReconnectToken
+          ? { reconnectToken: initialReconnectToken, deviceId: deviceIdRef.current }
+          : {}),
+      },
     });
     socketRef.current = socket;
     setSocketInstance(socket);
@@ -214,10 +264,15 @@ export function useGameClient() {
               ack.code === 'NO_ACTIVE_ROOM')
           ) {
             writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+            writeCachedStage(null);
             setSavedSession(null);
             hasEnteredStageRef.current = false;
+            setHasEnteredStage(false);
           }
           if (!ack.ok && ack.code === 'BANNED') {
+            writeCachedStage(null);
+            hasEnteredStageRef.current = false;
+            setHasEnteredStage(false);
             setBanState({
               reason: ack.message ?? 'Bu odadan uzaklaştırıldınız.',
               expiresAt: ack.expiresAt ?? null,
@@ -284,6 +339,7 @@ export function useGameClient() {
 
     socket.on('connect', () => {
       setConnected(true);
+      setHasConnectedOnce(true);
       setBanState(null);
       const currentModToken = readStoredString('session', STORAGE_MOD_TOKEN);
       if (currentModToken) {
@@ -358,7 +414,10 @@ export function useGameClient() {
         hasEnteredStageRef.current = false;
         setHasEnteredStage(false);
         writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+        writeCachedStage(null);
         setSavedSession(null);
+      } else if (hasEnteredStageRef.current || normalized.mod?.authenticated) {
+        writeCachedStage(normalized);
       }
     });
 
@@ -410,6 +469,7 @@ export function useGameClient() {
 
     socket.on('player:banned', (payload: { reason?: string; expiresAt?: number | null }) => {
       writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+      writeCachedStage(null);
       setSavedSession(null);
       hasEnteredStageRef.current = false;
       setHasEnteredStage(false);
@@ -537,11 +597,13 @@ export function useGameClient() {
 
   const discardSavedSession = useCallback(() => {
     writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+    writeCachedStage(null);
     setSavedSession(null);
   }, []);
 
   const startAsNewUser = useCallback(() => {
     writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+    writeCachedStage(null);
     writeSavedProfile(null);
     clearCachedAvatar();
     setSavedSession(null);
@@ -559,6 +621,7 @@ export function useGameClient() {
     hasEnteredStageRef.current = false;
     setHasEnteredStage(false);
     writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+    writeCachedStage(null);
     setSavedSession(null);
     if (clearProfile) {
       writeSavedProfile(null);
@@ -711,6 +774,7 @@ export function useGameClient() {
     setHasEnteredStage(false);
     writeStoredString('session', STORAGE_MOD_TOKEN, null);
     writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+    writeCachedStage(null);
     setSavedSession(null);
     setChatMessages([]);
     setUnreadChatCount(0);
@@ -778,6 +842,7 @@ export function useGameClient() {
   return {
     roomState,
     connected,
+    hasConnectedOnce,
     socket: socketInstance,
     banState,
     toast,

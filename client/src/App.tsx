@@ -30,6 +30,7 @@ export function App() {
   const {
     roomState,
     connected,
+    hasConnectedOnce,
     socket,
     banState,
     toast,
@@ -262,7 +263,7 @@ export function App() {
               </div>
             </div>
           )}
-          {canAccessStage && !connected && (
+          {canAccessStage && hasConnectedOnce && !connected && (
             <div
               role="alert"
               className="mb-4 flex items-center justify-center gap-2 rounded-2xl bg-[#FFF0F3] px-4 py-3 text-xs font-extrabold text-[#9F1239] dark:bg-[#43121E] dark:text-[#FDA4AF] sm:text-sm"
