@@ -124,6 +124,164 @@ function describeStep(game: GamePublicState): StepDescriptor {
         isFinished: game.phase === 'finished',
       };
     }
+    case 'silent-agent': {
+      const isLast = game.roundNumber >= game.totalRounds;
+      return {
+        nextLabel:
+          game.phase === 'clue'
+            ? 'Oylamaya Geç'
+            : game.phase === 'voting'
+              ? 'Ajanı Aç'
+              : isLast
+                ? 'Oyunu Bitir'
+                : 'Sonraki Tur',
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
+        isFinished: game.phase === 'finished',
+      };
+    }
+    case 'bluff-master': {
+      const isLast = game.roundNumber >= game.totalRounds;
+      return {
+        nextLabel:
+          game.phase === 'writing'
+            ? 'Şıkları Aç'
+            : game.phase === 'voting'
+              ? 'Gerçeği Aç'
+              : isLast
+                ? 'Oyunu Bitir'
+                : 'Sonraki Tur',
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
+        isFinished: game.phase === 'finished',
+      };
+    }
+    case 'chaos-duel': {
+      const isLastRound = game.roundNumber >= game.totalRounds;
+      const isLastMatchup =
+        game.currentMatchup !== null &&
+        game.currentMatchup.index + 1 >= game.currentMatchup.total;
+      return {
+        nextLabel:
+          game.phase === 'writing'
+            ? 'Düellolara Geç'
+            : game.phase === 'voting'
+              ? 'Sonucu Aç'
+              : !isLastMatchup
+                ? 'Sonraki Düello'
+                : isLastRound
+                  ? 'Oyunu Bitir'
+                  : 'Sonraki Tur',
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
+        isFinished: game.phase === 'finished',
+      };
+    }
+    case 'share-or-steal': {
+      const isLast = game.roundNumber >= game.totalRounds;
+      return {
+        nextLabel:
+          game.phase === 'bluff'
+            ? 'Karara Geç'
+            : game.phase === 'decision'
+              ? 'Kartları Aç'
+              : isLast
+                ? 'Oyunu Bitir'
+                : 'Sonraki Tur',
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
+        isFinished: game.phase === 'finished',
+      };
+    }
+    case 'cursed-gifts': {
+      const isLast = game.roundNumber >= game.totalRounds;
+      return {
+        nextLabel:
+          game.phase === 'choosing'
+            ? 'Kutuyu Aç'
+            : isLast
+              ? 'Oyunu Bitir'
+              : 'Sonraki Tur',
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
+        isFinished: game.phase === 'finished',
+      };
+    }
+    case 'blind-ranking': {
+      const isLast = game.roundNumber >= game.totalRounds;
+      const isLastItem = game.itemIndex + 1 >= game.totalItems;
+      return {
+        nextLabel:
+          game.phase === 'placing'
+            ? isLastItem
+              ? 'Sonuçları Aç'
+              : 'Sonraki Öğe'
+            : isLast
+              ? 'Oyunu Bitir'
+              : 'Sonraki Tur',
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
+        isFinished: game.phase === 'finished',
+      };
+    }
+    case 'closest-shot': {
+      const isLast = game.roundNumber >= game.totalRounds;
+      return {
+        nextLabel:
+          game.phase === 'answering'
+            ? 'Radarı Aç'
+            : isLast
+              ? 'Oyunu Bitir'
+              : 'Sonraki Soru',
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
+        isFinished: game.phase === 'finished',
+      };
+    }
+    case 'wavelength': {
+      const isLast = game.roundNumber >= game.totalRounds;
+      return {
+        nextLabel:
+          game.phase === 'medium-clue'
+            ? 'Tahmine Geç'
+            : game.phase === 'guessing'
+              ? 'Hedefi Aç'
+              : isLast
+                ? 'Oyunu Bitir'
+                : 'Sonraki Tur',
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
+        isFinished: game.phase === 'finished',
+      };
+    }
+    case 'catch-lyrics': {
+      const isLast = game.roundNumber >= game.totalRounds;
+      return {
+        nextLabel:
+          game.phase === 'playing'
+            ? 'Doğru Sırayı Aç'
+            : isLast
+              ? 'Oyunu Bitir'
+              : 'Sonraki Tur',
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
+        isFinished: game.phase === 'finished',
+      };
+    }
+    case 'pixel-draw': {
+      const isLast = game.roundNumber >= game.totalRounds;
+      return {
+        nextLabel:
+          game.phase === 'drawing'
+            ? 'Kelimeyi Aç'
+            : isLast
+              ? 'Oyunu Bitir'
+              : 'Sonraki Tur',
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
+        isFinished: game.phase === 'finished',
+      };
+    }
   }
 }
 

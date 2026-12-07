@@ -1,0 +1,242 @@
+[
+  {
+    "id": "cs-01",
+    "category": "Manifest",
+    "prompt": "Manifest grubu kaç üyeden oluşmaktadır?",
+    "answer": 6,
+    "unit": "üye",
+    "funFact": "Manifest; Sueda, Hilal, Lidya, Mina, Zeynep ve Esin olmak üzere 6 üyeli bir Türk kız müzik grubudur."
+  },
+  {
+    "id": "cs-02",
+    "category": "Yılbaşı",
+    "prompt": "Bir yılbaşı gecesi boyunca dünya genelinde yaklaşık kaç milyon şişe köpüklü içecek / şampanya açıldığı tahmin edilir?",
+    "answer": 360,
+    "unit": "milyon şişe",
+    "funFact": "Sektör verilerine göre yalnızca yılbaşı döneminde küresel olarak yaklaşık 360 milyon şişe köpüklü içecek tüketilir."
+  },
+  {
+    "id": "cs-03",
+    "category": "Türkiye",
+    "prompt": "İstanbul'daki Boğaziçi (15 Temmuz Şehitler) Köprüsü'nün toplam uzunluğu kaç metredir?",
+    "answer": 1560,
+    "unit": "metre",
+    "funFact": "1973'te açılan köprünün toplam uzunluğu 1.560 metre, iki ayak arası ana açıklığı ise 1.074 metredir."
+  },
+  {
+    "id": "cs-04",
+    "category": "Pop Kültür",
+    "prompt": "YouTube'da tüm zamanların en çok izlenen videosu 'Baby Shark Dance' kaç milyar izlenmeyi aşmıştır (yaklaşık milyar)?",
+    "answer": 15,
+    "unit": "milyar",
+    "funFact": "Baby Shark Dance 15 milyar izlenme barajını aşarak YouTube tarihinin açık ara en çok izlenen videosu oldu."
+  },
+  {
+    "id": "cs-05",
+    "category": "2026 & Takvim",
+    "prompt": "2026 yılı toplam kaç gün sürmektedir?",
+    "answer": 365,
+    "unit": "gün",
+    "funFact": "2026 artık yıl olmadığı için 365 gün sürer; bir sonraki artık yıl 2028'dir."
+  },
+  {
+    "id": "cs-06",
+    "category": "Türkiye",
+    "prompt": "Türkiye'nin yüzölçümü en büyük şehri olan Konya'nın yüzölçümü yaklaşık kaç bin km²'dir?",
+    "answer": 41,
+    "unit": "bin km²",
+    "funFact": "Konya yaklaşık 40.838 km² (yaklaşık 41 bin km²) ile Türkiye'nin en büyük ilidir."
+  },
+  {
+    "id": "cs-07",
+    "category": "Yılbaşı",
+    "prompt": "Times Square yılbaşı topu (New York) yerden yaklaşık kaç metre yükseklikteki direkten indirilir?",
+    "answer": 43,
+    "unit": "metre",
+    "funFact": "One Times Square binasının tepesindeki 43 metrelik direkten 60 saniyelik geri sayımla iner."
+  },
+  {
+    "id": "cs-08",
+    "category": "Pop Kültür",
+    "prompt": "İlk Apple iPod hangi yıl piyasaya sürülmüştür?",
+    "answer": 2001,
+    "unit": "yılı",
+    "funFact": "Steve Jobs ilk iPod'u 23 Ekim 2001'de 'Cebinizde 1.000 şarkı' sloganıyla tanıttı."
+  },
+  {
+    "id": "cs-09",
+    "category": "Türkiye",
+    "prompt": "İstanbul'dan Ankara'ya Yüksek Hızlı Tren (YHT) ile yolculuk ortalama kaç dakika sürer?",
+    "answer": 270,
+    "unit": "dakika",
+    "funFact": "Söğütlüçeşme-Ankara YHT hattı durak sayısına göre yaklaşık 4 saat 30 dakika (270 dakika) sürer."
+  },
+  {
+    "id": "cs-10",
+    "category": "Manifest & Müzik",
+    "prompt": "Standart bir pop şarkısının ortalama temposu (BPM) genellikle kaçtır?",
+    "answer": 120,
+    "unit": "BPM",
+    "funFact": "120 BPM kalp atışını hızlandıran ve dans pistlerini hareketlendiren altın pop temposudur."
+  },
+  {
+    "id": "cs-11",
+    "category": "Türkiye",
+    "prompt": "Türkiye'de toplam kaç adet il (plaka kodu) bulunmaktadır?",
+    "answer": 81,
+    "unit": "il",
+    "funFact": "1999 yılında Düzce'nin 81. il olmasıyla birlikte Türkiye'de toplam 81 il bulunmaktadır."
+  },
+  {
+    "id": "cs-12",
+    "category": "Yılbaşı",
+    "prompt": "Klasik bir tombala kartında toplam kaç adet sayı bulunur?",
+    "answer": 15,
+    "unit": "sayı",
+    "funFact": "Her tombala kartında 3 satır ve her satırda 5 sayı olmak üzere toplam 15 sayı yer alır."
+  },
+  {
+    "id": "cs-13",
+    "category": "Pop Kültür",
+    "prompt": "Spotify'da bir şarkının dinlenme sayacına yazılması için en az kaç saniye dinlenmesi gerekir?",
+    "answer": 30,
+    "unit": "saniye",
+    "funFact": "Spotify'da bir parçanın resmi dinlenme (stream) sayılabilmesi için en az 30 saniye çalınması şarttır."
+  },
+  {
+    "id": "cs-14",
+    "category": "Türkiye",
+    "prompt": "Dünyanın en derin ikinci kanyonu sayılan Ulubey Kanyonu hangi ilimizdedir (plaka kodu kaçtır)?",
+    "answer": 64,
+    "unit": "plaka",
+    "funFact": "Ulubey Kanyonu, 64 plaka kodlu Uşak ilimizin Ulubey ilçesindedir."
+  },
+  {
+    "id": "cs-15",
+    "category": "2026 & Teknoloji",
+    "prompt": "İlk SMS mesajı ('Merry Christmas') tarihte hangi yıl gönderilmiştir?",
+    "answer": 1992,
+    "unit": "yılı",
+    "funFact": "3 Aralık 1992'de mühendis Neil Papworth, bilgisayardan bir cep telefonuna ilk SMS'i attı."
+  },
+  {
+    "id": "cs-16",
+    "category": "Pop Kültür",
+    "prompt": "Bir Rubik Küpü'nün standart 3x3x3 versiyonunda toplam kaç adet küçük renkli kare yüzeyi vardır?",
+    "answer": 54,
+    "unit": "kare",
+    "funFact": "6 yüz x 9 kare = 54 renkli kare yüzeyi bulunur."
+  },
+  {
+    "id": "cs-17",
+    "category": "Türkiye",
+    "prompt": "Van Gölü'nün deniz seviyesinden yüksekliği (rakımı) yaklaşık kaç metredir?",
+    "answer": 1646,
+    "unit": "metre",
+    "funFact": "Van Gölü 1.646 metre rakımıyla dünyanın en büyük sodalı gölüdür."
+  },
+  {
+    "id": "cs-18",
+    "category": "Yılbaşı",
+    "prompt": "Bir saatte toplam kaç saniye vardır?",
+    "answer": 3600,
+    "unit": "saniye",
+    "funFact": "60 dakika x 60 saniye = 3.600 saniye. Gece yarısına son 1 saat kala 3.600 saniye sayılır!"
+  },
+  {
+    "id": "cs-19",
+    "category": "Pop Kültür",
+    "prompt": "TikTok uygulaması uluslararası olarak (Musical.ly birleşmesiyle bugünkü adıyla) kaç yılında küresel çıkışını yaptı?",
+    "answer": 2018,
+    "unit": "yılı",
+    "funFact": "ByteDance 2018'de Musical.ly ile TikTok'u birleştirerek küresel fenomeni başlattı."
+  },
+  {
+    "id": "cs-20",
+    "category": "Türkiye",
+    "prompt": "Çanakkale 1915 Köprüsü'nün iki kulesi arasındaki orta açıklığı kaç metredir?",
+    "answer": 2023,
+    "unit": "metre",
+    "funFact": "Cumhuriyet'in 100. yılına atıfla tam 2.023 metre orta açıklıkla dünyanın en uzun asma köprüsüdür."
+  },
+  {
+    "id": "cs-21",
+    "category": "Manifest & Pop",
+    "prompt": "Barbie (2023) filmi dünya gişesinde yaklaşık kaç milyar dolar hasılat elde etmiştir (milyon dolar olarak)?",
+    "answer": 1445,
+    "unit": "milyon $",
+    "funFact": "Toz pembe estetiği tüm dünyaya yayan film 1 milyar 445 milyon dolar hasılatla yılın rekorunu kırdı."
+  },
+  {
+    "id": "cs-22",
+    "category": "Yılbaşı",
+    "prompt": "İspanya'da yılbaşı gecesi saat 00:00'da her çan vuruşunda geleneksel olarak kaç adet üzüm yenir?",
+    "answer": 12,
+    "unit": "üzüm",
+    "funFact": "Yeni yılın 12 ayını temsil eden 12 şans üzümü gece yarısı çanlarıyla yenir."
+  },
+  {
+    "id": "cs-23",
+    "category": "Türkiye",
+    "prompt": "Türkiye'nin en yüksek dağı olan Ağrı Dağı'nın zirvesi kaç metredir?",
+    "answer": 5137,
+    "unit": "metre",
+    "funFact": "Büyük Ağrı Zirvesi 5.137 metre yüksekliğiyle Türkiye'nin çatısıdır."
+  },
+  {
+    "id": "cs-24",
+    "category": "Pop Kültür",
+    "prompt": "Dünyaca ünlü Monopoly oyununda standart bir oyun tahtasında toplam kaç adet kare bulunur?",
+    "answer": 40,
+    "unit": "kare",
+    "funFact": "Başlangıç karesi ve köşeler dahil tam 40 karelik bir parkur vardır."
+  },
+  {
+    "id": "cs-25",
+    "category": "2026 & Bilim",
+    "prompt": "Ay'ın Dünya'ya olan ortalama uzaklığı yaklaşık kaç bin kilometredir?",
+    "answer": 384,
+    "unit": "bin km",
+    "funFact": "Ay, Dünya'dan ortalama 384.400 km uzaklıktadır."
+  },
+  {
+    "id": "cs-26",
+    "category": "Yılbaşı",
+    "prompt": "31 Aralık gecesi 00:00'da 2027 yılına girdiğimizde, 2000 yılının üzerinden tam kaç yıl geçmiş olacak?",
+    "answer": 27,
+    "unit": "yıl",
+    "funFact": "2000 milenyumundan tam 27 yıl sonra 2027'ye merhaba diyoruz!"
+  },
+  {
+    "id": "cs-27",
+    "category": "Türkiye",
+    "prompt": "Türk kahvesinin UNESCO Somut Olmayan Kültürel Miras Listesi'ne alındığı yıl hangisidir?",
+    "answer": 2013,
+    "unit": "yılı",
+    "funFact": "40 yıl hatırı olan Türk kahvesi 2013 yılında UNESCO mirası olarak tescillendi."
+  },
+  {
+    "id": "cs-28",
+    "category": "Pop Kültür",
+    "prompt": "Standart bir piyano klavyesinde toplam kaç adet tuş (siyah + beyaz) bulunur?",
+    "answer": 88,
+    "unit": "tuş",
+    "funFact": "52 beyaz ve 36 siyah olmak üzere toplam 88 tuş vardır."
+  },
+  {
+    "id": "cs-29",
+    "category": "2026 & Spor",
+    "prompt": "2026 FIFA Dünya Kupası'nda tarihte ilk kez toplam kaç milli takım mücadele etmiştir?",
+    "answer": 48,
+    "unit": "takım",
+    "funFact": "2026 Dünya Kupası 32 takımdan 48 takıma çıkarılan ilk turnuva olarak tarihe geçti."
+  },
+  {
+    "id": "cs-30",
+    "category": "Yılbaşı & Türkiye",
+    "prompt": "Türkiye'nin ilk resmi Milli Piyango yılbaşı özel çekilişi hangi yıl yapılmıştır?",
+    "answer": 1939,
+    "unit": "yılı",
+    "funFact": "Milli Piyango İdaresi 1939 yılında kurularak ilk yılbaşı çekiliş geleneğini başlattı."
+  }
+]

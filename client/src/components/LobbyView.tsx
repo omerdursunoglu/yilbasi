@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Copy, Dices, Eye, EyeOff, KeyRound, LogOut, Play, Plus, Power, SlidersHorizontal, Trophy, X } from 'lucide-react';
 import {
   GAME_CATALOG,
+  GAME_CATEGORY_TABS,
   GAME_IDS,
+  getGameCategory,
   mergeWithDefaultGameSettings,
   type AllGameSettings,
+  type GameCategoryId,
   type GameId,
   type ModActionInput,
   type RoomPublicState,
@@ -58,6 +61,46 @@ function summarizeGameSettings(gameId: GameId, rawAll?: AllGameSettings): string
       const s = all['midnight-panic'];
       return `${s.rounds} tur • ${s.initialTurnSec} sn`;
     }
+    case 'silent-agent': {
+      const s = all['silent-agent'];
+      return `${s.rounds} tur • ${formatSec(s.clueDurationSec)}`;
+    }
+    case 'bluff-master': {
+      const s = all['bluff-master'];
+      return `${s.rounds} tur • ${formatSec(s.writingDurationSec)}`;
+    }
+    case 'chaos-duel': {
+      const s = all['chaos-duel'];
+      return `${s.rounds} tur • ${formatSec(s.writingDurationSec)}`;
+    }
+    case 'share-or-steal': {
+      const s = all['share-or-steal'];
+      return `${s.rounds} tur • Blöf ${formatSec(s.bluffDurationSec)} / Karar ${formatSec(s.decisionDurationSec)}`;
+    }
+    case 'cursed-gifts': {
+      const s = all['cursed-gifts'];
+      return `${s.rounds} tur • ${formatSec(s.decisionDurationSec)}`;
+    }
+    case 'blind-ranking': {
+      const s = all['blind-ranking'];
+      return `${s.rounds} tur • ${formatSec(s.itemDurationSec)}/öğe`;
+    }
+    case 'closest-shot': {
+      const s = all['closest-shot'];
+      return `${s.rounds} tur • ${formatSec(s.answeringDurationSec)}`;
+    }
+    case 'wavelength': {
+      const s = all.wavelength;
+      return `${s.rounds} tur • İpucu ${formatSec(s.clueDurationSec)}`;
+    }
+    case 'catch-lyrics': {
+      const s = all['catch-lyrics'];
+      return `${s.rounds} tur • ${formatSec(s.roundDurationSec)}`;
+    }
+    case 'pixel-draw': {
+      const s = all['pixel-draw'];
+      return `${s.rounds} tur • ${formatSec(s.drawDurationSec)}`;
+    }
   }
 }
 
@@ -70,6 +113,7 @@ export function LobbyView({
   onLeaveRoom,
 }: LobbyViewProps) {
   const isMod = Boolean(roomState.mod?.authenticated);
+  const [selectedCategory, setSelectedCategory] = useState<GameCategoryId>('all');
   const [editingGameId, setEditingGameId] = useState<GameId | null>(null);
   const [showAllPlayers, setShowAllPlayers] = useState(false);
   const [customPinDraft, setCustomPinDraft] = useState('');
@@ -114,6 +158,9 @@ export function LobbyView({
   const featuredGame = GAME_CATALOG[featuredGameId];
   const featuredTheme = STAGE_GAME_THEME[featuredGameId];
   const safeGameSettings = mergeWithDefaultGameSettings(roomState.gameSettings);
+  const filteredGameIds = GAME_IDS.filter(
+    (gid) => selectedCategory === 'all' || getGameCategory(gid) === selectedCategory
+  );
 
   const visiblePlayers = showAllPlayers ? roomState.players : roomState.players.slice(0, 12);
   const hiddenPlayersCount = Math.max(0, roomState.players.length - visiblePlayers.length);
@@ -382,11 +429,46 @@ export function LobbyView({
         </div>
       )}
 
-      {/* 6 Oyun Seçici & Seçili Oyun Alanı (Parti başlatılınca görünür) */}
+      {/* Kategori Filtre Çubuğu & Oyun Seçici (Parti başlatılınca görünür) */}
       {roomState.roomActive && (
         <>
+          <div
+            role="group"
+            aria-label="Oyun kategorileri"
+            className="mb-3 flex max-w-full items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {GAME_CATEGORY_TABS.map((cat) => {
+              const active = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    soundEngine.playTap();
+                    setSelectedCategory(cat.id);
+                    const matching = GAME_IDS.filter(
+                      (gid) => cat.id === 'all' || getGameCategory(gid) === cat.id
+                    );
+                    if (matching.length > 0 && !matching.includes(featuredGameId)) {
+                      onSelectFeaturedGame(matching[0]!);
+                      setEditingGameId(null);
+                    }
+                  }}
+                  className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-xs font-extrabold transition active:scale-95 ${
+                    active
+                      ? 'bg-[#C91868] text-white shadow-sm'
+                      : 'bg-[#FDF2F7] text-[#5F2F48] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+
           <div role="tablist" aria-label="Parti oyunları" className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 md:grid-cols-3">
-        {GAME_IDS.map((gid) => {
+        {filteredGameIds.map((gid) => {
           const g = GAME_CATALOG[gid];
           const theme = STAGE_GAME_THEME[gid];
           const active = gid === featuredGameId;

@@ -67,11 +67,59 @@ import {
   midnightPanicModule,
   type MidnightPanicInternalState,
 } from '../games/midnightPanic.js';
+import {
+  silentAgentModule,
+  type SilentAgentInternalState,
+} from '../games/silentAgent.js';
+import {
+  bluffMasterModule,
+  type BluffMasterInternalState,
+} from '../games/bluffMaster.js';
+import {
+  chaosDuelModule,
+  type ChaosDuelInternalState,
+} from '../games/chaosDuel.js';
+import {
+  enrichShareOrStealNicknames,
+  shareOrStealModule,
+  type ShareOrStealInternalState,
+} from '../games/shareOrSteal.js';
+import {
+  cursedGiftsModule,
+  enrichCursedGiftsNicknames,
+  type CursedGiftsInternalState,
+} from '../games/cursedGifts.js';
+import {
+  blindRankingModule,
+  enrichBlindRankingNicknames,
+  type BlindRankingInternalState,
+} from '../games/blindRanking.js';
+import {
+  closestShotModule,
+  enrichClosestShotNicknames,
+  type ClosestShotInternalState,
+} from '../games/closestShot.js';
+import {
+  enrichWavelengthNicknames,
+  wavelengthModule,
+  type WavelengthInternalState,
+} from '../games/wavelength.js';
+import {
+  enrichCatchLyricsNicknames,
+  catchLyricsModule,
+  type CatchLyricsInternalState,
+} from '../games/catchLyrics.js';
+import {
+  enrichPixelDrawNicknames,
+  pixelDrawModule,
+  type PixelDrawInternalState,
+} from '../games/pixelDraw.js';
 import type { AvatarStore } from '../persistence/avatarStore.js';
 import { PersistenceStore } from '../persistence/sqlite.js';
 import { signReconnectToken, verifyReconnectToken } from '../security/auth.js';
 import { verifyJoinBotGuard } from '../security/rateLimit.js';
 import { validateNickname, validateUserContent } from '../security/sanitizer.js';
+import { BotRunner } from './botRunner.js';
 
 type AnyGameInternalState =
   | ManifestArenaInternalState
@@ -80,7 +128,17 @@ type AnyGameInternalState =
   | CommonMindInternalState
   | EmojiCipherInternalState
   | WhoAmongUsInternalState
-  | MidnightPanicInternalState;
+  | MidnightPanicInternalState
+  | SilentAgentInternalState
+  | BluffMasterInternalState
+  | ChaosDuelInternalState
+  | ShareOrStealInternalState
+  | CursedGiftsInternalState
+  | BlindRankingInternalState
+  | ClosestShotInternalState
+  | WavelengthInternalState
+  | CatchLyricsInternalState
+  | PixelDrawInternalState;
 
 const GAME_MODULES: { [K in GameId]: GameModule<Extract<AnyGameInternalState, { gameId: K }>> } = {
   'manifest-arena': manifestArenaModule,
@@ -90,6 +148,16 @@ const GAME_MODULES: { [K in GameId]: GameModule<Extract<AnyGameInternalState, { 
   'emoji-cipher': emojiCipherModule,
   'who-among-us': whoAmongUsModule,
   'midnight-panic': midnightPanicModule,
+  'silent-agent': silentAgentModule,
+  'bluff-master': bluffMasterModule,
+  'chaos-duel': chaosDuelModule,
+  'share-or-steal': shareOrStealModule,
+  'cursed-gifts': cursedGiftsModule,
+  'blind-ranking': blindRankingModule,
+  'closest-shot': closestShotModule,
+  wavelength: wavelengthModule,
+  'catch-lyrics': catchLyricsModule,
+  'pixel-draw': pixelDrawModule,
 };
 
 const AVATAR_PALETTE = [
@@ -113,6 +181,7 @@ export interface PlayerRecord {
   deviceId: string;
   isConnected: boolean;
   isAfk: boolean;
+  isBot?: boolean;
   consecutiveMissedRounds: number;
   isModeratorPlayer: boolean;
   currentGameScore: number;
@@ -203,6 +272,8 @@ export class RoomManager {
   private podium: PodiumSummary | null = null;
   private lastGamePodium: PodiumSummary | null = null;
   private activeGame: AnyGameInternalState | null = null;
+  private readonly botRunner = new BotRunner();
+  private botsAutoAnswer = true;
 
   private activeConnectionsCountProvider: () => number = () => 0;
   private bruteForceLockedCountProvider: () => number = () => 0;
@@ -1034,6 +1105,8 @@ export class RoomManager {
     const mod = GAME_MODULES[gameId] as GameModule<AnyGameInternalState>;
     this.activeGame = mod.createInitialState(ctx, initOpts);
     this.roomPhase = 'in-game';
+    this.botRunner.reset();
+    this.runBotTurns(now);
 
     this.saveSnapshot(`start-game-${gameId}`, now);
     this.broadcaster.onStateChanged();
@@ -1736,6 +1809,43 @@ export class RoomManager {
           };
         }
         this.tiktokLiveUrl = normalized;
+        this.saveSnapshot('set-tiktok-live-url', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'add-bots': {
+        const added = this.addBots(action.count, now);
+        if (added === 0) {
+          return { ok: false, message: 'Maksimum bot sayısına (12) ulaşıldı.' };
+        }
+        this.store.logAudit(modSessionId, 'add-bots', `added=${added}`, now);
+        this.broadcaster.onStateChanged();
+        return { ok: true, message: `${added} test botu odaya eklendi.` };
+      }
+
+      case 'clear-bots': {
+        const removed = this.clearBots();
+        this.store.logAudit(modSessionId, 'clear-bots', `removed=${removed}`, now);
+        this.broadcaster.onStateChanged();
+        return { ok: true, message: `${removed} bot odadan çıkarıldı.` };
+      }
+
+      case 'toggle-bot-auto-answer': {
+        this.botsAutoAnswer = action.enabled;
+        if (this.botsAutoAnswer) {
+          this.runBotTurns(now);
+        }
+        this.broadcaster.onStateChanged();
+        return {
+          ok: true,
+          message: this.botsAutoAnswer
+            ? 'Bot otomatik cevaplama açıldı.'
+            : 'Bot otomatik cevaplama kapatıldı.',
+        };
+      }
+    }
+  }
         this.store.logAudit(modSessionId, 'set-tiktok-live-url', normalized, now);
         this.saveSnapshot('set-tiktok-live-url', now);
         this.broadcaster.onStateChanged();
@@ -1758,6 +1868,9 @@ export class RoomManager {
       const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
       const stepped = mod.onTick(ctx, this.activeGame);
       if (stepped) {
+        changed = true;
+      }
+      if (this.runBotTurns(now)) {
         changed = true;
       }
     }
@@ -1872,6 +1985,7 @@ export class RoomManager {
           avatarUrl: p.avatarUrl,
           isConnected: p.isConnected,
           isAfk: p.isAfk,
+          isBot: p.isBot,
           isModeratorPlayer: viewer.isMod ? p.isModeratorPlayer : false,
           currentGameScore: p.currentGameScore,
           overallPoints: overall.overallPoints,
@@ -1906,6 +2020,28 @@ export class RoomManager {
         activeGamePublic = enrichWhoAmongUsNicknames(rawGameState, this.getPlayerNickname);
       } else if (rawGameState.gameId === 'midnight-panic') {
         activeGamePublic = enrichMidnightPanicNicknames(rawGameState, this.getPlayerNickname);
+      } else if (rawGameState.gameId === 'silent-agent') {
+        activeGamePublic = {
+          ...rawGameState,
+          cards: rawGameState.cards.map((c) => ({
+            ...c,
+            nickname: this.getPlayerNickname(c.playerId),
+          })),
+        };
+      } else if (rawGameState.gameId === 'share-or-steal') {
+        activeGamePublic = enrichShareOrStealNicknames(rawGameState, this.getPlayerNickname);
+      } else if (rawGameState.gameId === 'cursed-gifts') {
+        activeGamePublic = enrichCursedGiftsNicknames(rawGameState, this.getPlayerNickname);
+      } else if (rawGameState.gameId === 'blind-ranking') {
+        activeGamePublic = enrichBlindRankingNicknames(rawGameState, this.getPlayerNickname);
+      } else if (rawGameState.gameId === 'closest-shot') {
+        activeGamePublic = enrichClosestShotNicknames(rawGameState, this.getPlayerNickname);
+      } else if (rawGameState.gameId === 'wavelength') {
+        activeGamePublic = enrichWavelengthNicknames(rawGameState, this.getPlayerNickname);
+      } else if (rawGameState.gameId === 'catch-lyrics') {
+        activeGamePublic = enrichCatchLyricsNicknames(rawGameState, this.getPlayerNickname);
+      } else if (rawGameState.gameId === 'pixel-draw') {
+        activeGamePublic = enrichPixelDrawNicknames(rawGameState, this.getPlayerNickname);
       } else {
         activeGamePublic = rawGameState;
       }
@@ -2000,6 +2136,8 @@ export class RoomManager {
         auditLogs: this.store.getRecentAuditLogs(20),
         securitySettings: this.getSecuritySettings(),
         activeConnectionsCount: this.activeConnectionsCountProvider(),
+        botCount: Array.from(this.players.values()).filter((p) => p.isBot).length,
+        botsAutoAnswer: this.botsAutoAnswer,
       };
     }
 

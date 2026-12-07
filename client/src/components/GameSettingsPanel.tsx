@@ -733,6 +733,498 @@ export function GameSettingsPanel({
           </div>
         );
       }
+
+      case 'silent-agent': {
+        const s = allSettings['silent-agent'];
+        return (
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
+            <NumberStepperField
+              id="sa-rounds"
+              label="Tur Sayısı"
+              unit="tur"
+              value={s.rounds}
+              min={1}
+              max={10}
+              onCommit={(rounds) => update('silent-agent', { rounds })}
+            />
+            <ToggleField
+              label="Gizli Mod (Ajan Rolünü Bilsin)"
+              hint="Kapalı olursa ajan sadece yakın kelime alır, ajan olduğunu bilmez"
+              checked={s.secretMode}
+              onChange={(secretMode) => update('silent-agent', { secretMode })}
+            />
+            <DurationField
+              id="sa-clue-sec"
+              label="İpucu Yazma Süresi"
+              valueSec={s.clueDurationSec}
+              minSec={10}
+              maxSec={300}
+              allowManual
+              presets={[15, 20, 30, 45]}
+              onCommit={(clueDurationSec) => update('silent-agent', { clueDurationSec })}
+            />
+            <DurationField
+              id="sa-vote-sec"
+              label="Etiketleme & Oylama Süresi"
+              valueSec={s.voteDurationSec}
+              minSec={10}
+              maxSec={300}
+              allowManual
+              presets={[20, 25, 35, 45]}
+              onCommit={(voteDurationSec) => update('silent-agent', { voteDurationSec })}
+            />
+            <DurationField
+              id="sa-reveal-sec"
+              label="Sonuç & Sohbet Süresi"
+              valueSec={s.revealDurationSec}
+              minSec={5}
+              maxSec={180}
+              allowManual
+              presets={[10, 20, 30]}
+              onCommit={(revealDurationSec) => update('silent-agent', { revealDurationSec })}
+            />
+            <ToggleField
+              label="Herkes Bitirince Otomatik Geç"
+              hint="Kapalı olursa moderatör geçene kadar bekler"
+              checked={s.autoAdvanceOnAllDone}
+              onChange={(autoAdvanceOnAllDone) =>
+                update('silent-agent', { autoAdvanceOnAllDone })
+              }
+            />
+          </div>
+        );
+      }
+
+      case 'bluff-master': {
+        const s = allSettings['bluff-master'];
+        return (
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
+            <NumberStepperField
+              id="bm-rounds"
+              label="Tur Sayısı"
+              unit="tur"
+              value={s.rounds}
+              min={1}
+              max={10}
+              onCommit={(rounds) => update('bluff-master', { rounds })}
+            />
+            <DurationField
+              id="bm-write-sec"
+              label="Yalan Yazma Süresi"
+              valueSec={s.writingDurationSec}
+              minSec={10}
+              maxSec={300}
+              allowManual
+              presets={[20, 25, 35, 45]}
+              onCommit={(writingDurationSec) => update('bluff-master', { writingDurationSec })}
+            />
+            <DurationField
+              id="bm-vote-sec"
+              label="Gerçeği Bulma Süresi"
+              valueSec={s.votingDurationSec}
+              minSec={10}
+              maxSec={300}
+              allowManual
+              presets={[15, 20, 30]}
+              onCommit={(votingDurationSec) => update('bluff-master', { votingDurationSec })}
+            />
+            <DurationField
+              id="bm-reveal-sec"
+              label="Sonuç & Sohbet Süresi"
+              valueSec={s.revealDurationSec}
+              minSec={5}
+              maxSec={180}
+              allowManual
+              presets={[10, 20, 30]}
+              onCommit={(revealDurationSec) => update('bluff-master', { revealDurationSec })}
+            />
+            <ToggleField
+              label="Herkes Bitirince Otomatik Geç"
+              hint="Kapalı olursa moderatör geçene kadar bekler"
+              checked={s.autoAdvanceOnAllDone}
+              onChange={(autoAdvanceOnAllDone) =>
+                update('bluff-master', { autoAdvanceOnAllDone })
+              }
+            />
+          </div>
+        );
+      }
+
+      case 'chaos-duel': {
+        const s = allSettings['chaos-duel'];
+        return (
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
+            <NumberStepperField
+              id="cd-rounds"
+              label="Tur Sayısı"
+              unit="tur"
+              value={s.rounds}
+              min={1}
+              max={8}
+              onCommit={(rounds) => update('chaos-duel', { rounds })}
+            />
+            <DurationField
+              id="cd-write-sec"
+              label="Yazma Süresi"
+              valueSec={s.writingDurationSec}
+              minSec={10}
+              maxSec={300}
+              allowManual
+              presets={[20, 25, 35, 45]}
+              onCommit={(writingDurationSec) => update('chaos-duel', { writingDurationSec })}
+            />
+            <DurationField
+              id="cd-vote-sec"
+              label="Eşleşme Oylama Süresi"
+              valueSec={s.votingDurationSec}
+              minSec={10}
+              maxSec={300}
+              allowManual
+              presets={[10, 12, 15, 20]}
+              onCommit={(votingDurationSec) => update('chaos-duel', { votingDurationSec })}
+            />
+            <DurationField
+              id="cd-reveal-sec"
+              label="Düello Sonuç Süresi"
+              valueSec={s.revealDurationSec}
+              minSec={5}
+              maxSec={180}
+              allowManual
+              presets={[8, 12, 20]}
+              onCommit={(revealDurationSec) => update('chaos-duel', { revealDurationSec })}
+            />
+            <ToggleField
+              label="Herkes Bitirince Otomatik Geç"
+              hint="Kapalı olursa moderatör geçene kadar bekler"
+              checked={s.autoAdvanceOnAllDone}
+              onChange={(autoAdvanceOnAllDone) =>
+                update('chaos-duel', { autoAdvanceOnAllDone })
+              }
+            />
+          </div>
+        );
+      }
+
+      case 'share-or-steal': {
+        const s = allSettings['share-or-steal'];
+        return (
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
+            <NumberStepperField
+              id="sos-rounds"
+              label="Tur Sayısı"
+              value={s.rounds}
+              min={1}
+              max={8}
+              unit="tur"
+              onCommit={(rounds) => update('share-or-steal', { rounds })}
+            />
+            <DurationField
+              id="sos-bluff-sec"
+              label="Sessiz Blöf Süresi"
+              valueSec={s.bluffDurationSec}
+              minSec={4}
+              maxSec={60}
+              allowManual
+              presets={[6, 8, 12]}
+              onCommit={(bluffDurationSec) => update('share-or-steal', { bluffDurationSec })}
+            />
+            <DurationField
+              id="sos-decision-sec"
+              label="Karar Süresi"
+              valueSec={s.decisionDurationSec}
+              minSec={4}
+              maxSec={60}
+              allowManual
+              presets={[8, 10, 15]}
+              onCommit={(decisionDurationSec) => update('share-or-steal', { decisionDurationSec })}
+            />
+            <DurationField
+              id="sos-reveal-sec"
+              label="Kart Açılım Süresi"
+              valueSec={s.revealDurationSec}
+              minSec={5}
+              maxSec={180}
+              allowManual
+              presets={[6, 8, 12]}
+              onCommit={(revealDurationSec) => update('share-or-steal', { revealDurationSec })}
+            />
+            <ToggleField
+              label="Herkes Bitirince Otomatik Geç"
+              hint="Kapalı olursa süre bitene kadar bekler"
+              checked={s.autoAdvanceOnAllDone}
+              onChange={(autoAdvanceOnAllDone) => update('share-or-steal', { autoAdvanceOnAllDone })}
+            />
+          </div>
+        );
+      }
+
+      case 'cursed-gifts': {
+        const s = allSettings['cursed-gifts'];
+        return (
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
+            <NumberStepperField
+              id="cg-rounds"
+              label="Tur Sayısı"
+              value={s.rounds}
+              min={1}
+              max={8}
+              unit="tur"
+              onCommit={(rounds) => update('cursed-gifts', { rounds })}
+            />
+            <DurationField
+              id="cg-decision-sec"
+              label="Kutu Karar Süresi"
+              valueSec={s.decisionDurationSec}
+              minSec={4}
+              maxSec={60}
+              allowManual
+              presets={[6, 8, 10]}
+              onCommit={(decisionDurationSec) => update('cursed-gifts', { decisionDurationSec })}
+            />
+            <DurationField
+              id="cg-roundover-sec"
+              label="Tur Sonu Süresi"
+              valueSec={s.roundOverDurationSec}
+              minSec={5}
+              maxSec={180}
+              allowManual
+              presets={[6, 8, 12]}
+              onCommit={(roundOverDurationSec) => update('cursed-gifts', { roundOverDurationSec })}
+            />
+            <ToggleField
+              label="Herkes Karar Verince Otomatik Aç"
+              hint="Aktif oyuncular karar verince kutu hemen açılır"
+              checked={s.autoAdvanceOnAllDone}
+              onChange={(autoAdvanceOnAllDone) => update('cursed-gifts', { autoAdvanceOnAllDone })}
+            />
+          </div>
+        );
+      }
+
+      case 'blind-ranking': {
+        const s = allSettings['blind-ranking'];
+        return (
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
+            <NumberStepperField
+              id="br-rounds"
+              label="Tur Sayısı"
+              value={s.rounds}
+              min={1}
+              max={8}
+              unit="tur"
+              onCommit={(rounds) => update('blind-ranking', { rounds })}
+            />
+            <DurationField
+              id="br-item-sec"
+              label="Öğe Başına Süre"
+              valueSec={s.itemDurationSec}
+              minSec={4}
+              maxSec={60}
+              allowManual
+              presets={[6, 8, 12]}
+              onCommit={(itemDurationSec) => update('blind-ranking', { itemDurationSec })}
+            />
+            <DurationField
+              id="br-reveal-sec"
+              label="Sonuç Gösterim Süresi"
+              valueSec={s.revealDurationSec}
+              minSec={5}
+              maxSec={180}
+              allowManual
+              presets={[8, 10, 15]}
+              onCommit={(revealDurationSec) => update('blind-ranking', { revealDurationSec })}
+            />
+            <ToggleField
+              label="Herkes Yerleştirince Otomatik Geç"
+              hint="Kapalı olursa süre bitene kadar bekler"
+              checked={s.autoAdvanceOnAllDone}
+              onChange={(autoAdvanceOnAllDone) => update('blind-ranking', { autoAdvanceOnAllDone })}
+            />
+          </div>
+        );
+      }
+
+      case 'closest-shot': {
+        const s = allSettings['closest-shot'];
+        return (
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
+            <NumberStepperField
+              id="cs-rounds"
+              label="Soru Sayısı"
+              value={s.rounds}
+              min={1}
+              max={15}
+              unit="soru"
+              onCommit={(rounds) => update('closest-shot', { rounds })}
+            />
+            <DurationField
+              id="cs-ans-sec"
+              label="Tahmin Süresi"
+              valueSec={s.answeringDurationSec}
+              minSec={10}
+              maxSec={120}
+              allowManual
+              presets={[12, 15, 20]}
+              onCommit={(answeringDurationSec) => update('closest-shot', { answeringDurationSec })}
+            />
+            <DurationField
+              id="cs-reveal-sec"
+              label="Radar Gösterim Süresi"
+              valueSec={s.revealDurationSec}
+              minSec={5}
+              maxSec={180}
+              allowManual
+              presets={[8, 10, 15]}
+              onCommit={(revealDurationSec) => update('closest-shot', { revealDurationSec })}
+            />
+            <ToggleField
+              label="Herkes Tahmin Edince Otomatik Geç"
+              hint="Kapalı olursa süre bitene kadar bekler"
+              checked={s.autoAdvanceOnAllDone}
+              onChange={(autoAdvanceOnAllDone) => update('closest-shot', { autoAdvanceOnAllDone })}
+            />
+          </div>
+        );
+      }
+
+      case 'wavelength': {
+        const s = allSettings.wavelength;
+        return (
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
+            <NumberStepperField
+              id="wl-rounds"
+              label="Tur Sayısı"
+              unit="tur"
+              value={s.rounds}
+              min={1}
+              max={10}
+              onCommit={(rounds) => update('wavelength', { rounds })}
+            />
+            <DurationField
+              id="wl-clue-sec"
+              label="Medyum İpucu Süresi"
+              valueSec={s.clueDurationSec}
+              minSec={10}
+              maxSec={120}
+              allowManual
+              presets={[15, 20, 30]}
+              onCommit={(clueDurationSec) => update('wavelength', { clueDurationSec })}
+            />
+            <DurationField
+              id="wl-guess-sec"
+              label="İbre Tahmin Süresi"
+              valueSec={s.guessDurationSec}
+              minSec={10}
+              maxSec={120}
+              allowManual
+              presets={[15, 20, 30]}
+              onCommit={(guessDurationSec) => update('wavelength', { guessDurationSec })}
+            />
+            <DurationField
+              id="wl-reveal-sec"
+              label="Sonuç & Sohbet Süresi"
+              valueSec={s.revealDurationSec}
+              minSec={5}
+              maxSec={120}
+              allowManual
+              presets={[8, 12, 20]}
+              onCommit={(revealDurationSec) => update('wavelength', { revealDurationSec })}
+            />
+            <ToggleField
+              label="Herkes Kilitleyince Otomatik Geç"
+              hint="Kapalı olursa süre bitene kadar bekler"
+              checked={s.autoAdvanceOnAllDone}
+              onChange={(autoAdvanceOnAllDone) => update('wavelength', { autoAdvanceOnAllDone })}
+            />
+          </div>
+        );
+      }
+
+      case 'catch-lyrics': {
+        const s = allSettings['catch-lyrics'];
+        return (
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
+            <NumberStepperField
+              id="cl-rounds"
+              label="Tur Sayısı"
+              unit="tur"
+              value={s.rounds}
+              min={1}
+              max={15}
+              onCommit={(rounds) => update('catch-lyrics', { rounds })}
+            />
+            <DurationField
+              id="cl-round-sec"
+              label="Tur Süresi"
+              valueSec={s.roundDurationSec}
+              minSec={5}
+              maxSec={60}
+              allowManual
+              presets={[10, 12, 15, 20]}
+              onCommit={(roundDurationSec) => update('catch-lyrics', { roundDurationSec })}
+            />
+            <DurationField
+              id="cl-reveal-sec"
+              label="Sonuç Gösterim Süresi"
+              valueSec={s.revealDurationSec}
+              minSec={5}
+              maxSec={60}
+              allowManual
+              presets={[5, 8, 12]}
+              onCommit={(revealDurationSec) => update('catch-lyrics', { revealDurationSec })}
+            />
+            <ToggleField
+              label="Herkes Tamamlayınca Otomatik Geç"
+              hint="Kapalı olursa süre bitene kadar bekler"
+              checked={s.autoAdvanceOnAllDone}
+              onChange={(autoAdvanceOnAllDone) => update('catch-lyrics', { autoAdvanceOnAllDone })}
+            />
+          </div>
+        );
+      }
+
+      case 'pixel-draw': {
+        const s = allSettings['pixel-draw'];
+        return (
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
+            <NumberStepperField
+              id="pd-rounds"
+              label="Tur Sayısı"
+              unit="tur"
+              value={s.rounds}
+              min={1}
+              max={10}
+              onCommit={(rounds) => update('pixel-draw', { rounds })}
+            />
+            <DurationField
+              id="pd-draw-sec"
+              label="Çizim & Tahmin Süresi"
+              valueSec={s.drawDurationSec}
+              minSec={15}
+              maxSec={120}
+              allowManual
+              presets={[30, 40, 60]}
+              onCommit={(drawDurationSec) => update('pixel-draw', { drawDurationSec })}
+            />
+            <DurationField
+              id="pd-reveal-sec"
+              label="Kelime Gösterim Süresi"
+              valueSec={s.revealDurationSec}
+              minSec={5}
+              maxSec={60}
+              allowManual
+              presets={[5, 8, 12]}
+              onCommit={(revealDurationSec) => update('pixel-draw', { revealDurationSec })}
+            />
+            <ToggleField
+              label="Herkes Bilince Otomatik Geç"
+              hint="Kapalı olursa süre bitene kadar bekler"
+              checked={s.autoAdvanceOnAllDone}
+              onChange={(autoAdvanceOnAllDone) => update('pixel-draw', { autoAdvanceOnAllDone })}
+            />
+          </div>
+        );
+      }
     }
   };
 

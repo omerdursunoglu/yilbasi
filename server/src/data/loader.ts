@@ -50,11 +50,66 @@ const ManifestQuizQuestionSchema = z.object({
   funFact: z.string(),
 });
 
+const SilentAgentPairSchema = z.object({
+  id: z.string(),
+  mainWord: z.string().min(1),
+  agentWord: z.string().min(1),
+  category: z.string().optional(),
+});
+
+const BluffMasterItemSchema = z.object({
+  id: z.string(),
+  prompt: z.string().min(1),
+  answer: z.string().min(1),
+  funFact: z.string().optional(),
+});
+
+const BlindRankingItemSchema = z.object({
+  id: z.string(),
+  theme: z.string().min(1),
+  items: z.array(z.string().min(1)).length(5),
+});
+
+const ClosestShotItemSchema = z.object({
+  id: z.string(),
+  category: z.string().min(1),
+  prompt: z.string().min(1),
+  answer: z.number().finite(),
+  unit: z.string().min(1),
+  funFact: z.string().min(1),
+});
+
+const WavelengthItemSchema = z.object({
+  id: z.string(),
+  left: z.string().min(1),
+  right: z.string().min(1),
+});
+
+const CatchLyricsItemSchema = z.object({
+  id: z.string(),
+  words: z.array(z.string().min(1)).min(4).max(8),
+  context: z.string().min(1),
+});
+
+const PixelDrawItemSchema = z.object({
+  id: z.string(),
+  word: z.string().min(1),
+  aliases: z.array(z.string()).default([]),
+  category: z.string().min(1),
+});
+
 export type ManifestArenaQuestion = z.infer<typeof ManifestArenaQuestionSchema>;
 export type ManifestQuizQuestion = z.infer<typeof ManifestQuizQuestionSchema>;
 export type PromptItem = z.infer<typeof PromptItemSchema>;
 export type EmojiCipherItem = z.infer<typeof EmojiCipherItemSchema>;
 export type MidnightPanicItem = z.infer<typeof MidnightPanicItemSchema>;
+export type SilentAgentPair = z.infer<typeof SilentAgentPairSchema>;
+export type BluffMasterItem = z.infer<typeof BluffMasterItemSchema>;
+export type BlindRankingItem = z.infer<typeof BlindRankingItemSchema>;
+export type ClosestShotItem = z.infer<typeof ClosestShotItemSchema>;
+export type WavelengthItem = z.infer<typeof WavelengthItemSchema>;
+export type CatchLyricsItem = z.infer<typeof CatchLyricsItemSchema>;
+export type PixelDrawItem = z.infer<typeof PixelDrawItemSchema>;
 
 export interface GameDataPools {
   manifestArena: ManifestArenaQuestion[];
@@ -64,6 +119,14 @@ export interface GameDataPools {
   emojiCipher: EmojiCipherItem[];
   whoAmongUs: PromptItem[];
   midnightPanic: MidnightPanicItem[];
+  silentAgent: SilentAgentPair[];
+  bluffMaster: BluffMasterItem[];
+  chaosDuel: PromptItem[];
+  blindRanking: BlindRankingItem[];
+  closestShot: ClosestShotItem[];
+  wavelength: WavelengthItem[];
+  catchLyrics: CatchLyricsItem[];
+  pixelDraw: PixelDrawItem[];
 }
 
 function readJsonPool<T>(filename: string, schema: z.ZodType<T[]>): T[] {
@@ -84,6 +147,14 @@ export function loadGameDataPools(): GameDataPools {
     emojiCipher: readJsonPool('emoji-cipher.json', z.array(EmojiCipherItemSchema)),
     whoAmongUs: readJsonPool('who-among-us.json', z.array(PromptItemSchema)),
     midnightPanic: readJsonPool('midnight-panic.json', z.array(MidnightPanicItemSchema)),
+    silentAgent: readJsonPool('silentAgent.json', z.array(SilentAgentPairSchema)),
+    bluffMaster: readJsonPool('bluffMaster.json', z.array(BluffMasterItemSchema)),
+    chaosDuel: readJsonPool('chaosDuel.json', z.array(PromptItemSchema)),
+    blindRanking: readJsonPool('blindRanking.json', z.array(BlindRankingItemSchema)),
+    closestShot: readJsonPool('closestShot.json', z.array(ClosestShotItemSchema)),
+    wavelength: readJsonPool('wavelength.json', z.array(WavelengthItemSchema)),
+    catchLyrics: readJsonPool('catchLyrics.json', z.array(CatchLyricsItemSchema)),
+    pixelDraw: readJsonPool('pixelDraw.json', z.array(PixelDrawItemSchema)),
   };
   return cachedPools;
 }

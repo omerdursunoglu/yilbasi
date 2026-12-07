@@ -25,6 +25,16 @@ import { CommonMindView } from './components/games/CommonMindView.js';
 import { EmojiCipherView } from './components/games/EmojiCipherView.js';
 import { WhoAmongUsView } from './components/games/WhoAmongUsView.js';
 import { MidnightPanicView } from './components/games/MidnightPanicView.js';
+import { SilentAgentView } from './components/games/SilentAgentView.js';
+import { BluffMasterView } from './components/games/BluffMasterView.js';
+import { ChaosDuelView } from './components/games/ChaosDuelView.js';
+import { ShareOrStealView } from './components/games/ShareOrStealView.js';
+import { CursedGiftsView } from './components/games/CursedGiftsView.js';
+import { BlindRankingView } from './components/games/BlindRankingView.js';
+import { ClosestShotView } from './components/games/ClosestShotView.js';
+import { WavelengthView } from './components/games/WavelengthView.js';
+import { CatchLyricsView } from './components/games/CatchLyricsView.js';
+import { PixelDrawView } from './components/games/PixelDrawView.js';
 import { ModStepBar } from './components/games/ModStepBar.js';
 
 export function App() {
@@ -430,6 +440,103 @@ export function App() {
                             isMod={isMod}
                             onAction={sendGameAction}
                             onModAction={sendModAction}
+                          />
+                        )}
+                        {roomState.activeGame.gameId === 'silent-agent' && (
+                          <SilentAgentView
+                            state={roomState.activeGame}
+                            myPlayerId={roomState.me?.playerId ?? null}
+                            serverNow={serverNow}
+                            isPaused={roomState.isPaused}
+                            isAfk={Boolean(roomState.me?.isAfk)}
+                            onAction={sendGameAction}
+                          />
+                        )}
+                        {roomState.activeGame.gameId === 'bluff-master' && (
+                          <BluffMasterView
+                            state={roomState.activeGame}
+                            myPlayerId={roomState.me?.playerId ?? null}
+                            serverNow={serverNow}
+                            isPaused={roomState.isPaused}
+                            isAfk={Boolean(roomState.me?.isAfk)}
+                            onAction={sendGameAction}
+                          />
+                        )}
+                        {roomState.activeGame.gameId === 'chaos-duel' && (
+                          <ChaosDuelView
+                            state={roomState.activeGame}
+                            myPlayerId={roomState.me?.playerId ?? null}
+                            serverNow={serverNow}
+                            isPaused={roomState.isPaused}
+                            isAfk={Boolean(roomState.me?.isAfk)}
+                            onAction={sendGameAction}
+                          />
+                        )}
+                        {roomState.activeGame.gameId === 'share-or-steal' && (
+                          <ShareOrStealView
+                            state={roomState.activeGame}
+                            myPlayerId={roomState.me?.playerId ?? null}
+                            serverNow={serverNow}
+                            isPaused={roomState.isPaused}
+                            isAfk={Boolean(roomState.me?.isAfk)}
+                            onAction={sendGameAction}
+                          />
+                        )}
+                        {roomState.activeGame.gameId === 'cursed-gifts' && (
+                          <CursedGiftsView
+                            state={roomState.activeGame}
+                            serverNow={serverNow}
+                            isPaused={roomState.isPaused}
+                            isAfk={Boolean(roomState.me?.isAfk)}
+                            onAction={sendGameAction}
+                          />
+                        )}
+                        {roomState.activeGame.gameId === 'blind-ranking' && (
+                          <BlindRankingView
+                            state={roomState.activeGame}
+                            serverNow={serverNow}
+                            isPaused={roomState.isPaused}
+                            isAfk={Boolean(roomState.me?.isAfk)}
+                            onAction={sendGameAction}
+                          />
+                        )}
+                        {roomState.activeGame.gameId === 'closest-shot' && (
+                          <ClosestShotView
+                            state={roomState.activeGame}
+                            myPlayerId={roomState.me?.playerId ?? null}
+                            serverNow={serverNow}
+                            isPaused={roomState.isPaused}
+                            isAfk={Boolean(roomState.me?.isAfk)}
+                            onAction={sendGameAction}
+                          />
+                        )}
+                        {roomState.activeGame.gameId === 'wavelength' && (
+                          <WavelengthView
+                            state={roomState.activeGame}
+                            myPlayerId={roomState.me?.playerId ?? null}
+                            serverNow={serverNow}
+                            isPaused={roomState.isPaused}
+                            isAfk={Boolean(roomState.me?.isAfk)}
+                            onAction={sendGameAction}
+                          />
+                        )}
+                        {roomState.activeGame.gameId === 'catch-lyrics' && (
+                          <CatchLyricsView
+                            state={roomState.activeGame}
+                            serverNow={serverNow}
+                            isPaused={roomState.isPaused}
+                            isAfk={Boolean(roomState.me?.isAfk)}
+                            onAction={sendGameAction}
+                          />
+                        )}
+                        {roomState.activeGame.gameId === 'pixel-draw' && (
+                          <PixelDrawView
+                            state={roomState.activeGame}
+                            myPlayerId={roomState.me?.playerId ?? null}
+                            serverNow={serverNow}
+                            isPaused={roomState.isPaused}
+                            isAfk={Boolean(roomState.me?.isAfk)}
+                            onAction={sendGameAction}
                           />
                         )}
                       </div>

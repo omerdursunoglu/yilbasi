@@ -58,7 +58,9 @@ export const commonMindModule: GameModule<CommonMindInternalState> = {
 
   createInitialState(ctx, options) {
     const settings: CommonMindSettings =
-      options?.settings && 'answeringDurationSec' in options.settings
+      options?.settings &&
+      'answeringDurationSec' in options.settings &&
+      'reviewDurationSec' in options.settings
         ? { ...options.settings }
         : { ...DEFAULT_GAME_SETTINGS['common-mind'] };
     const pools = loadGameDataPools();
@@ -248,7 +250,7 @@ export const commonMindModule: GameModule<CommonMindInternalState> = {
   },
 
   updateSettings(state, settings) {
-    if ('answeringDurationSec' in settings) {
+    if ('answeringDurationSec' in settings && 'reviewDurationSec' in settings) {
       state.settings = { ...settings };
     }
   },

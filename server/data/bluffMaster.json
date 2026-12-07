@@ -1,0 +1,182 @@
+[
+  {
+    "id": "bm-01",
+    "prompt": "İngiltere'deki bir müzik festivalinde izleyicilerin sahneye ___ fırlatması resmi olarak yasaklandı.",
+    "answer": "Peluş patates",
+    "funFact": "Hayranlar bir şarkıcının sahnesine sürekli peluş patates atınca güvenlik önlemi alındı!"
+  },
+  {
+    "id": "bm-02",
+    "prompt": "Japonya'da her yılbaşında milyonlarca insanın geleneksel yılbaşı yemeği olarak sipariş ettiği şey ___.",
+    "answer": "KFC kovası",
+    "funFact": "1974'teki efsanevi reklam kampanyasından beri Japonya'da yılbaşı KFC ile özdeşleşti."
+  },
+  {
+    "id": "bm-03",
+    "prompt": "İspanya'da yılbaşı gecesi saat 00:00'da şans getirmesi için 12 saniyede 12 adet ___ yenir.",
+    "answer": "Üzüm",
+    "funFact": "Her çan sesinde bir üzüm yiyebilenin yeni yılı şanslı geçeceğine inanılır."
+  },
+  {
+    "id": "bm-04",
+    "prompt": "Danimarka'da yılbaşı gecesi komşuların kapısının önünde şans getirsin diye ___ kırılır.",
+    "answer": "Eski tabak",
+    "funFact": "Kapısının önünde en çok kırık tabak biriken kişi en çok arkadaşı olan kişi sayılır!"
+  },
+  {
+    "id": "bm-05",
+    "prompt": "İsviçre'de sadece tek bir ___ beslemek yasalara göre hayvan haklarına aykırıdır ve yasaktır.",
+    "answer": "Gine domuzu",
+    "funFact": "Gine domuzları çok sosyal olduğu için İsviçre'de en az iki tane sahiplenmek zorunludur."
+  },
+  {
+    "id": "bm-06",
+    "prompt": "Oxford Üniversitesi, ___ icat edilmeden yüzlerce yıl önce kurulmuştur.",
+    "answer": "Aztek İmparatorluğu",
+    "funFact": "Oxford'da eğitim 1096'da başladı; Aztek İmparatorluğu ise 1428'de kuruldu!"
+  },
+  {
+    "id": "bm-07",
+    "prompt": "Ahtapotların vücudunda toplam ___ adet kalp bulunur.",
+    "answer": "Üç",
+    "funFact": "İki kalp solungaçlara, bir kalp ise tüm vücuda kan pompalar."
+  },
+  {
+    "id": "bm-08",
+    "prompt": "Fransa'da bir domuz yavrusuna ___ adını koymak resmi olarak yasaktır.",
+    "answer": "Napolyon",
+    "funFact": "Eski bir yasaya göre imparatora saygısızlık sayıldığı için bu isim yasaklanmıştır."
+  },
+  {
+    "id": "bm-09",
+    "prompt": "Muzlar aslında ağaçta değil, dev bir ___ üzerinde yetişir ve botanikte çilekten farklı olarak meyve değil 'üzümsü' sayılır.",
+    "answer": "Ot",
+    "funFact": "Muz bitkisi odunsu bir gövdeye sahip olmadığı için dünyanın en büyük otsu bitkisidir."
+  },
+  {
+    "id": "bm-10",
+    "prompt": "İskoçya'nın resmi ulusal hayvanı ___.",
+    "answer": "Tek boynuzlu at",
+    "funFact": "Unicorn, Kelt mitolojisinde saflığı ve gücü temsil ettiği için İskoçya'nın ulusal sembolüdür."
+  },
+  {
+    "id": "bm-11",
+    "prompt": "Dünyadaki ilk bilgisayar faresi (mouse) ___ malzemeden yapılmıştı.",
+    "answer": "Ahşap",
+    "funFact": "Douglas Engelbart 1964'te ilk fare prototipini tek tekerlekli ahşap bir kutudan yaptı."
+  },
+  {
+    "id": "bm-12",
+    "prompt": "Kutup ayılarının derisi kürklerinin altında aslında ___ rengindedir.",
+    "answer": "Siyah",
+    "funFact": "Siyah deri güneş ısısını daha iyi emer, tüyleri ise şeffaf olduğu için beyaz görünür."
+  },
+  {
+    "id": "bm-13",
+    "prompt": "Venüs gezegeninde bir gün, Venüs'ün kendi ___ süresinden daha uzundur.",
+    "answer": "Bir yılı",
+    "funFact": "Venüs kendi ekseni etrafında o kadar yavaş döner ki Güneş etrafındaki turunu daha çabuk tamamlar."
+  },
+  {
+    "id": "bm-14",
+    "prompt": "Su aygırlarının teri strese girdiklerinde ___ rengine döner.",
+    "answer": "Pembe",
+    "funFact": "Bu pembe sıvı aslında güneş kremi ve antibiyotik görevi görür."
+  },
+  {
+    "id": "bm-15",
+    "prompt": "Eyfel Kulesi yaz aylarında genleşme nedeniyle yaklaşık ___ cm daha uzun olur.",
+    "answer": "On beş",
+    "funFact": "Sıcak havalarda demir genleştiği için kule yazın 15 cm'ye kadar uzayabilir."
+  },
+  {
+    "id": "bm-16",
+    "prompt": "Barbie bebeğin gerçek ve tam adı 'Barbara Millicent ___' şeklindedir.",
+    "answer": "Roberts",
+    "funFact": "Barbie 1959'da yaratıcılarının kızı Barbara'dan esinlenerek bu tam adı aldı."
+  },
+  {
+    "id": "bm-17",
+    "prompt": "Balinaların ataları milyonlarca yıl önce karada yaşayan küçük bir ___ benzeri canlıydı.",
+    "answer": "Geyik",
+    "funFact": "Pakicetus adı verilen bu canlılar zamanla suya adapte olup dev balinalara evrildi."
+  },
+  {
+    "id": "bm-18",
+    "prompt": "Brezilya'da yılbaşı gecesi dalgaların üzerinden ___ kez atlayıp dilek tutmak gelenektir.",
+    "answer": "Yedi",
+    "funFact": "Her dalgada yeni yıl için ayrı bir dilek tutulur."
+  },
+  {
+    "id": "bm-19",
+    "prompt": "İnsan burnu yaklaşık ___ farklı kokuyu birbirinden ayırt edebilir.",
+    "answer": "Bir trilyon",
+    "funFact": "2014'teki bir araştırma burnun sanılandan çok daha hassas olduğunu kanıtladı."
+  },
+  {
+    "id": "bm-20",
+    "prompt": "İlk YouTube videosu 2005 yılında ___ hakkında çekilmiş 18 saniyelik bir klipti.",
+    "answer": "Hayvanat bahçesi",
+    "funFact": "'Me at the zoo' adlı video YouTube kurucularından Jawed Karim tarafından yüklendi."
+  },
+  {
+    "id": "bm-21",
+    "prompt": "Karıncalar asla ___ yapmaz; sadece kısa süreli mikro dinlenmelerle yaşarlar.",
+    "answer": "Uyumak",
+    "funFact": "İşçi karıncalar günde yüzlerce kez 1 dakikalık dinlenme molaları verir ama kesintisiz uyumaz."
+  },
+  {
+    "id": "bm-22",
+    "prompt": "19. yüzyılda ketçap bir dönem eczanelerde ___ olarak satılıyordu.",
+    "answer": "İlaç",
+    "funFact": "1830'larda Dr. John Cook Bennett domates ketçabını sindirim ilacı olarak pazarladı."
+  },
+  {
+    "id": "bm-23",
+    "prompt": "Dünyanın en kısa ticari uçak seferi İskoçya'daki iki ada arasında sürer ve yalnızca ___ dakika sürer.",
+    "answer": "İki",
+    "funFact": "Westray ve Papa Westray adaları arasındaki uçuş rüzgar uygunsa 53 saniyede bile bitebiliyor!"
+  },
+  {
+    "id": "bm-24",
+    "prompt": "Flamingolar doğduklarında pembe değil, ___ rengindedir.",
+    "answer": "Gri",
+    "funFact": "Yedikleri karides ve yosunlardaki pigmentler zamanla tüylerini pembeye boyar."
+  },
+  {
+    "id": "bm-25",
+    "prompt": "Kolombiya'da yılbaşı gecesi bütün yıl bol bol seyahat etmek isteyenler sokakta elinde ___ ile koşar.",
+    "answer": "Boş bavul",
+    "funFact": "Gece yarısı boş valizle mahallede tur atmanın seyahat dolu bir yıl getireceğine inanılır."
+  },
+  {
+    "id": "bm-26",
+    "prompt": "Köpekbalıkları doğada ___ tarihinden daha eskidir.",
+    "answer": "Ağaçlar",
+    "funFact": "Köpekbalıkları yaklaşık 400 milyon yıldır okyanuslarda, ağaçlar ise 350 milyon yıldır karada!"
+  },
+  {
+    "id": "bm-27",
+    "prompt": "Ananas kelimesinin İngilizcesi olan 'pineapple', 17. yüzyılda aslında ___ anlamına geliyordu.",
+    "answer": "Çam kozalağı",
+    "funFact": "Avrupalı kaşifler ananası görünce çam kozalağına benzettiği için aynı ismi verdi."
+  },
+  {
+    "id": "bm-28",
+    "prompt": "Dünyada en çok satılan müzik albümü Michael Jackson'ın 'Thriller'ıdır; ikinci sırada ise ___ yer alır.",
+    "answer": "Eagles Greatest Hits",
+    "funFact": "Eagles'ın 1976 derleme albümü tüm zamanların en çok satanlarından biridir."
+  },
+  {
+    "id": "bm-29",
+    "prompt": "Vampir yarasalar sadece kan içmez, aynı zamanda kanlarını sindirebilmek için ___ asidi üretir.",
+    "answer": "Üre",
+    "funFact": "Vücutları sıvıyı hızla süzerek kanı besine dönüştürür."
+  },
+  {
+    "id": "bm-30",
+    "prompt": "İlk emojiler 1999 yılında Japonya'da Shigetaka Kurita tarafından ___ piksel boyutunda tasarlandı.",
+    "answer": "On ikiye on iki",
+    "funFact": "12x12 piksellik ilk 176 emoji bugün New York MoMA müzesinde sergileniyor!"
+  }
+]
