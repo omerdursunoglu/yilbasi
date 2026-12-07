@@ -34,6 +34,9 @@ export function App() {
     banState,
     toast,
     savedSession,
+    savedProfile,
+    hasEnteredStage,
+    autoReconnecting,
     serverNow,
     chatMessages,
     unreadChatCount,
@@ -43,6 +46,7 @@ export function App() {
     joinRoom,
     resumeSavedSession,
     discardSavedSession,
+    startAsNewUser,
     leaveRoom,
     markStageEntered,
     returnFromAfk,
@@ -56,7 +60,6 @@ export function App() {
 
   const { isFullscreen, toggleFullscreen } = useFullscreen();
   const { isDark, toggleTheme } = useTheme();
-  const [stageEntered, setStageEntered] = useState(false);
   const [modDrawerOpen, setModDrawerOpen] = useState(false);
   const [cameraSafeMode, setCameraSafeMode] = useState(false);
   const [featuredGameId, setFeaturedGameId] = useState<GameId>('manifest-arena');
@@ -66,20 +69,19 @@ export function App() {
   const isMod = Boolean(roomState?.mod?.authenticated);
   const isWaitingApproval = Boolean(roomState?.me?.isWaitingApproval);
   const isJoined = Boolean(roomState?.me && !isWaitingApproval);
-  const canAccessStage = stageEntered && (isMod || (isJoined && Boolean(roomState?.roomActive)));
+  const canAccessStage = hasEnteredStage && (isMod || (isJoined && Boolean(roomState?.roomActive)));
 
   useEffect(() => {
-    if (!isMod || stageEntered) return;
+    if (!isMod || hasEnteredStage) return;
     try {
       const hasSessionModToken = Boolean(sessionStorage.getItem('yilbasi2027_mod_token'));
       if (hasSessionModToken) {
         markStageEntered();
-        setStageEntered(true);
       }
     } catch {
       // sessionStorage erişilemiyorsa otomatik giriş yapma
     }
-  }, [isMod, stageEntered, markStageEntered]);
+  }, [isMod, hasEnteredStage, markStageEntered]);
 
   const voice = useVoiceChat({
     socket,
@@ -91,45 +93,36 @@ export function App() {
   const prevWaitingRef = useRef(false);
   useEffect(() => {
     if (prevWaitingRef.current && isJoined) {
-      setStageEntered(true);
+      markStageEntered();
     }
     prevWaitingRef.current = isWaitingApproval;
-  }, [isWaitingApproval, isJoined]);
+  }, [isWaitingApproval, isJoined, markStageEntered]);
 
   const handleJoinRoom = async (input: {
     nickname: string;
     entryPin?: string;
+    avatarId?: string;
     honeypot: string;
     formOpenedAt: number;
   }) => {
-    const res = await joinRoom(input);
-    if (res.ok && !res.waitingApproval) {
-      setStageEntered(true);
-    }
-    return res;
+    return joinRoom(input);
   };
 
   const handleResumeSavedSession = async () => {
-    const res = await resumeSavedSession();
-    if (res.ok) {
-      setStageEntered(true);
-    }
-    return res;
+    return resumeSavedSession();
   };
 
   const handleLogoutModerator = async () => {
     setModDrawerOpen(false);
-    setStageEntered(false);
     await logoutModerator();
   };
 
   const handleLeaveRoom = async () => {
     setModDrawerOpen(false);
-    setStageEntered(false);
     if (isMod) {
       await logoutModerator();
     } else {
-      await leaveRoom();
+      await leaveRoom(true);
     }
   };
 
@@ -219,6 +212,8 @@ export function App() {
           onToggleTheme={toggleTheme}
           liveStreamOpen={liveStreamOpen}
           onToggleLiveStream={() => setLiveStreamOpen((v) => !v)}
+          showSwitchUser={canAccessStage && !isMod && isJoined}
+          onSwitchUser={() => void handleLeaveRoom()}
           onModAction={sendModAction}
         />
 
@@ -282,9 +277,12 @@ export function App() {
               roomState={roomState}
               connected={connected}
               savedSession={savedSession}
+              savedProfile={savedProfile}
+              autoReconnecting={autoReconnecting}
               onJoin={handleJoinRoom}
               onResumeSession={handleResumeSavedSession}
               onDiscardSavedSession={discardSavedSession}
+              onStartAsNewUser={startAsNewUser}
             />
           ) : (
             roomState && (

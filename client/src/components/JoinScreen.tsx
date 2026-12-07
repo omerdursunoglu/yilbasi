@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, Camera, Clock, KeyRound, Lock, Trash2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, Camera, Clock, KeyRound, Lock, RefreshCw, Trash2, UserPlus } from 'lucide-react';
 import type { ActionAck, RoomPublicState } from '@yilbasi/shared';
 import {
   clearCachedAvatar,
@@ -9,13 +9,15 @@ import {
   readCachedAvatar,
 } from '../lib/avatarUpload.js';
 import { soundEngine } from '../lib/soundEngine.js';
-import type { SavedPlayerSession } from '../hooks/useGameClient.js';
+import type { SavedPlayerProfile, SavedPlayerSession } from '../hooks/useGameClient.js';
 import { VipAvatarBadge } from './ui/VipAvatarBadge.js';
 
 interface JoinScreenProps {
   roomState: RoomPublicState | null;
   connected: boolean;
   savedSession: SavedPlayerSession | null;
+  savedProfile: SavedPlayerProfile | null;
+  autoReconnecting?: boolean;
   onJoin: (input: {
     nickname: string;
     entryPin?: string;
@@ -25,18 +27,22 @@ interface JoinScreenProps {
   }) => Promise<ActionAck>;
   onResumeSession: () => Promise<ActionAck>;
   onDiscardSavedSession: () => void;
+  onStartAsNewUser: () => void;
 }
 
 export function JoinScreen({
   roomState,
   connected,
   savedSession,
+  savedProfile,
+  autoReconnecting = false,
   onJoin,
   onResumeSession,
   onDiscardSavedSession,
+  onStartAsNewUser,
 }: JoinScreenProps) {
   const [initialCachedAvatar] = useState(() => readCachedAvatar());
-  const [nickname, setNickname] = useState('');
+  const [nickname, setNickname] = useState(() => savedProfile?.nickname ?? '');
   const [entryPin, setEntryPin] = useState('');
   const [avatarId, setAvatarId] = useState<string | undefined>(initialCachedAvatar?.avatarId);
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | undefined>(
@@ -121,6 +127,45 @@ export function JoinScreen({
     }
   };
 
+  if (autoReconnecting && !isWaiting) {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center justify-center px-2 py-12 text-center">
+        <motion.div
+          initial={{ scale: 0.98, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          className="stage-surface w-full rounded-[28px] p-8"
+        >
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FCE6F0] text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]">
+            <RefreshCw className="h-7 w-7 animate-spin" aria-hidden="true" />
+          </div>
+          <h1 className="font-display text-2xl font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+            Hesabına Bağlanılıyor
+          </h1>
+          {savedProfile?.nickname && (
+            <p className="mt-2 text-sm font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+              <strong className="text-[#C91868] dark:text-[#FF6BB0]">{savedProfile.nickname}</strong> ile kaldığın yerden devam ediliyor...
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              setNickname('');
+              setAvatarId(undefined);
+              setAvatarPreviewUrl(undefined);
+              onStartAsNewUser();
+            }}
+            className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-[#FDF2F7] px-4 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
+          >
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            <span>Yeni Kullanıcı Olarak Devam Et</span>
+          </button>
+        </motion.div>
+      </div>
+    );
+  }
+
   if (isWaiting) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center justify-center px-2 py-12 text-center">
@@ -191,11 +236,16 @@ export function JoinScreen({
                 type="button"
                 onClick={() => {
                   soundEngine.playPop();
+                  setNickname('');
+                  setAvatarId(undefined);
+                  setAvatarPreviewUrl(undefined);
                   onDiscardSavedSession();
+                  onStartAsNewUser();
                 }}
-                className="min-h-[44px] w-full rounded-2xl bg-[#FDF2F7] text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-[#FDF2F7] text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
               >
-                Farklı bir adla katıl
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                <span>Yeni Kullanıcı Olarak Devam Et</span>
               </button>
               {error && (
                 <div
@@ -395,6 +445,25 @@ export function JoinScreen({
                   aria-hidden="true"
                 />
               </button>
+
+              {(savedProfile || avatarPreviewUrl) && (
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setNickname('');
+                    setAvatarId(undefined);
+                    setAvatarPreviewUrl(undefined);
+                    setError(null);
+                    onStartAsNewUser();
+                  }}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-[#FDF2F7] text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18] disabled:opacity-60 dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
+                >
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                  <span>Yeni Kullanıcı Olarak Devam Et</span>
+                </button>
+              )}
             </form>
           )}
         </div>

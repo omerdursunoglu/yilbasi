@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { soundEngine } from '../lib/soundEngine.js';
 import {
+  clearCachedAvatar,
+  ensureCachedAvatarUploaded,
+  readCachedAvatar,
+} from '../lib/avatarUpload.js';
+import {
   mergeWithDefaultGameSettings,
   mergeWithDefaultSecuritySettings,
   type ActionAck,
@@ -17,7 +22,38 @@ import {
 
 const STORAGE_DEVICE_ID = 'yilbasi2027_device_id';
 const STORAGE_RECONNECT_TOKEN = 'yilbasi2027_reconnect_token';
+const STORAGE_SAVED_PROFILE = 'yilbasi2027_saved_profile';
 const STORAGE_MOD_TOKEN = 'yilbasi2027_mod_token';
+
+export interface SavedPlayerProfile {
+  nickname: string;
+}
+
+function readSavedProfile(): SavedPlayerProfile | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_SAVED_PROFILE);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedPlayerProfile> | null;
+    if (!parsed || typeof parsed.nickname !== 'string' || parsed.nickname.trim().length < 2) {
+      return null;
+    }
+    return { nickname: parsed.nickname.trim() };
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedProfile(profile: SavedPlayerProfile | null): void {
+  try {
+    if (!profile) {
+      localStorage.removeItem(STORAGE_SAVED_PROFILE);
+    } else {
+      localStorage.setItem(STORAGE_SAVED_PROFILE, JSON.stringify({ nickname: profile.nickname }));
+    }
+  } catch {
+    // Storage devre dışıysa sessizce devam et
+  }
+}
 
 function getOrCreateDeviceId(): string {
   try {
@@ -117,6 +153,11 @@ export function useGameClient() {
   const [banState, setBanState] = useState<BanState | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [savedSession, setSavedSession] = useState<SavedPlayerSession | null>(null);
+  const [savedProfile, setSavedProfile] = useState<SavedPlayerProfile | null>(() => readSavedProfile());
+  const [hasEnteredStage, setHasEnteredStage] = useState(false);
+  const [autoReconnecting, setAutoReconnecting] = useState(() =>
+    Boolean(readStoredString('local', STORAGE_RECONNECT_TOKEN))
+  );
   const [serverNow, setServerNow] = useState(() => Date.now());
   const [socketInstance, setSocketInstance] = useState<Socket | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessagePublic[]>([]);
@@ -186,19 +227,41 @@ export function useGameClient() {
       );
     };
 
-    const checkSavedSession = () => {
-      if (hasEnteredStageRef.current) return;
+    const attemptAutoReconnect = () => {
+      if (hasEnteredStageRef.current) {
+        setAutoReconnecting(false);
+        return;
+      }
       const recon = readStoredString('local', STORAGE_RECONNECT_TOKEN);
       if (!recon) {
         setSavedSession(null);
+        setAutoReconnecting(false);
         return;
       }
+      setAutoReconnecting(true);
       socket.emit(
-        'player:peek-session',
+        'player:reconnect',
         { reconnectToken: recon, deviceId: deviceIdRef.current },
         (ack: ActionAck) => {
-          if (ack.ok && ack.nickname) {
-            setSavedSession({ nickname: ack.nickname, reconnectToken: recon });
+          setAutoReconnecting(false);
+          if (ack.ok) {
+            hasEnteredStageRef.current = true;
+            setHasEnteredStage(true);
+            setSavedSession(null);
+            if (ack.nickname) {
+              const nextProfile = { nickname: ack.nickname };
+              writeSavedProfile(nextProfile);
+              setSavedProfile(nextProfile);
+            }
+            const cached = readCachedAvatar();
+            if (cached?.dataUrl) {
+              void ensureCachedAvatarUploaded(cached.dataUrl, cached.avatarId).then((ensuredId) => {
+                if (ensuredId && ensuredId !== cached.avatarId) {
+                  socket.emit('player:update-avatar', { avatarId: ensuredId });
+                }
+              });
+            }
+            showToast('success', `${ack.nickname ?? 'Oyuncu'} olarak hesabına geri dönüldü!`);
           } else {
             if (
               ack.code === 'INVALID_TOKEN' ||
@@ -232,9 +295,10 @@ export function useGameClient() {
         });
       }
       if (hasEnteredStageRef.current) {
+        setAutoReconnecting(false);
         attemptReconnectOnDrop();
       } else {
-        checkSavedSession();
+        attemptAutoReconnect();
       }
     });
 
@@ -244,6 +308,7 @@ export function useGameClient() {
 
     socket.on('connect_error', (err) => {
       setConnected(false);
+      setAutoReconnecting(false);
       if (err.message === 'BANNED') {
         const errData = (err as Error & { data?: { reason?: string; expiresAt?: number | null } }).data;
         setBanState({
@@ -291,6 +356,7 @@ export function useGameClient() {
 
       if (!normalized.roomActive && !normalized.mod?.authenticated) {
         hasEnteredStageRef.current = false;
+        setHasEnteredStage(false);
         writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
         setSavedSession(null);
       }
@@ -336,6 +402,7 @@ export function useGameClient() {
     socket.on('player:admitted', (payload: { playerId: string; reconnectToken: string }) => {
       writeStoredString('local', STORAGE_RECONNECT_TOKEN, payload.reconnectToken);
       hasEnteredStageRef.current = true;
+      setHasEnteredStage(true);
       setSavedSession(null);
       soundEngine.playAdmitted();
       showToast('success', 'Odaya kabul edildin! İyi eğlenceler 🎉');
@@ -345,6 +412,7 @@ export function useGameClient() {
       writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
       setSavedSession(null);
       hasEnteredStageRef.current = false;
+      setHasEnteredStage(false);
       setBanState({
         reason: payload.reason ?? 'Odadan uzaklaştırıldınız.',
         expiresAt: payload.expiresAt ?? null,
@@ -398,12 +466,18 @@ export function useGameClient() {
               socket.auth = { modToken: ack.modToken };
               showToast('success', 'Yönetici modu aktif 👑');
             }
+            if (ack.ok) {
+              const nextProfile = { nickname: ack.nickname ?? input.nickname.trim() };
+              writeSavedProfile(nextProfile);
+              setSavedProfile(nextProfile);
+            }
             if (ack.ok && ack.reconnectToken) {
               writeStoredString('local', STORAGE_RECONNECT_TOKEN, ack.reconnectToken);
               setSavedSession(null);
             }
             if (ack.ok && !ack.waitingApproval) {
               hasEnteredStageRef.current = true;
+              setHasEnteredStage(true);
             }
             if (!ack.ok && ack.message) {
               showToast('error', ack.message);
@@ -434,6 +508,7 @@ export function useGameClient() {
         (ack: ActionAck) => {
           if (ack.ok) {
             hasEnteredStageRef.current = true;
+            setHasEnteredStage(true);
             setSavedSession(null);
             showToast('success', `${ack.nickname ?? 'Oyuncu'} olarak sahneye dönüldü!`);
           } else {
@@ -465,14 +540,31 @@ export function useGameClient() {
     setSavedSession(null);
   }, []);
 
-  const markStageEntered = useCallback(() => {
-    hasEnteredStageRef.current = true;
+  const startAsNewUser = useCallback(() => {
+    writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+    writeSavedProfile(null);
+    clearCachedAvatar();
+    setSavedSession(null);
+    setSavedProfile(null);
+    hasEnteredStageRef.current = false;
+    setHasEnteredStage(false);
   }, []);
 
-  const leaveRoom = useCallback(async () => {
+  const markStageEntered = useCallback(() => {
+    hasEnteredStageRef.current = true;
+    setHasEnteredStage(true);
+  }, []);
+
+  const leaveRoom = useCallback(async (clearProfile = false) => {
     hasEnteredStageRef.current = false;
+    setHasEnteredStage(false);
     writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
     setSavedSession(null);
+    if (clearProfile) {
+      writeSavedProfile(null);
+      clearCachedAvatar();
+      setSavedProfile(null);
+    }
     setChatMessages([]);
     setUnreadChatCount(0);
     chatOpenRef.current = false;
@@ -574,6 +666,7 @@ export function useGameClient() {
 
         writeStoredString('session', STORAGE_MOD_TOKEN, data.token);
         hasEnteredStageRef.current = true;
+        setHasEnteredStage(true);
         setBanState(null);
         const socket = socketRef.current;
         if (socket) {
@@ -615,6 +708,7 @@ export function useGameClient() {
 
   const logoutModerator = useCallback(async () => {
     hasEnteredStageRef.current = false;
+    setHasEnteredStage(false);
     writeStoredString('session', STORAGE_MOD_TOKEN, null);
     writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
     setSavedSession(null);
@@ -688,6 +782,9 @@ export function useGameClient() {
     banState,
     toast,
     savedSession,
+    savedProfile,
+    hasEnteredStage,
+    autoReconnecting,
     serverNow,
     chatMessages,
     unreadChatCount,
@@ -697,6 +794,7 @@ export function useGameClient() {
     joinRoom,
     resumeSavedSession,
     discardSavedSession,
+    startAsNewUser,
     leaveRoom,
     markStageEntered,
     returnFromAfk,

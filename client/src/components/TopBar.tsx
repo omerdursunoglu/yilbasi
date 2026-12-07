@@ -9,6 +9,7 @@ import {
   ShieldAlert,
   Sparkles,
   Sun,
+  UserPlus,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -30,6 +31,8 @@ interface TopBarProps {
   onToggleTheme: () => void;
   liveStreamOpen: boolean;
   onToggleLiveStream: () => void;
+  showSwitchUser?: boolean;
+  onSwitchUser?: () => void;
   onModAction: (action: ModActionInput) => Promise<unknown>;
 }
 
@@ -47,6 +50,8 @@ export function TopBar({
   onToggleTheme,
   liveStreamOpen,
   onToggleLiveStream,
+  showSwitchUser,
+  onSwitchUser,
   onModAction,
 }: TopBarProps) {
   const [muted, toggleMute] = useSoundMute();
@@ -185,6 +190,22 @@ export function TopBar({
               <Volume2 className="h-4 w-4" aria-hidden="true" />
             )}
           </button>
+
+          {showSwitchUser && onSwitchUser && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playPop();
+                onSwitchUser();
+              }}
+              aria-label="Yeni Kullanıcı Olarak Devam Et"
+              title="Yeni Kullanıcı Olarak Devam Et"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-2xl bg-[#FDF2F7] px-2.5 text-xs font-extrabold text-[#7D4B65] transition hover:bg-[#FCE2EE] hover:text-[#240B18] active:scale-95 dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5] sm:min-h-[44px] sm:px-3"
+            >
+              <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden md:inline">Yeni Kullanıcı</span>
+            </button>
+          )}
 
           {isMod && (
             <>
