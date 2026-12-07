@@ -401,7 +401,7 @@ export function registerHttpRoutes(
       };
 
       tiktokLiveCache.set(uniqueId, {
-        expiresAt: now + (payload.isLive ? 15_000 : 8_000),
+        expiresAt: now + (payload.isLive ? 12_000 : 4_000),
         payload,
       });
 

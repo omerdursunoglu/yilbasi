@@ -113,31 +113,48 @@ export function TikTokLiveFloat({
     setLoading(true);
     setErrorMsg(null);
 
-    const apiBase = import.meta.env.VITE_API_URL ?? '';
-    fetch(`${apiBase}/api/tiktok-live`)
-      .then(async (res) => {
-        const data = (await res.json()) as TikTokLiveResponse;
-        if (cancelled) return;
-        setStreamInfo(data);
-        if (!data.isLive || (!data.hlsUrl && !data.audioOnlyHlsUrl && !data.flvUrl)) {
-          setErrorMsg(data.message ?? 'Yayın şu an aktif değil.');
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setErrorMsg('Yayına bağlanılamadı.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
+    const fetchStream = () => {
+      const apiBase = import.meta.env.VITE_API_URL ?? '';
+      fetch(`${apiBase}/api/tiktok-live`)
+        .then(async (res) => {
+          const data = (await res.json()) as TikTokLiveResponse;
+          if (cancelled) return;
+          setStreamInfo(data);
+          if (!data.isLive || (!data.hlsUrl && !data.audioOnlyHlsUrl && !data.flvUrl)) {
+            setErrorMsg(data.message ?? 'Yayın şu an kapalı — başlayınca otomatik açılır.');
+          } else {
+            setErrorMsg(null);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setErrorMsg('Yayına bağlanılamadı.');
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setLoading(false);
+          }
+        });
+    };
+
+    fetchStream();
 
     return () => {
       cancelled = true;
     };
   }, [open, tiktokLiveUrl, reloadTick]);
+
+  // Yayın kapalıysa veya kesildiyse her 5 saniyede bir otomatik tekrar kontrol et
+  useEffect(() => {
+    if (!open || loading) return;
+    if (streamInfo?.isLive && !errorMsg) return;
+
+    const timer = window.setTimeout(() => {
+      setReloadTick((t) => t + 1);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [open, loading, streamInfo?.isLive, errorMsg]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -268,8 +285,24 @@ export function TikTokLiveFloat({
       startHls();
     }
 
+    // Uzun yayınlarda gecikme birikmesini önlemek için periyodik canlı uç yakalama
+    const driftTimer = window.setInterval(() => {
+      if (disposed || video.paused) return;
+      try {
+        if (video.buffered.length > 0) {
+          const bufEnd = video.buffered.end(video.buffered.length - 1);
+          if (Number.isFinite(bufEnd) && bufEnd - video.currentTime > 2.2) {
+            video.currentTime = Math.max(0, bufEnd - 0.35);
+          }
+        }
+      } catch {
+        // yoksay
+      }
+    }, 4000);
+
     return () => {
       disposed = true;
+      window.clearInterval(driftTimer);
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
