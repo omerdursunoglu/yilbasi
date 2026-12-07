@@ -1,0 +1,394 @@
+import cookie from 'node:querystring';
+import { Server as SocketIOServer, type Socket } from 'socket.io';
+import {
+  GameActionSchema,
+  ModActionSchema,
+  ModStartGameSchema,
+  PlayerJoinSchema,
+  PlayerReconnectSchema,
+  PlayerReturnFromAfkSchema,
+  type ActionAck,
+} from '@yilbasi/shared';
+import type { AppConfig } from '../config/env.js';
+import type { RoomManager } from '../engine/RoomManager.js';
+import type { PersistenceStore } from '../persistence/sqlite.js';
+import { hashIp, verifyModeratorToken } from '../security/auth.js';
+import { IpConnectionTracker, SocketTokenBucket } from '../security/rateLimit.js';
+import { MOD_COOKIE_NAME } from './httpRoutes.js';
+
+const MAX_PACKET_BYTES = 4096;
+
+interface SocketSessionData {
+  ipHash: string;
+  playerId: string | null;
+  waitingId: string | null;
+  deviceId: string | null;
+  modSessionId: string | null;
+  modExpiresAt: number | null;
+  bucket: SocketTokenBucket;
+}
+
+function parseModTokenFromHandshake(socket: Socket): string | null {
+  const authToken = socket.handshake.auth?.modToken;
+  if (typeof authToken === 'string' && authToken.length > 0) {
+    return authToken;
+  }
+
+  const rawCookie = socket.handshake.headers.cookie;
+  if (typeof rawCookie === 'string' && rawCookie.length > 0) {
+    const parts = rawCookie.split(';');
+    for (const part of parts) {
+      const [k, ...v] = part.trim().split('=');
+      if (k === MOD_COOKIE_NAME) {
+        return decodeURIComponent(v.join('='));
+      }
+    }
+  }
+  return null;
+}
+
+function isPayloadWithinLimit(payload: unknown): boolean {
+  if (payload === undefined || payload === null) return true;
+  try {
+    return Buffer.byteLength(JSON.stringify(payload), 'utf8') <= MAX_PACKET_BYTES;
+  } catch {
+    return false;
+  }
+}
+
+export function attachSocketHandlers(
+  io: SocketIOServer,
+  deps: {
+    config: AppConfig;
+    room: RoomManager;
+    store: PersistenceStore;
+    ipTracker: IpConnectionTracker;
+  }
+): {
+  broadcastState: () => void;
+  notifyAdmitted: (waitingId: string, payload: { playerId: string; reconnectToken: string }) => void;
+  disconnectBanned: (playerId: string, ipHash: string, deviceId: string, reason: string) => void;
+} {
+  const { config, room, store, ipTracker } = deps;
+  const sessions = new Map<string, SocketSessionData>();
+
+  room.setConnectionsCountProvider(() => ipTracker.getTotalConnections());
+
+  function resolveSocketIp(socket: Socket): string {
+    if (config.trustProxy) {
+      const xff = socket.handshake.headers['x-forwarded-for'];
+      if (typeof xff === 'string' && xff.length > 0) {
+        return xff.split(',')[0]!.trim();
+      }
+    }
+    return socket.handshake.address || '127.0.0.1';
+  }
+
+  io.use((socket, next) => {
+    const ip = resolveSocketIp(socket);
+    const ipHash = hashIp(ip, config.jwtSecret);
+
+    const ban = store.isBanned(ipHash);
+    if (ban) {
+      return next(new Error('BANNED'));
+    }
+
+    if (!ipTracker.tryAcquire(ipHash)) {
+      return next(new Error('IP_CONNECTION_LIMIT'));
+    }
+
+    const token = parseModTokenFromHandshake(socket);
+    const modPayload = verifyModeratorToken(token, config.jwtSecret);
+
+    sessions.set(socket.id, {
+      ipHash,
+      playerId: null,
+      waitingId: null,
+      deviceId: null,
+      modSessionId: modPayload ? modPayload.sid : null,
+      modExpiresAt: modPayload ? modPayload.exp : null,
+      bucket: new SocketTokenBucket(8, 8, 2),
+    });
+
+    return next();
+  });
+
+  function sendStateToSocket(socket: Socket, session: SocketSessionData): void {
+    const isMod = Boolean(session.modSessionId && session.modExpiresAt && session.modExpiresAt > Date.now());
+    const pubState = room.getPublicStateForViewer({
+      playerId: session.playerId,
+      waitingId: session.waitingId,
+      isMod,
+    });
+    socket.emit('room:state', pubState);
+  }
+
+  function broadcastState(): void {
+    for (const [socketId, session] of sessions.entries()) {
+      const socket = io.sockets.sockets.get(socketId);
+      if (socket) {
+        sendStateToSocket(socket, session);
+      }
+    }
+  }
+
+  function notifyAdmitted(
+    waitingId: string,
+    payload: { playerId: string; reconnectToken: string }
+  ): void {
+    for (const [socketId, session] of sessions.entries()) {
+      if (session.waitingId === waitingId) {
+        session.waitingId = null;
+        session.playerId = payload.playerId;
+        room.setPlayerConnected(payload.playerId, true);
+        const socket = io.sockets.sockets.get(socketId);
+        socket?.emit('player:admitted', payload);
+      }
+    }
+  }
+
+  function disconnectBanned(
+    playerId: string,
+    ipHash: string,
+    deviceId: string,
+    reason: string
+  ): void {
+    for (const [socketId, session] of sessions.entries()) {
+      if (
+        session.playerId === playerId ||
+        session.ipHash === ipHash ||
+        (deviceId && session.deviceId === deviceId)
+      ) {
+        const socket = io.sockets.sockets.get(socketId);
+        socket?.emit('player:banned', { reason });
+        socket?.disconnect(true);
+      }
+    }
+  }
+
+  function guardEvent(
+    socket: Socket,
+    session: SocketSessionData,
+    payload: unknown,
+    ack?: (res: ActionAck) => void
+  ): boolean {
+    if (!isPayloadWithinLimit(payload)) {
+      ack?.({ ok: false, code: 'PAYLOAD_TOO_LARGE', message: 'Paket boyutu sınırı (4KB) aşıldı.' });
+      return false;
+    }
+
+    const bucketRes = session.bucket.consume();
+    if (!bucketRes.allowed) {
+      if (bucketRes.shouldWarn) {
+        socket.emit('rate_limit_warning', {
+          message: 'Çok hızlı istek gönderiyorsunuz. Lütfen yavaşlayın.',
+          warningsRemaining: bucketRes.warningsRemaining,
+        });
+      }
+      if (bucketRes.shouldBan) {
+        // 5 dakikalık geçici IP/oturum banı
+        store.addBan({
+          ipHash: session.ipHash,
+          deviceId: session.deviceId,
+          reason: 'Rate limit aşımı (5 dk geçici engel)',
+          expiresAt: Date.now() + 5 * 60 * 1000,
+        });
+        socket.emit('player:banned', {
+          reason: 'Aşırı hızlı istek nedeniyle 5 dakika geçici engel aldınız.',
+        });
+        socket.disconnect(true);
+      }
+      ack?.({ ok: false, code: 'RATE_LIMITED', message: 'Çok hızlı istek gönderildi.' });
+      return false;
+    }
+
+    return true;
+  }
+
+  io.on('connection', (socket) => {
+    const session = sessions.get(socket.id);
+    if (!session) {
+      socket.disconnect(true);
+      return;
+    }
+
+    sendStateToSocket(socket, session);
+
+    socket.on('mod:auth', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      const token =
+        typeof payload === 'object' &&
+        payload !== null &&
+        'token' in payload &&
+        typeof (payload as { token: unknown }).token === 'string'
+          ? (payload as { token: string }).token
+          : parseModTokenFromHandshake(socket);
+
+      const modPayload = verifyModeratorToken(token, config.jwtSecret);
+      if (!modPayload) {
+        session.modSessionId = null;
+        session.modExpiresAt = null;
+        ack?.({ ok: false, code: 'UNAUTHORIZED', message: 'Geçersiz moderatör oturumu.' });
+        return;
+      }
+
+      session.modSessionId = modPayload.sid;
+      session.modExpiresAt = modPayload.exp;
+      if (session.playerId) {
+        room.setPlayerModerator(session.playerId, true);
+      }
+      sendStateToSocket(socket, session);
+      ack?.({ ok: true });
+    });
+
+    socket.on('player:join', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      const parsed = PlayerJoinSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA', message: 'Geçersiz katılım verisi.' });
+        return;
+      }
+
+      session.deviceId = parsed.data.deviceId;
+      const res = room.joinOrReconnectPlayer(parsed.data, {
+        ipHash: session.ipHash,
+        isModAuthenticated: Boolean(session.modSessionId),
+      });
+
+      if (res.ok && res.playerId) {
+        session.playerId = res.playerId;
+        session.waitingId = null;
+      } else if (res.ok && res.waitingApproval && res.waitingId) {
+        session.waitingId = res.waitingId;
+      }
+
+      sendStateToSocket(socket, session);
+      ack?.({
+        ok: res.ok,
+        code: res.code,
+        message: res.message,
+        reconnectToken: res.reconnectToken,
+        playerId: res.playerId,
+        waitingApproval: res.waitingApproval,
+      });
+    });
+
+    socket.on('player:reconnect', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      const parsed = PlayerReconnectSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA', message: 'Geçersiz oturum verisi.' });
+        return;
+      }
+
+      session.deviceId = parsed.data.deviceId;
+      const res = room.reconnectByToken(
+        parsed.data.reconnectToken,
+        parsed.data.deviceId,
+        session.ipHash,
+        Boolean(session.modSessionId)
+      );
+
+      if (res.ok && res.playerId) {
+        session.playerId = res.playerId;
+        session.waitingId = null;
+      }
+
+      sendStateToSocket(socket, session);
+      ack?.(res);
+    });
+
+    socket.on('player:return-from-afk', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      const parsed = PlayerReturnFromAfkSchema.safeParse(payload);
+      if (!parsed.success || !session.playerId) {
+        ack?.({ ok: false, code: 'INVALID_REQUEST', message: 'Geçersiz istek.' });
+        return;
+      }
+      const res = room.returnFromAfk(session.playerId);
+      ack?.(res);
+    });
+
+    socket.on('game:action', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      if (!session.playerId) {
+        ack?.({ ok: false, code: 'NOT_JOINED', message: 'Önce rumuz ile giriş yapmalısınız.' });
+        return;
+      }
+
+      const parsed = GameActionSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA', message: 'Geçersiz oyun paketi.' });
+        return;
+      }
+
+      const res = room.handlePlayerGameAction(session.playerId, parsed.data);
+      ack?.(res);
+    });
+
+    socket.on('mod:start-game', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      if (!session.modSessionId || !session.modExpiresAt || session.modExpiresAt <= Date.now()) {
+        session.modSessionId = null;
+        session.modExpiresAt = null;
+        ack?.({ ok: false, code: 'UNAUTHORIZED', message: 'Bu işlem için moderatör yetkisi gereklidir.' });
+        return;
+      }
+
+      const parsed = ModStartGameSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA', message: 'Geçersiz oyun başlatma verisi.' });
+        return;
+      }
+
+      const res = room.startGame(parsed.data.gameId, {
+        category: parsed.data.category,
+      });
+      ack?.(res);
+    });
+
+    socket.on('mod:action', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      if (!session.modSessionId || !session.modExpiresAt || session.modExpiresAt <= Date.now()) {
+        session.modSessionId = null;
+        session.modExpiresAt = null;
+        ack?.({ ok: false, code: 'UNAUTHORIZED', message: 'Yetkisiz moderatör aksiyonu reddedildi.' });
+        return;
+      }
+
+      const parsed = ModActionSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA', message: 'Geçersiz moderatör paketi.' });
+        return;
+      }
+
+      const res = room.handleModAction(parsed.data, session.modSessionId);
+      ack?.(res);
+    });
+
+    socket.on('disconnect', () => {
+      const current = sessions.get(socket.id);
+      sessions.delete(socket.id);
+      if (current) {
+        ipTracker.release(current.ipHash);
+        if (current.playerId) {
+          const stillConnected = Array.from(sessions.values()).some(
+            (s) => s.playerId === current.playerId
+          );
+          if (!stillConnected) {
+            room.setPlayerConnected(current.playerId, false);
+          }
+        }
+      }
+    });
+  });
+
+  // Unused import guard cleanup
+  void cookie;
+
+  return {
+    broadcastState,
+    notifyAdmitted,
+    disconnectBanned,
+  };
+}

@@ -1,0 +1,330 @@
+[
+  {
+    "id": "ma-1",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Manifest ritüellerinde 'en güçlü şans, mucize ve evrenle uyum' sayılan melek sayısı hangisidir?",
+    "options": ["404", "777", "101", "999"],
+    "correctIndex": 1,
+    "explanation": "777, manifest kültüründe şans, bolluk ve dileklerin hizalanmasıyla özdeşleşen ikonik sayıdır."
+  },
+  {
+    "id": "ma-2",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Manifest yaparken aynı dileği sabah 3, öğlen 6, akşam 9 kez yazma tekniği hangi sayılarla anılır?",
+    "options": ["369 Metodu", "123 Kuralı", "555 Döngüsü", "247 Tekniği"],
+    "correctIndex": 0,
+    "explanation": "Nikola Tesla'nın 3-6-9 yaklaşımından esinlenen 369 metodu manifest defterlerinin favorisidir."
+  },
+  {
+    "id": "ma-3",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Bir pop yıldızının hayran kitlesine verilen adlardan hangisi Taylor Swift hayranlarını tanımlar?",
+    "options": ["Arianators", "Swifties", "Blinks", "Army"],
+    "correctIndex": 1,
+    "explanation": "Taylor Swift hayranlarına tüm dünyada 'Swifties' denir."
+  },
+  {
+    "id": "ma-4",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "TikTok ve Spotify listelerinde gece yarısı dinlenen 'Gece Yarısı' temalı ikonik Sezen Aksu klasiği hangisidir?",
+    "options": ["Gülümse", "Tükeneceğiz", "İkinci Bahar", "Büklüm Büklüm"],
+    "correctIndex": 0,
+    "explanation": "'Gülümse' Türk pop tarihinin kuşakları birleştiren en büyük klasiklerinden biridir."
+  },
+  {
+    "id": "ma-5",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Manifest kültüründe dileklerin gerçekleşmiş gibi şimdiki zamanla yazıldığı panoya ne ad verilir?",
+    "options": ["Mood Chart", "Vision Board", "Story Deck", "Dream Log"],
+    "correctIndex": 1,
+    "explanation": "Vision Board (Görsel Pano), yılbaşı gecesi hedefleri somutlaştırmak için hazırlanır."
+  },
+  {
+    "id": "ma-6",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Eurovision Şarkı Yarışması'nı Türkiye'ye 2003 yılında kazandıran şarkı hangisidir?",
+    "options": ["Dinle", "Everyway That I Can", "Düm Tek Tek", "Deli"],
+    "correctIndex": 1,
+    "explanation": "Sertab Erener 2003'te 'Everyway That I Can' ile Türkiye'ye birincilik getirdi."
+  },
+  {
+    "id": "ma-7",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Dijital müzik ve kısa video çağında bir şarkının aniden viral olarak listeleri altüst etmesine ne denir?",
+    "options": ["Shadowban", "Sleeper Hit", "Clickbait", "Buffer"],
+    "correctIndex": 1,
+    "explanation": "Çıkışından haftalar ya da aylar sonra viral olarak yükselen şarkılara 'Sleeper Hit' denir."
+  },
+  {
+    "id": "ma-8",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Pop kültürde 'Delulu is the solulu' sözü mizahi olarak neyi anlatır?",
+    "options": [
+      "Sessiz kalmanın gücünü",
+      "Hayalperest özgüvenin işe yaradığını",
+      "Erken uyumanın faydalarını",
+      "Telefonu uçak moduna almayı"
+    ],
+    "correctIndex": 1,
+    "explanation": "Gen-Z mizahında 'delusional' derecesinde pozitif inanmanın çözüm getirdiğini anlatan espridir."
+  },
+  {
+    "id": "ma-9",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Tarkan'ın dünyaca ünlü 'Şımarık' şarkısının nakaratında yer alan imza ses efekti hangisidir?",
+    "options": ["Alkış sesi", "Öpücük sesi", "Islık sesi", "Parmak şıklatma"],
+    "correctIndex": 1,
+    "explanation": "'Şımarık' şarkısının sonunda duyulan meşhur öpücük sesi pop tarihine geçmiştir."
+  },
+  {
+    "id": "ma-10",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Astrolojide 'Kötü enerjiden korunma ve nazar' denince akla ilk gelen geleneksel sembol hangisidir?",
+    "options": ["Kum saati", "Nazar boncuğu", "Pusula", "Çapa"],
+    "correctIndex": 1,
+    "explanation": "Mavi nazar boncuğu hem emoji klavyelerinde hem manifest aksesuarlarında vazgeçilmezdir."
+  },
+  {
+    "id": "ma-11",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Bir şarkının sadece nakarat kısmının 15 saniyelik videolara göre tasarlanmasına müzik dünyasında ne ad verilir?",
+    "options": ["TikTok Hook", "Acoustic Bridge", "Vinyl Cut", "Outro"],
+    "correctIndex": 0,
+    "explanation": "Kısa video akışlarında izleyiciyi ilk saniyede yakalayan bölüme 'TikTok Hook' denir."
+  },
+  {
+    "id": "ma-12",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Pop kültürde yılın en çok dinlenen şarkı özetini çıkaran platform geleneği hangisidir?",
+    "options": ["Spotify Wrapped", "Apple Replay Box", "YouTube Rewind", "Hepsi benzer özet sunar"],
+    "correctIndex": 0,
+    "explanation": "Her yıl aralık ayında sosyal medyayı ele geçiren klasik 'Spotify Wrapped'dır."
+  },
+  {
+    "id": "ma-13",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Duman grubunun konserlerde seyircinin tek bir ağızdan söylediği efsane şarkısı hangisidir?",
+    "options": ["Seni Kendime Sakladım", "Kuzu Kuzu", "Yalnızlık Senfonisi", "Gülpembe"],
+    "correctIndex": 0,
+    "explanation": "'Seni Kendime Sakladım' Duman konserlerinin vazgeçilmez koro şarkısıdır."
+  },
+  {
+    "id": "ma-14",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Manifest ritüellerinde yeni başlangıçlar için '11:11' saati görüldüğünde geleneksel olarak ne yapılır?",
+    "options": ["Alarm kapatılır", "Dilek tutulur", "Su içilir", "Kamera açılır"],
+    "correctIndex": 1,
+    "explanation": "11:11 saatini yakalayınca içten bir dilek tutmak klasik bir internet geleneğidir."
+  },
+  {
+    "id": "ma-15",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Barış Manço'nun yeni yıl ve gelecek nesillere umut mesajıyla özdeşleşen unutulmaz eseri hangisidir?",
+    "options": ["Bugün Bayram", "Sarı Çizmeli Mehmet Ağa", "2023", "Gibi Gibi"],
+    "correctIndex": 2,
+    "explanation": "Barış Manço'nun 1975'te bestelediği '2023' senfonik eseri geleceğe yazılmış bir müzikal mektuptur."
+  },
+  {
+    "id": "ma-16",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "31 Aralık 2026 gecesi saatler 00:00'ı gösterdiğinde hangi güne ve yıla uyanmış oluruz?",
+    "options": ["Çarşamba 2027", "Cuma 2027", "Cumartesi 2027", "Perşembe 2027"],
+    "correctIndex": 1,
+    "explanation": "1 Ocak 2027 Cuma gününe denk gelir; yeni yıla uzun hafta sonu enerjisiyle giriyoruz!"
+  },
+  {
+    "id": "ma-17",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "Türkiye ile UTC arasında kaç saat fark vardır (yılbaşı geri sayımı buna göre hesaplanır)?",
+    "options": ["+2 saat", "+3 saat", "+1 saat", "+4 saat"],
+    "correctIndex": 1,
+    "explanation": "Türkiye tüm yıl boyunca kalıcı olarak UTC+03:00 (Europe/Istanbul) saat dilimindedir."
+  },
+  {
+    "id": "ma-18",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "İspanya geleneğinden sosyal medyaya yayılan, saat 00:00'da masanın altında 12 adet yenen meyve hangisidir?",
+    "options": ["Çilek", "Üzüm", "Kiraz", "Mandalina"],
+    "correctIndex": 1,
+    "explanation": "Her çan vuruşunda bir dilekle 12 üzüm yemek son yılların en viral yılbaşı ritüelidir!"
+  },
+  {
+    "id": "ma-19",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "Türkiye'de yılbaşı akşamlarının geleneksel olarak televizyonda en çok beklenen anı hangisidir?",
+    "options": [
+      "Hava durumu bülteni",
+      "Özel yılbaşı eğlence programları ve tombala",
+      "Borsa kapanışı",
+      "Sabah sporu"
+    ],
+    "correctIndex": 1,
+    "explanation": "Tombala, mandalina ve özel yılbaşı yayınları Türkiye'de yılbaşı gecesinin klasik ruhudur."
+  },
+  {
+    "id": "ma-20",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "Yılbaşı gecesi bereket ve bolluk sembolü olarak kapı eşiğinde kırılan geleneksel meyve hangisidir?",
+    "options": ["Nar", "Elma", "Ayva", "İncir"],
+    "correctIndex": 0,
+    "explanation": "Anadolu geleneğinde nar kırmak, yeni yılda bereket ve şansın dağılmasını simgeler."
+  },
+  {
+    "id": "ma-21",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "Dünyada saat dilimleri nedeniyle yeni yıla ilk giren ülkeler hangi bölgededir?",
+    "options": ["Batı Avrupa", "Pasifik Adaları (Kiribati / Samoa)", "Güney Amerika", "Kuzey Afrika"],
+    "correctIndex": 1,
+    "explanation": "UTC+14 dilimindeki Pasifik Adaları yeni yılı tüm dünyadan önce karşılar."
+  },
+  {
+    "id": "ma-22",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "2026 FIFA Dünya Kupası yaz aylarında hangi üç ülkenin ortak ev sahipliğinde düzenlendi?",
+    "options": [
+      "İspanya, Portekiz, Fas",
+      "ABD, Kanada, Meksika",
+      "Almanya, Fransa, İtalya",
+      "Brezilya, Arjantin, Şili"
+    ],
+    "correctIndex": 1,
+    "explanation": "2026 Dünya Kupası ABD, Kanada ve Meksika'nın ortak ev sahipliğinde tarihte ilk kez 48 takımla oynandı."
+  },
+  {
+    "id": "ma-23",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "Bir canlı yayında izleyicilerin aynı anda sohbete katılmasını sağlayan temel gecikme problemi hangisidir?",
+    "options": [
+      "Yayın gecikmesi (Stream Delay)",
+      "Ekran parlaklığı",
+      "Klavye boyutu",
+      "Pil yüzdesi"
+    ],
+    "correctIndex": 0,
+    "explanation": "Bu platform da soruları sunucu zaman damgasıyla göndererek yayın gecikmesini sıfıra indirir!"
+  },
+  {
+    "id": "ma-24",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "İnternette yeni yıl hedeflerinin genellikle kaç hafta sonra bozulduğu şakası en meşhurdur?",
+    "options": ["2. haftada", "11. ayda", "6. yılda", "Hiç bozulmaz"],
+    "correctIndex": 0,
+    "explanation": "Spor salonu üyelikleri ve diyet listeleri genelde Ocak ortasında vedalaşır — ama 2027 başka olacak!"
+  },
+  {
+    "id": "ma-25",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "2026 yılı 365 gün mü sürdü, yoksa artık yıl (366 gün) mıydı?",
+    "options": ["366 gün (Artık yıl)", "365 gün", "364 gün", "367 gün"],
+    "correctIndex": 1,
+    "explanation": "2024 artık yıldı; 2026 ise 365 günlük standart bir yıldı. Bir sonraki artık yıl 2028!"
+  },
+  {
+    "id": "ma-26",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "Formula 1 puan sisteminde bir yarışın 1., 2. ve 3. sırasına verilen klasik puanlar sırasıyla hangisidir?",
+    "options": ["25 - 18 - 15", "30 - 20 - 10", "20 - 15 - 12", "10 - 8 - 6"],
+    "correctIndex": 0,
+    "explanation": "Bu geceki Genel Sıralama tam da bu F1 puanlarıyla (25-18-15...) ve En İyi 3 Oyun kuralıyla hesaplanıyor!"
+  },
+  {
+    "id": "ma-27",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "Yılbaşı gecesi 'Auld Lang Syne' şarkısı özellikle hangi duyguyu kutlamak için söylenir?",
+    "options": [
+      "Eski dostlukları ve yeni başlangıcı",
+      "Sadece sınav başarısını",
+      "Yaz tatilini",
+      "Kahve sevgisini"
+    ],
+    "correctIndex": 0,
+    "explanation": "İskoç kökenli bu şarkı tüm dünyada gece yarısı eski yılı uğurlarken söylenir."
+  },
+  {
+    "id": "ma-28",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "Yeni yılda 'Dijital Detoks' kararı alan biri ilk olarak neyi azaltmayı hedefler?",
+    "options": [
+      "Su tüketimini",
+      "Gereksiz ekran ve bildirim süresini",
+      "Uyku saatini",
+      "Müzik dinlemeyi"
+    ],
+    "correctIndex": 1,
+    "explanation": "Tabii Ece'nin yılbaşı yayını bittikten sonra!"
+  },
+  {
+    "id": "ma-29",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Bir parçanın temposunu (dakikadaki vuruş sayısını) ölçen müzik terimi hangisidir?",
+    "options": ["RGB", "BPM", "FPS", "DPI"],
+    "correctIndex": 1,
+    "explanation": "BPM (Beats Per Minute), dans ve pop müzikte ritmin hızını belirler."
+  },
+  {
+    "id": "ma-30",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "Yılbaşı tombala kartında aynı satırdaki tüm numaraları tamamlayınca ne söylenir?",
+    "options": ["Bingo", "Çinko", "Pas", "Dublör"],
+    "correctIndex": 1,
+    "explanation": "Bir satır dolunca '1. Çinko', iki satırda '2. Çinko', kartın tamamı dolunca 'Tombala!' denir."
+  },
+  {
+    "id": "ma-31",
+    "category": "music-pop",
+    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "prompt": "Manifest defterine yazılan 'Evrenden onaylı' bir cümlenin altın kuralı hangisidir?",
+    "options": [
+      "Gelecek zamanla korkarak yazmak",
+      "Sanki şimdiden olmuş gibi olumlu ve net yazmak",
+      "Sadece salı günleri yazmak",
+      "Kurşun kalemi kırmak"
+    ],
+    "correctIndex": 1,
+    "explanation": "Olumlu ve şimdiki zaman kipiyle yazmak manifest pratiğinin temel kuralıdır."
+  },
+  {
+    "id": "ma-32",
+    "category": "gundem-2026",
+    "categoryLabel": "2026 Gündem & Yılbaşı",
+    "prompt": "2027'ye girerken 'kırmızı' rengin yılbaşı geleneklerindeki popüler anlamı nedir?",
+    "options": [
+      "Uykusuzluk",
+      "Şans, enerji ve canlılık",
+      "Sessizlik",
+      "Kış soğuğu"
+    ],
+    "correctIndex": 1,
+    "explanation": "Kırmızı detaylar yılbaşı gecesi şans ve pozitif enerji sembolü olarak tercih edilir."
+  }
+]

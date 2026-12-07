@@ -1,0 +1,44 @@
+import { Clock } from 'lucide-react';
+
+interface RoundTimerBarProps {
+  startedAt: number;
+  endsAt: number;
+  serverNow: number;
+  isPaused?: boolean;
+}
+
+export function RoundTimerBar({ startedAt, endsAt, serverNow, isPaused }: RoundTimerBarProps) {
+  const total = Math.max(1000, endsAt - startedAt);
+  const remaining = Math.max(0, endsAt - serverNow);
+  const pct = Math.max(0, Math.min(100, (remaining / total) * 100));
+  const secondsLeft = Math.ceil(remaining / 1000);
+  const urgent = secondsLeft <= 5;
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between text-xs font-bold">
+        <span className="inline-flex items-center gap-1 text-purple-200/75">
+          <Clock className="h-3.5 w-3.5" />
+          {isPaused ? 'Duraklatıldı' : 'Kalan Süre'}
+        </span>
+        <span
+          className={`font-display tabular-nums ${
+            urgent ? 'text-rose-400 animate-pulse' : 'text-[#FFD166]'
+          }`}
+        >
+          {secondsLeft} sn
+        </span>
+      </div>
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+        <div
+          className={`h-full rounded-full transition-[width] duration-200 ${
+            urgent
+              ? 'bg-gradient-to-r from-rose-500 to-amber-400'
+              : 'bg-gradient-to-r from-[#FF2E93] to-[#FFD166]'
+          }`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}

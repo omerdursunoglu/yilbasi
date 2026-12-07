@@ -1,0 +1,25 @@
+{
+  "name": "yilbasi-2027-manifest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c magenta,cyan \"npm run dev -w @yilbasi/server\" \"npm run dev -w @yilbasi/client\"",
+    "build": "npm run build -w @yilbasi/shared && npm run build -w @yilbasi/client && npm run build -w @yilbasi/server",
+    "start": "node --no-warnings server/dist/index.js",
+    "test": "npm run test -w @yilbasi/server",
+    "typecheck": "npm run typecheck -w @yilbasi/shared && npm run typecheck -w @yilbasi/server && npm run typecheck -w @yilbasi/client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

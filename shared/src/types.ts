@@ -1,0 +1,373 @@
+export type GameId =
+  | 'manifest-arena'
+  | 'who-manifested'
+  | 'common-mind'
+  | 'emoji-cipher'
+  | 'who-among-us'
+  | 'midnight-panic';
+
+export type ManifestArenaCategory = 'music-pop' | 'gundem-2026' | 'mixed';
+
+export type BestNSetting = 3 | 4 | 5 | 'all';
+
+export type RoomPhase = 'lobby' | 'safe-waiting' | 'in-game' | 'podium';
+
+export interface GameModuleMeta {
+  id: GameId;
+  title: string;
+  subtitle: string;
+  description: string;
+  minPlayers: number;
+  badge: string;
+  accentHex: string;
+}
+
+export const GAME_CATALOG: Record<GameId, GameModuleMeta> = {
+  'manifest-arena': {
+    id: 'manifest-arena',
+    title: 'Manifest Arenası',
+    subtitle: 'Hızlı Bilgi & Pop Kültür',
+    description: '4 şıklı, 15 saniyelik turlar. Doğru bilen + hızlı olan ekstra puan kapar!',
+    minPlayers: 1,
+    badge: 'Bilgi',
+    accentHex: '#FF2E93',
+  },
+  'who-manifested': {
+    id: 'who-manifested',
+    title: 'Bunu Kim Manifestledi?',
+    subtitle: 'Anonim 2027 Tahmini',
+    description: 'Herkes 2027 dileğini yazar; sonra kimin yazdığını tahmin ederiz. Yakalanmayan gizem bonusu alır!',
+    minPlayers: 2,
+    badge: 'Sosyal',
+    accentHex: '#FFD166',
+  },
+  'common-mind': {
+    id: 'common-mind',
+    title: 'Ortak Zihin',
+    subtitle: 'Çoğunluğa Uy',
+    description: 'En popüler cevabı tahmin et! Aynı şeyi yazan çoğunluk puanları toplar.',
+    minPlayers: 2,
+    badge: 'Trend',
+    accentHex: '#9D4EDD',
+  },
+  'emoji-cipher': {
+    id: 'emoji-cipher',
+    title: 'Emoji Şifresi',
+    subtitle: 'En Fazla 5 Emojiyle Anlat',
+    description: 'Anlatıcı şarkı, film veya 2026 olayını emojilerle anlatır; ilk bilen en yüksek puanı alır!',
+    minPlayers: 2,
+    badge: 'Tahmin',
+    accentHex: '#06D6A0',
+  },
+  'who-among-us': {
+    id: 'who-among-us',
+    title: 'Bizden Kim?',
+    subtitle: 'Canlı Grup Oylaması',
+    description: 'Yılbaşı senaryosu kime uyuyor? Çoğunluğun seçtiği ismi yakala, puanları topla!',
+    minPlayers: 2,
+    badge: 'Oylama',
+    accentHex: '#FF70A6',
+  },
+  'midnight-panic': {
+    id: 'midnight-panic',
+    title: 'Gece Yarısı Paniği',
+    subtitle: 'Sıcak Patates Refleks',
+    description: 'Kategori + harf gelir, süre azalır! Geçerli kelime yazıp bombayı devret, son 3e kal!',
+    minPlayers: 2,
+    badge: 'Refleks',
+    accentHex: '#FF4D6D',
+  },
+};
+
+export interface PlayerPublic {
+  id: string;
+  nickname: string;
+  avatarColor: string;
+  isConnected: boolean;
+  isAfk: boolean;
+  isModeratorPlayer: boolean;
+  currentGameScore: number;
+  overallPoints: number;
+  gamesPlayedCount: number;
+  bestGamePoints: number[];
+  joinedAt: number;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  playerId: string;
+  nickname: string;
+  avatarColor: string;
+  score: number;
+  isConnected: boolean;
+  isAfk: boolean;
+  isModeratorPlayer: boolean;
+  gamesPlayedCount?: number;
+  bestGamePoints?: number[];
+}
+
+export interface PodiumSummary {
+  gameId: GameId;
+  gameTitle: string;
+  finishedAt: number;
+  top3: LeaderboardEntry[];
+  f1PointsAwarded: Array<{
+    playerId: string;
+    nickname: string;
+    rank: number;
+    f1Points: number;
+  }>;
+}
+
+export interface PendingModerationItem {
+  id: string;
+  playerId: string;
+  nickname: string;
+  gameId: GameId;
+  roundId: string;
+  kind: 'manifest' | 'common-mind-answer' | 'emoji-guess' | 'panic-word';
+  text: string;
+  createdAt: number;
+}
+
+export interface WaitingRoomEntry {
+  id: string;
+  nickname: string;
+  requestedAt: number;
+}
+
+export interface ManifestArenaPublicState {
+  gameId: 'manifest-arena';
+  phase: 'question' | 'reveal' | 'finished';
+  category: ManifestArenaCategory;
+  roundId: string;
+  roundNumber: number;
+  totalRounds: number;
+  question: {
+    id: string;
+    prompt: string;
+    options: string[];
+    categoryLabel: string;
+  };
+  startedAt: number;
+  endsAt: number;
+  submittedPlayerIds: string[];
+  mySubmission: {
+    optionIndex: number;
+    pointsAwarded?: number;
+    isCorrect?: boolean;
+  } | null;
+  reveal?: {
+    correctIndex: number;
+    explanation: string;
+    optionCounts: number[];
+    roundWinners: Array<{ playerId: string; nickname: string; points: number }>;
+  };
+}
+
+export interface WhoManifestedPublicState {
+  gameId: 'who-manifested';
+  phase: 'collecting' | 'guessing' | 'reveal' | 'finished';
+  roundId: string;
+  roundNumber: number;
+  prompt: string;
+  startedAt: number;
+  endsAt: number;
+  submittedPlayerIds: string[];
+  pendingModerationCount: number;
+  myManifestStatus: 'none' | 'pending-mod' | 'approved' | 'rejected';
+  myManifestText: string | null;
+  currentManifest: {
+    manifestId: string;
+    text: string;
+    index: number;
+    total: number;
+    candidates: Array<{ id: string; nickname: string }>;
+  } | null;
+  votedPlayerIds: string[];
+  myVoteAuthorId: string | null;
+  reveal?: {
+    manifestId: string;
+    text: string;
+    authorId: string;
+    authorNickname: string;
+    correctGuesserIds: string[];
+    mysteryBonusAwarded: boolean;
+    voteBreakdown: Array<{
+      candidateId: string;
+      candidateNickname: string;
+      count: number;
+    }>;
+  };
+}
+
+export interface CommonMindGroupPublic {
+  groupId: string;
+  displayText: string;
+  count: number;
+  playerNicknames: string[];
+  pointsEach: number;
+  isWinningGroup: boolean;
+}
+
+export interface CommonMindPublicState {
+  gameId: 'common-mind';
+  phase: 'answering' | 'review' | 'reveal' | 'finished';
+  roundId: string;
+  roundNumber: number;
+  totalRounds: number;
+  prompt: string;
+  startedAt: number;
+  endsAt: number;
+  submittedPlayerIds: string[];
+  pendingModerationCount: number;
+  myAnswerStatus: 'none' | 'pending-mod' | 'approved' | 'rejected';
+  myAnswerText: string | null;
+  groups: CommonMindGroupPublic[];
+}
+
+export interface EmojiCipherPublicState {
+  gameId: 'emoji-cipher';
+  phase: 'narrator-picking' | 'guessing' | 'reveal' | 'finished';
+  roundId: string;
+  roundNumber: number;
+  totalRounds: number;
+  narratorId: string;
+  narratorNickname: string;
+  categoryLabel: string;
+  emojis: string[];
+  startedAt: number;
+  endsAt: number;
+  secretTargetForNarrator: {
+    title: string;
+    hint: string;
+  } | null;
+  solvedPlayerIds: string[];
+  mySolved: boolean;
+  recentGuesses: Array<{
+    id: string;
+    nickname: string;
+    text: string;
+    isCorrect: boolean;
+  }>;
+  reveal?: {
+    title: string;
+    categoryLabel: string;
+    solvedBy: Array<{ playerId: string; nickname: string; points: number }>;
+    narratorPoints: number;
+  };
+}
+
+export interface WhoAmongUsPublicState {
+  gameId: 'who-among-us';
+  phase: 'voting' | 'reveal' | 'finished';
+  roundId: string;
+  roundNumber: number;
+  totalRounds: number;
+  prompt: string;
+  candidates: Array<{ id: string; nickname: string }>;
+  startedAt: number;
+  endsAt: number;
+  votedPlayerIds: string[];
+  myVoteTargetId: string | null;
+  reveal?: {
+    winningCandidateIds: string[];
+    tally: Array<{
+      candidateId: string;
+      nickname: string;
+      votes: number;
+      percentage: number;
+    }>;
+    winners: Array<{ playerId: string; nickname: string; points: number }>;
+  };
+}
+
+export interface MidnightPanicPublicState {
+  gameId: 'midnight-panic';
+  phase: 'playing' | 'round-over' | 'finished';
+  roundId: string;
+  roundNumber: number;
+  totalRounds: number;
+  category: string;
+  letter: string;
+  currentHolderId: string | null;
+  currentHolderNickname: string | null;
+  turnStartedAt: number;
+  turnEndsAt: number;
+  turnDurationMs: number;
+  alivePlayerIds: string[];
+  eliminatedPlayerIds: string[];
+  usedWords: Array<{
+    id: string;
+    word: string;
+    playerId: string;
+    nickname: string;
+    approved: boolean;
+  }>;
+  lastEvent: {
+    type: 'passed' | 'exploded' | 'rejected';
+    playerId: string;
+    nickname: string;
+    word?: string;
+    message: string;
+    at: number;
+  } | null;
+  survivorWinners?: Array<{ playerId: string; nickname: string; points: number }>;
+}
+
+export type GamePublicState =
+  | ManifestArenaPublicState
+  | WhoManifestedPublicState
+  | CommonMindPublicState
+  | EmojiCipherPublicState
+  | WhoAmongUsPublicState
+  | MidnightPanicPublicState;
+
+export interface ModDashboardState {
+  authenticated: true;
+  pendingQueue: PendingModerationItem[];
+  waitingQueue: WaitingRoomEntry[];
+  bannedCount: number;
+  activeConnectionsCount: number;
+}
+
+export interface RoomPublicState {
+  serverTime: number;
+  countdownTargetIso: string;
+  countdownTargetMs: number;
+  celebrationTriggeredAt: number | null;
+  roomPhase: RoomPhase;
+  roomLocked: boolean;
+  waitingRoomEnabled: boolean;
+  safeModeEnabled: boolean;
+  isPaused: boolean;
+  bestN: BestNSetting;
+  panicNotice: string | null;
+  activeGame: GamePublicState | null;
+  players: PlayerPublic[];
+  currentGameLeaderboard: LeaderboardEntry[];
+  overallLeaderboard: LeaderboardEntry[];
+  podium: PodiumSummary | null;
+  me: {
+    playerId: string;
+    nickname: string;
+    isAfk: boolean;
+    isWaitingApproval: boolean;
+    isModeratorPlayer: boolean;
+  } | null;
+  mod?: ModDashboardState;
+}
+
+export interface RateLimitWarningPayload {
+  message: string;
+  warningsRemaining: number;
+}
+
+export interface ActionAck {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  reconnectToken?: string;
+  playerId?: string;
+  waitingApproval?: boolean;
+}

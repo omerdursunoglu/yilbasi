@@ -1,0 +1,433 @@
+import { describe, expect, it } from 'vitest';
+import {
+  computeGamePlacements,
+  computeOverallScoreForPlayer,
+  type CompletedGameRecord,
+} from '@yilbasi/shared';
+import { RoomManager } from '../src/engine/RoomManager.js';
+import { PersistenceStore } from '../src/persistence/sqlite.js';
+
+const TEST_SECRET = 'test-secret-for-unit-tests-at-least-32-chars';
+
+function createTestRoom(sqlitePath = ':memory:') {
+  const store = new PersistenceStore(sqlitePath);
+  const room = new RoomManager(store, TEST_SECRET);
+  return { store, room };
+}
+
+describe('Sunucu Otoriter Oyun Motoru, Race-Condition ve En İyi 3 Oyun Testleri', () => {
+  it('Aynı tura çift cevap (race condition) gönderimini engeller ve puanı iki kez yazmaz', () => {
+    const { store, room } = createTestRoom();
+    const now = 1_700_000_000_000;
+
+    const p1 = room.joinOrReconnectPlayer(
+      {
+        nickname: 'Ali',
+        deviceId: 'dev-ali-123456',
+        honeypot: '',
+        formOpenedAt: now - 3000,
+      },
+      { ipHash: 'ip-ali', isModAuthenticated: false, now }
+    );
+    const p2 = room.joinOrReconnectPlayer(
+      {
+        nickname: 'Ayşe',
+        deviceId: 'dev-ayse-123456',
+        honeypot: '',
+        formOpenedAt: now - 3000,
+      },
+      { ipHash: 'ip-ayse', isModAuthenticated: false, now }
+    );
+
+    expect(p1.ok && p2.ok).toBe(true);
+
+    room.startGame('manifest-arena', { category: 'mixed', now });
+    const stateBefore = room.getPublicStateForViewer({
+      playerId: p1.playerId!,
+      waitingId: null,
+      isMod: false,
+      now,
+    });
+
+    expect(stateBefore.activeGame?.gameId).toBe('manifest-arena');
+    if (stateBefore.activeGame?.gameId !== 'manifest-arena') throw new Error('Expected manifest-arena');
+
+    // KRİTİK ANTI-CHEAT: Doğru cevap tur bitmeden istemci JSON'ında yer almamalı!
+    expect(stateBefore.activeGame.reveal).toBeUndefined();
+    expect(JSON.stringify(stateBefore.activeGame)).not.toContain('correctIndex');
+
+    const roundId = stateBefore.activeGame.roundId;
+
+    // Aynı anda / ardışık çift istek simülasyonu
+    const first = room.handlePlayerGameAction(
+      p1.playerId!,
+      { kind: 'manifest-arena:answer', roundId, optionIndex: 1 },
+      now + 1000
+    );
+    const second = room.handlePlayerGameAction(
+      p1.playerId!,
+      { kind: 'manifest-arena:answer', roundId, optionIndex: 2 },
+      now + 1001
+    );
+
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(false);
+    expect(second.code).toBe('DUPLICATE_OR_STALE');
+
+    // İkinci oyuncu da cevaplayınca tur reveal'a geçer ve doğru cevap açıklanır
+    const p2Ans = room.handlePlayerGameAction(
+      p2.playerId!,
+      { kind: 'manifest-arena:answer', roundId, optionIndex: 0 },
+      now + 1500
+    );
+    expect(p2Ans.ok).toBe(true);
+    room.tick(now + 1600);
+
+    const stateReveal = room.getPublicStateForViewer({
+      playerId: p1.playerId!,
+      waitingId: null,
+      isMod: false,
+      now: now + 1600,
+    });
+    expect(stateReveal.activeGame?.gameId).toBe('manifest-arena');
+    if (stateReveal.activeGame?.gameId === 'manifest-arena') {
+      expect(stateReveal.activeGame.phase).toBe('reveal');
+      expect(stateReveal.activeGame.reveal?.correctIndex).toBeTypeOf('number');
+    }
+
+    room.destroy();
+    store.close();
+  });
+
+  it('En İyi 3 Oyun F1 Genel Sıralama hesaplaması geç katılan oyuncular için adil çalışır', () => {
+    const completedGames: CompletedGameRecord[] = [
+      {
+        id: 'g1',
+        gameId: 'manifest-arena',
+        finishedAt: 1000,
+        results: computeGamePlacements([
+          { playerId: 'early', score: 200, joinedAt: 1 }, // 1. -> 25
+          { playerId: 'other1', score: 150, joinedAt: 2 }, // 2. -> 18
+          { playerId: 'other2', score: 100, joinedAt: 3 }, // 3. -> 15
+          { playerId: 'other3', score: 50, joinedAt: 4 }, // 4. -> 12
+        ]),
+      },
+      {
+        id: 'g2',
+        gameId: 'common-mind',
+        finishedAt: 2000,
+        results: computeGamePlacements([
+          { playerId: 'other1', score: 300, joinedAt: 2 }, // 25
+          { playerId: 'other2', score: 200, joinedAt: 3 }, // 18
+          { playerId: 'other3', score: 150, joinedAt: 4 }, // 15
+          { playerId: 'early', score: 50, joinedAt: 1 }, // 4. -> 12
+        ]),
+      },
+      {
+        id: 'g3',
+        gameId: 'who-among-us',
+        finishedAt: 3000,
+        results: computeGamePlacements([
+          { playerId: 'late', score: 500, joinedAt: 10 }, // 1. -> 25
+          { playerId: 'other1', score: 250, joinedAt: 2 }, // 2. -> 18
+          { playerId: 'early', score: 100, joinedAt: 1 }, // 3. -> 15
+        ]),
+      },
+      {
+        id: 'g4',
+        gameId: 'emoji-cipher',
+        finishedAt: 4000,
+        results: computeGamePlacements([
+          { playerId: 'late', score: 450, joinedAt: 10 }, // 1. -> 25
+          { playerId: 'early', score: 100, joinedAt: 1 }, // 2. -> 18
+        ]),
+      },
+      {
+        id: 'g5',
+        gameId: 'midnight-panic',
+        finishedAt: 5000,
+        results: computeGamePlacements([
+          { playerId: 'late', score: 300, joinedAt: 10 }, // 1. -> 25
+          { playerId: 'other1', score: 200, joinedAt: 2 }, // 2. -> 18
+          { playerId: 'early', score: 120, joinedAt: 1 }, // 3. -> 15
+        ]),
+      },
+    ];
+
+    // Geç katılan oyuncu sadece son 3 oyunda oynayıp 3 birincilik aldı: 25+25+25 = 75
+    const lateSummary = computeOverallScoreForPlayer('late', completedGames, 3);
+    expect(lateSummary.gamesPlayedCount).toBe(3);
+    expect(lateSummary.bestGamePoints).toEqual([25, 25, 25]);
+    expect(lateSummary.overallPoints).toBe(75);
+
+    // Erken katılan oyuncu 5 oyunda oynadı (25, 12, 15, 18, 15) -> En iyi 3'ü: 25 + 18 + 15 = 58
+    const earlySummary = computeOverallScoreForPlayer('early', completedGames, 3);
+    expect(earlySummary.gamesPlayedCount).toBe(5);
+    expect(earlySummary.bestGamePoints).toEqual([25, 18, 15]);
+    expect(earlySummary.overallPoints).toBe(58);
+
+    // Geç katılan kişi erken katılanı geçebildi!
+    expect(lateSummary.overallPoints).toBeGreaterThan(earlySummary.overallPoints);
+
+    // Moderatör "Tümü" seçerse 5 oyun toplanır: 25+18+15+15+12 = 85
+    const earlyAll = computeOverallScoreForPlayer('early', completedGames, 'all');
+    expect(earlyAll.overallPoints).toBe(85);
+  });
+
+  it('Güvenli Mod ön-onay kuyruğu, reconnectToken ve SQLite snapshot kurtarma çalışır', () => {
+    const store = new PersistenceStore(':memory:');
+    const room1 = new RoomManager(store, TEST_SECRET);
+    const now = 1_700_000_100_000;
+
+    const p1 = room1.joinOrReconnectPlayer(
+      { nickname: 'Zeynep', deviceId: 'dev-zeynep-01', honeypot: '', formOpenedAt: now - 1500 },
+      { ipHash: 'ip-z', isModAuthenticated: false, now }
+    );
+    const p2 = room1.joinOrReconnectPlayer(
+      { nickname: 'Mert', deviceId: 'dev-mert-01', honeypot: '', formOpenedAt: now - 1500 },
+      { ipHash: 'ip-m', isModAuthenticated: false, now }
+    );
+    expect(p1.ok && p2.ok).toBe(true);
+
+    // Güvenli Mod varsayılan AÇIK olmalı
+    const initialModView = room1.getPublicStateForViewer({ playerId: null, waitingId: null, isMod: true, now });
+    expect(initialModView.safeModeEnabled).toBe(true);
+
+    room1.startGame('who-manifested', { now });
+    const gState = room1.getPublicStateForViewer({ playerId: p1.playerId!, waitingId: null, isMod: false, now });
+    if (gState.activeGame?.gameId !== 'who-manifested') throw new Error('Expected who-manifested');
+
+    // Zeynep manifest gönderir -> Güvenli Mod açık olduğu için moderatör kuyruğuna düşer
+    room1.handlePlayerGameAction(
+      p1.playerId!,
+      {
+        kind: 'who-manifested:submit',
+        roundId: gState.activeGame.roundId,
+        text: '2027de dünya turu!',
+      },
+      now + 500
+    );
+
+    const modView = room1.getPublicStateForViewer({ playerId: null, waitingId: null, isMod: true, now: now + 500 });
+    expect(modView.mod?.pendingQueue.length).toBe(1);
+    const pendingId = modView.mod!.pendingQueue[0]!.id;
+
+    // Ece onaylar
+    room1.handleModAction({ kind: 'moderate-item', itemId: pendingId, decision: 'approve' }, 'mod-1', now + 600);
+    const playerViewAfterApprove = room1.getPublicStateForViewer({
+      playerId: p1.playerId!,
+      waitingId: null,
+      isMod: false,
+      now: now + 600,
+    });
+    if (playerViewAfterApprove.activeGame?.gameId === 'who-manifested') {
+      expect(playerViewAfterApprove.activeGame.myManifestStatus).toBe('approved');
+    }
+
+    // Snapshot al ve ikinci bir RoomManager örneğiyle aynı SQLite üzerinden kurtar
+    room1.saveSnapshot('crash-sim', now + 700);
+    const room2 = new RoomManager(store, TEST_SECRET);
+    const recon = room2.reconnectByToken(p1.reconnectToken!, 'dev-zeynep-01', 'ip-z', false);
+    expect(recon.ok).toBe(true);
+    expect(recon.playerId).toBe(p1.playerId);
+
+    room1.destroy();
+    room2.destroy();
+    store.close();
+  });
+
+  it('Kick & kalıcı ban sonrası aynı IP/cihaz farklı rumuzla tekrar giremez', () => {
+    const { store, room } = createTestRoom();
+    const now = 1_700_000_200_000;
+
+    const troll = room.joinOrReconnectPlayer(
+      { nickname: 'Trol1', deviceId: 'dev-troll-111', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-troll', isModAuthenticated: false, now }
+    );
+    expect(troll.ok).toBe(true);
+
+    const banAck = room.handleModAction(
+      { kind: 'kick-ban-player', playerId: troll.playerId! },
+      'mod-ece',
+      now + 100
+    );
+    expect(banAck.ok).toBe(true);
+
+    // Aynı IP farklı cihaz + farklı rumuzla giremez
+    const retrySameIp = room.joinOrReconnectPlayer(
+      { nickname: 'YeniRumuz', deviceId: 'dev-other-222', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-troll', isModAuthenticated: false, now: now + 200 }
+    );
+    expect(retrySameIp.ok).toBe(false);
+    expect(retrySameIp.code).toBe('BANNED');
+
+    // Farklı IP aynı deviceId ile de giremez
+    const retrySameDevice = room.joinOrReconnectPlayer(
+      { nickname: 'YeniRumuz2', deviceId: 'dev-troll-111', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-vpn', isModAuthenticated: false, now: now + 300 }
+    );
+    expect(retrySameDevice.ok).toBe(false);
+    expect(retrySameDevice.code).toBe('BANNED');
+
+    room.destroy();
+    store.close();
+  });
+
+  it('Emoji Şifresi gizli hedefi anlatıcı dışındaki oyunculara sızdırmaz', () => {
+    const { store, room } = createTestRoom();
+    const now = 1_700_000_300_000;
+
+    const p1 = room.joinOrReconnectPlayer(
+      { nickname: 'Oyuncu1', deviceId: 'dev-o1-1234', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-o1', isModAuthenticated: false, now }
+    );
+    const p2 = room.joinOrReconnectPlayer(
+      { nickname: 'Oyuncu2', deviceId: 'dev-o2-1234', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-o2', isModAuthenticated: false, now }
+    );
+    expect(p1.ok && p2.ok).toBe(true);
+
+    room.startGame('emoji-cipher', { now });
+    const v1 = room.getPublicStateForViewer({ playerId: p1.playerId!, waitingId: null, isMod: false, now });
+    const v2 = room.getPublicStateForViewer({ playerId: p2.playerId!, waitingId: null, isMod: false, now });
+
+    if (v1.activeGame?.gameId !== 'emoji-cipher' || v2.activeGame?.gameId !== 'emoji-cipher') {
+      throw new Error('Expected emoji-cipher');
+    }
+
+    const narratorIsP1 = v1.activeGame.narratorId === p1.playerId;
+    const narratorView = narratorIsP1 ? v1.activeGame : v2.activeGame;
+    const guesserView = narratorIsP1 ? v2.activeGame : v1.activeGame;
+
+    expect(narratorView.secretTargetForNarrator).not.toBeNull();
+    expect(guesserView.secretTargetForNarrator).toBeNull();
+
+    room.destroy();
+    store.close();
+  });
+
+  it('Ortak Zihin cevapları gruplar, moderatör birleştirir ve çoğunluğa puan verir', () => {
+    const { store, room } = createTestRoom();
+    const now = 1_700_000_400_000;
+
+    // Güvenli modu kapatıp akışı doğrudan test et
+    room.handleModAction({ kind: 'toggle-safe-mode', enabled: false }, 'mod-1', now);
+
+    const p1 = room.joinOrReconnectPlayer(
+      { nickname: 'Deniz', deviceId: 'dev-deniz-1', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-1', isModAuthenticated: false, now }
+    );
+    const p2 = room.joinOrReconnectPlayer(
+      { nickname: 'Ege', deviceId: 'dev-ege-2', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-2', isModAuthenticated: false, now }
+    );
+    const p3 = room.joinOrReconnectPlayer(
+      { nickname: 'Can', deviceId: 'dev-can-3', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-3', isModAuthenticated: false, now }
+    );
+
+    room.startGame('common-mind', { now });
+    const s1 = room.getPublicStateForViewer({ playerId: p1.playerId!, waitingId: null, isMod: false, now });
+    if (s1.activeGame?.gameId !== 'common-mind') throw new Error('Expected common-mind');
+    const roundId = s1.activeGame.roundId;
+
+    room.handlePlayerGameAction(p1.playerId!, { kind: 'common-mind:submit', roundId, text: 'Mandalina' }, now + 100);
+    room.handlePlayerGameAction(p2.playerId!, { kind: 'common-mind:submit', roundId, text: 'mandalinalar' }, now + 200);
+    room.handlePlayerGameAction(p3.playerId!, { kind: 'common-mind:submit', roundId, text: 'Tombala' }, now + 300);
+
+    // Hepsi cevaplayınca tick review fazına geçer
+    room.tick(now + 400);
+    const reviewState = room.getPublicStateForViewer({ playerId: null, waitingId: null, isMod: true, now: now + 400 });
+    if (reviewState.activeGame?.gameId !== 'common-mind') throw new Error('Expected common-mind');
+    expect(reviewState.activeGame.phase).toBe('review');
+
+    const grpA = reviewState.activeGame.groups.find((g) => g.displayText === 'Mandalina')!;
+    const grpB = reviewState.activeGame.groups.find((g) => g.displayText === 'mandalinalar')!;
+    expect(grpA && grpB).toBeTruthy();
+
+    // Ece iki benzer grubu tek tıkla birleştirir ve sonuçları açar
+    room.handleModAction(
+      {
+        kind: 'common-mind:merge-groups',
+        roundId,
+        sourceGroupId: grpB.groupId,
+        targetGroupId: grpA.groupId,
+      },
+      'mod-1',
+      now + 500
+    );
+    room.handleModAction({ kind: 'common-mind:finalize', roundId }, 'mod-1', now + 600);
+
+    const revealState = room.getPublicStateForViewer({ playerId: p1.playerId!, waitingId: null, isMod: false, now: now + 600 });
+    expect(revealState.currentGameLeaderboard[0]!.score).toBe(revealState.currentGameLeaderboard[1]!.score);
+    expect(revealState.currentGameLeaderboard[0]!.score).toBeGreaterThan(
+      revealState.currentGameLeaderboard[2]!.score
+    );
+
+    room.destroy();
+    store.close();
+  });
+
+  it('Gece Yarısı Paniği kelime doğrulama, bomba devri, patlama ve AFK geri dönüşü çalışır', () => {
+    const { store, room } = createTestRoom();
+    const now = 1_700_000_500_000;
+
+    const p1 = room.joinOrReconnectPlayer(
+      { nickname: 'Buse', deviceId: 'dev-buse-1', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-b1', isModAuthenticated: false, now }
+    );
+    const p2 = room.joinOrReconnectPlayer(
+      { nickname: 'Emre', deviceId: 'dev-emre-2', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-e2', isModAuthenticated: false, now }
+    );
+    expect(p1.ok && p2.ok).toBe(true);
+
+    room.startGame('midnight-panic', { now });
+    const s = room.getPublicStateForViewer({ playerId: p1.playerId!, waitingId: null, isMod: false, now });
+    if (s.activeGame?.gameId !== 'midnight-panic') throw new Error('Expected midnight-panic');
+
+    const holderId = s.activeGame.currentHolderId!;
+    const otherId = holderId === p1.playerId ? p2.playerId! : p1.playerId!;
+    const letter = s.activeGame.letter;
+
+    // Yanlış harfle başlayan kelime reddedilir
+    const wrongLetterChar = letter.toLowerCase() === 'z' ? 'A' : 'Z';
+    const wrongWordRes = room.handlePlayerGameAction(
+      holderId,
+      {
+        kind: 'midnight-panic:word',
+        roundId: s.activeGame.roundId,
+        word: `${wrongLetterChar}deneme`,
+      },
+      now + 1000
+    );
+    expect(wrongWordRes.ok).toBe(false);
+
+    // Geçerli kelime ile bomba diğer oyuncuya geçer ve süre kısalır
+    const validRes = room.handlePlayerGameAction(
+      holderId,
+      {
+        kind: 'midnight-panic:word',
+        roundId: s.activeGame.roundId,
+        word: `${letter}elma`,
+      },
+      now + 1500
+    );
+    expect(validRes.ok).toBe(true);
+
+    const afterPass = room.getPublicStateForViewer({ playerId: otherId, waitingId: null, isMod: false, now: now + 1500 });
+    if (afterPass.activeGame?.gameId !== 'midnight-panic') throw new Error('Expected midnight-panic');
+    expect(afterPass.activeGame.currentHolderId).toBe(otherId);
+    expect(afterPass.activeGame.turnDurationMs).toBe(9500);
+
+    // Süre dolduğunda tutan oyuncunun elinde bomba patlar ve tur biter
+    room.tick(now + 1500 + 10_000);
+    const afterBoom = room.getPublicStateForViewer({ playerId: holderId, waitingId: null, isMod: false, now: now + 11500 });
+    if (afterBoom.activeGame?.gameId !== 'midnight-panic') throw new Error('Expected midnight-panic');
+    expect(afterBoom.activeGame.phase).toBe('round-over');
+    expect(afterBoom.activeGame.eliminatedPlayerIds).toContain(otherId);
+
+    room.destroy();
+    store.close();
+  });
+});

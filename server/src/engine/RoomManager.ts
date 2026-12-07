@@ -1,0 +1,1067 @@
+import crypto from 'node:crypto';
+import {
+  computeGamePlacements,
+  computeOverallScoreForPlayer,
+  COUNTDOWN_TARGET_ISO,
+  COUNTDOWN_TARGET_MS,
+  GAME_CATALOG,
+  sortLeaderboardEntries,
+  type ActionAck,
+  type BestNSetting,
+  type CompletedGameRecord,
+  type GameActionInput,
+  type GameId,
+  type GamePublicState,
+  type LeaderboardEntry,
+  type ManifestArenaCategory,
+  type ModActionInput,
+  type PendingModerationItem,
+  type PlayerJoinInput,
+  type PlayerPublic,
+  type PodiumSummary,
+  type RoomPhase,
+  type RoomPublicState,
+  type WaitingRoomEntry,
+} from '@yilbasi/shared';
+import type { GameInitOptions, GameModule, GameRuntimeContext } from '../games/GameModule.js';
+import { manifestArenaModule, type ManifestArenaInternalState } from '../games/manifestArena.js';
+import {
+  enrichWhoManifestedCandidates,
+  whoManifestedModule,
+  type WhoManifestedInternalState,
+} from '../games/whoManifested.js';
+import {
+  commonMindModule,
+  enrichCommonMindNicknames,
+  type CommonMindInternalState,
+} from '../games/commonMind.js';
+import {
+  emojiCipherModule,
+  enrichEmojiCipherNicknames,
+  type EmojiCipherInternalState,
+} from '../games/emojiCipher.js';
+import {
+  enrichWhoAmongUsNicknames,
+  whoAmongUsModule,
+  type WhoAmongUsInternalState,
+} from '../games/whoAmongUs.js';
+import {
+  enrichMidnightPanicNicknames,
+  midnightPanicModule,
+  type MidnightPanicInternalState,
+} from '../games/midnightPanic.js';
+import { PersistenceStore } from '../persistence/sqlite.js';
+import { signReconnectToken, verifyReconnectToken } from '../security/auth.js';
+import { verifyJoinBotGuard } from '../security/rateLimit.js';
+import { validateNickname, validateUserContent } from '../security/sanitizer.js';
+
+type AnyGameInternalState =
+  | ManifestArenaInternalState
+  | WhoManifestedInternalState
+  | CommonMindInternalState
+  | EmojiCipherInternalState
+  | WhoAmongUsInternalState
+  | MidnightPanicInternalState;
+
+const GAME_MODULES: { [K in GameId]: GameModule<Extract<AnyGameInternalState, { gameId: K }>> } = {
+  'manifest-arena': manifestArenaModule,
+  'who-manifested': whoManifestedModule,
+  'common-mind': commonMindModule,
+  'emoji-cipher': emojiCipherModule,
+  'who-among-us': whoAmongUsModule,
+  'midnight-panic': midnightPanicModule,
+};
+
+const AVATAR_PALETTE = [
+  '#FF2E93',
+  '#FFD166',
+  '#9D4EDD',
+  '#06D6A0',
+  '#FF70A6',
+  '#4CC9F0',
+  '#F77F00',
+  '#B5179E',
+];
+
+export interface PlayerRecord {
+  id: string;
+  nickname: string;
+  normalizedNickname: string;
+  avatarColor: string;
+  ipHash: string;
+  deviceId: string;
+  isConnected: boolean;
+  isAfk: boolean;
+  consecutiveMissedRounds: number;
+  isModeratorPlayer: boolean;
+  currentGameScore: number;
+  participatedCurrentGame: boolean;
+  joinedAt: number;
+}
+
+interface WaitingRecord {
+  id: string;
+  nickname: string;
+  normalizedNickname: string;
+  ipHash: string;
+  deviceId: string;
+  requestedAt: number;
+  isModeratorPlayer: boolean;
+}
+
+interface PersistedRoomSnapshot {
+  roomEpoch: string;
+  roomPhase: RoomPhase;
+  roomLocked: boolean;
+  waitingRoomEnabled: boolean;
+  safeModeEnabled: boolean;
+  bestN: BestNSetting;
+  celebrationTriggeredAt: number | null;
+  celebrationAutoTriggered: boolean;
+  players: Array<Omit<PlayerRecord, 'isConnected'>>;
+  completedGames: CompletedGameRecord[];
+  podium: PodiumSummary | null;
+  activeGame: AnyGameInternalState | null;
+}
+
+export interface RoomBroadcaster {
+  onStateChanged: () => void;
+  onPlayerAdmitted?: (waitingId: string, payload: { playerId: string; reconnectToken: string }) => void;
+  onPlayerBanned?: (playerId: string, ipHash: string, deviceId: string, reason: string) => void;
+}
+
+export class RoomManager {
+  private readonly store: PersistenceStore;
+  private readonly jwtSecret: string;
+  private readonly broadcaster: RoomBroadcaster;
+
+  private roomEpoch: string;
+  private roomPhase: RoomPhase = 'lobby';
+  private roomLocked = false;
+  private waitingRoomEnabled = false;
+  private safeModeEnabled = true; // Varsayılan: AÇIK
+  private isPaused = false;
+  private pausedAt: number | null = null;
+  private bestN: BestNSetting = 3;
+  private panicNotice: string | null = null;
+  private celebrationTriggeredAt: number | null = null;
+  private celebrationAutoTriggered = false;
+
+  private readonly players = new Map<string, PlayerRecord>();
+  private readonly waitingQueue = new Map<string, WaitingRecord>();
+  private readonly pendingModeration: PendingModerationItem[] = [];
+  private completedGames: CompletedGameRecord[] = [];
+  private podium: PodiumSummary | null = null;
+  private activeGame: AnyGameInternalState | null = null;
+
+  private activeConnectionsCountProvider: () => number = () => 0;
+  private tickHandle: NodeJS.Timeout | null = null;
+
+  constructor(
+    store: PersistenceStore,
+    jwtSecret: string,
+    broadcaster: RoomBroadcaster = { onStateChanged: () => {} }
+  ) {
+    this.store = store;
+    this.jwtSecret = jwtSecret;
+    this.broadcaster = broadcaster;
+    this.roomEpoch = crypto.randomUUID().slice(0, 12);
+
+    this.restoreFromLatestSnapshot();
+  }
+
+  setConnectionsCountProvider(provider: () => number): void {
+    this.activeConnectionsCountProvider = provider;
+  }
+
+  startTickLoop(intervalMs = 500): void {
+    if (this.tickHandle) return;
+    this.tickHandle = setInterval(() => {
+      this.tick(Date.now());
+    }, intervalMs);
+  }
+
+  destroy(): void {
+    if (this.tickHandle) {
+      clearInterval(this.tickHandle);
+      this.tickHandle = null;
+    }
+    this.saveSnapshot('shutdown');
+  }
+
+  private restoreFromLatestSnapshot(): void {
+    const snap = this.store.loadLatestSnapshot();
+    if (!snap) return;
+
+    try {
+      const parsed = JSON.parse(snap.stateJson) as PersistedRoomSnapshot;
+      this.roomEpoch = parsed.roomEpoch || this.roomEpoch;
+      this.roomPhase = parsed.roomPhase ?? 'lobby';
+      this.roomLocked = Boolean(parsed.roomLocked);
+      this.waitingRoomEnabled = Boolean(parsed.waitingRoomEnabled);
+      this.safeModeEnabled = parsed.safeModeEnabled ?? true;
+      this.bestN = parsed.bestN ?? 3;
+      this.celebrationTriggeredAt = parsed.celebrationTriggeredAt ?? null;
+      this.celebrationAutoTriggered = Boolean(parsed.celebrationAutoTriggered);
+      this.completedGames = Array.isArray(parsed.completedGames) ? parsed.completedGames : [];
+      this.podium = parsed.podium ?? null;
+      this.activeGame = parsed.activeGame ?? null;
+
+      this.players.clear();
+      for (const p of parsed.players ?? []) {
+        this.players.set(p.id, {
+          ...p,
+          isConnected: false,
+        });
+      }
+    } catch {
+      // Bozuk snapshot varsa temiz başla
+    }
+  }
+
+  saveSnapshot(reason: string, now = Date.now()): void {
+    const snapshot: PersistedRoomSnapshot = {
+      roomEpoch: this.roomEpoch,
+      roomPhase: this.roomPhase,
+      roomLocked: this.roomLocked,
+      waitingRoomEnabled: this.waitingRoomEnabled,
+      safeModeEnabled: this.safeModeEnabled,
+      bestN: this.bestN,
+      celebrationTriggeredAt: this.celebrationTriggeredAt,
+      celebrationAutoTriggered: this.celebrationAutoTriggered,
+      players: Array.from(this.players.values()).map(({ isConnected: _c, ...rest }) => rest),
+      completedGames: this.completedGames,
+      podium: this.podium,
+      activeGame: this.activeGame,
+    };
+    this.store.saveSnapshot(JSON.stringify(snapshot), reason, now);
+  }
+
+  getPlayer(playerId: string): PlayerRecord | undefined {
+    return this.players.get(playerId);
+  }
+
+  getPlayerNickname = (playerId: string): string => {
+    return this.players.get(playerId)?.nickname ?? 'Oyuncu';
+  };
+
+  setPlayerConnected(playerId: string, connected: boolean): void {
+    const player = this.players.get(playerId);
+    if (!player) return;
+    if (player.isConnected !== connected) {
+      player.isConnected = connected;
+      this.broadcaster.onStateChanged();
+    }
+  }
+
+  setPlayerModerator(playerId: string, isMod: boolean): void {
+    const player = this.players.get(playerId);
+    if (!player) return;
+    if (player.isModeratorPlayer !== isMod) {
+      player.isModeratorPlayer = isMod;
+      this.broadcaster.onStateChanged();
+    }
+  }
+
+  joinOrReconnectPlayer(
+    input: PlayerJoinInput,
+    meta: { ipHash: string; isModAuthenticated: boolean; now?: number }
+  ): ActionAck & { waitingId?: string } {
+    const now = meta.now ?? Date.now();
+
+    // Kalıcı veya geçici ban kontrolü
+    const ban = this.store.isBanned(meta.ipHash, input.deviceId, now);
+    if (ban) {
+      return {
+        ok: false,
+        code: 'BANNED',
+        message: 'Bu odadan uzaklaştırıldığınız için giriş yapamazsınız.',
+      };
+    }
+
+    // 1) Reconnect token varsa önce oturum kurtarmayı dene
+    if (input.reconnectToken) {
+      const recon = verifyReconnectToken(input.reconnectToken, this.roomEpoch, this.jwtSecret);
+      if (recon) {
+        const existing = this.players.get(recon.pid);
+        if (existing) {
+          existing.isConnected = true;
+          existing.ipHash = meta.ipHash;
+          existing.deviceId = input.deviceId;
+          if (meta.isModAuthenticated) {
+            existing.isModeratorPlayer = true;
+          }
+          this.broadcaster.onStateChanged();
+          return {
+            ok: true,
+            playerId: existing.id,
+            reconnectToken: input.reconnectToken,
+          };
+        }
+      }
+    }
+
+    // 2) Bot koruması (Honeypot + minimum etkileşim süresi)
+    const botCheck = verifyJoinBotGuard(
+      {
+        honeypot: input.honeypot,
+        formOpenedAt: input.formOpenedAt,
+        isReconnect: false,
+      },
+      now
+    );
+    if (!botCheck.ok) {
+      return {
+        ok: false,
+        code: 'BOT_GUARD',
+        message: botCheck.reason ?? 'Doğrulama başarısız.',
+      };
+    }
+
+    // 3) Oda kilidi kontrolü (Moderatör her zaman girebilir)
+    if (this.roomLocked && !meta.isModAuthenticated) {
+      return {
+        ok: false,
+        code: 'ROOM_LOCKED',
+        message: 'Oda şu anda kilitli. Yeni girişler kapalı.',
+      };
+    }
+
+    // 4) Rumuz validasyonu ve büyük/küçük harf duyarsız benzersizlik
+    const nickCheck = validateNickname(input.nickname, {
+      allowReservedForMod: meta.isModAuthenticated,
+    });
+    if (!nickCheck.ok) {
+      return {
+        ok: false,
+        code: 'INVALID_NICKNAME',
+        message: nickCheck.reasons[0] ?? 'Geçersiz rumuz.',
+      };
+    }
+
+    const sanitizedNick = nickCheck.sanitized;
+    const normalizedNick = sanitizedNick.toLocaleLowerCase('tr-TR');
+
+    for (const p of this.players.values()) {
+      if (p.normalizedNickname === normalizedNick) {
+        return {
+          ok: false,
+          code: 'NICKNAME_TAKEN',
+          message: 'Bu rumuz zaten kullanılıyor. Lütfen başka bir rumuz seçin.',
+        };
+      }
+    }
+
+    for (const w of this.waitingQueue.values()) {
+      if (w.normalizedNickname === normalizedNick) {
+        return {
+          ok: false,
+          code: 'NICKNAME_TAKEN',
+          message: 'Bu rumuz bekleme odasında zaten sırada.',
+        };
+      }
+    }
+
+    // 5) Bekleme odası açıksa (Moderatör hariç) onay kuyruğuna al
+    if (this.waitingRoomEnabled && !meta.isModAuthenticated) {
+      const waitingId = `wait-${crypto.randomUUID().slice(0, 10)}`;
+      this.waitingQueue.set(waitingId, {
+        id: waitingId,
+        nickname: sanitizedNick,
+        normalizedNickname: normalizedNick,
+        ipHash: meta.ipHash,
+        deviceId: input.deviceId,
+        requestedAt: now,
+        isModeratorPlayer: false,
+      });
+      this.broadcaster.onStateChanged();
+      return {
+        ok: true,
+        waitingApproval: true,
+        waitingId,
+        message: 'Bekleme odasına alındın. Ece onayladığında oyuna katılacaksın!',
+      };
+    }
+
+    // 6) Doğrudan odaya al
+    const player = this.createPlayerRecord({
+      nickname: sanitizedNick,
+      normalizedNickname: normalizedNick,
+      ipHash: meta.ipHash,
+      deviceId: input.deviceId,
+      isModeratorPlayer: meta.isModAuthenticated,
+      now,
+    });
+    const reconnectToken = signReconnectToken(player.id, this.roomEpoch, this.jwtSecret);
+    this.saveSnapshot('player-joined', now);
+    this.broadcaster.onStateChanged();
+
+    return {
+      ok: true,
+      playerId: player.id,
+      reconnectToken,
+    };
+  }
+
+  reconnectByToken(
+    reconnectToken: string,
+    deviceId: string,
+    ipHash: string,
+    isModAuthenticated: boolean
+  ): ActionAck {
+    const ban = this.store.isBanned(ipHash, deviceId);
+    if (ban) {
+      return { ok: false, code: 'BANNED', message: 'Odaya erişiminiz engellenmiştir.' };
+    }
+
+    const payload = verifyReconnectToken(reconnectToken, this.roomEpoch, this.jwtSecret);
+    if (!payload) {
+      return { ok: false, code: 'INVALID_TOKEN', message: 'Oturum süresi dolmuş, lütfen tekrar katılın.' };
+    }
+
+    const player = this.players.get(payload.pid);
+    if (!player) {
+      return { ok: false, code: 'NOT_FOUND', message: 'Oyuncu kaydı bulunamadı.' };
+    }
+
+    player.isConnected = true;
+    player.ipHash = ipHash;
+    player.deviceId = deviceId;
+    if (isModAuthenticated) {
+      player.isModeratorPlayer = true;
+    }
+    this.broadcaster.onStateChanged();
+
+    return {
+      ok: true,
+      playerId: player.id,
+      reconnectToken,
+    };
+  }
+
+  returnFromAfk(playerId: string): ActionAck {
+    const player = this.players.get(playerId);
+    if (!player) {
+      return { ok: false, code: 'NOT_FOUND', message: 'Oyuncu bulunamadı.' };
+    }
+    player.isAfk = false;
+    player.consecutiveMissedRounds = 0;
+    this.broadcaster.onStateChanged();
+    return { ok: true };
+  }
+
+  private createPlayerRecord(input: {
+    nickname: string;
+    normalizedNickname: string;
+    ipHash: string;
+    deviceId: string;
+    isModeratorPlayer: boolean;
+    now: number;
+  }): PlayerRecord {
+    const id = `pl-${crypto.randomUUID().slice(0, 10)}`;
+    const color = AVATAR_PALETTE[this.players.size % AVATAR_PALETTE.length]!;
+    const player: PlayerRecord = {
+      id,
+      nickname: input.nickname,
+      normalizedNickname: input.normalizedNickname,
+      avatarColor: color,
+      ipHash: input.ipHash,
+      deviceId: input.deviceId,
+      isConnected: true,
+      isAfk: false,
+      consecutiveMissedRounds: 0,
+      isModeratorPlayer: input.isModeratorPlayer,
+      currentGameScore: 0,
+      participatedCurrentGame: false,
+      joinedAt: input.now,
+    };
+    this.players.set(id, player);
+    return player;
+  }
+
+  private buildGameContext(now = Date.now()): GameRuntimeContext {
+    const activePlayers = Array.from(this.players.values())
+      .filter((p) => !p.isAfk && p.isConnected)
+      .map((p) => ({
+        id: p.id,
+        nickname: p.nickname,
+        joinedAt: p.joinedAt,
+      }));
+
+    // Test ortamında veya herkes geçici kopmuşsa odadaki AFK olmayan oyuncuları da dahil et
+    const fallbackActive =
+      activePlayers.length > 0
+        ? activePlayers
+        : Array.from(this.players.values())
+            .filter((p) => !p.isAfk)
+            .map((p) => ({
+              id: p.id,
+              nickname: p.nickname,
+              joinedAt: p.joinedAt,
+            }));
+
+    return {
+      now,
+      safeModeEnabled: this.safeModeEnabled,
+      activePlayers: fallbackActive,
+      getPlayerNickname: this.getPlayerNickname,
+      awardPoints: (playerId, delta, markParticipated = true) => {
+        const p = this.players.get(playerId);
+        if (!p) return;
+        p.currentGameScore += delta;
+        if (markParticipated) {
+          p.participatedCurrentGame = true;
+        }
+      },
+      markPlayerAction: (playerId) => {
+        const p = this.players.get(playerId);
+        if (!p) return;
+        p.consecutiveMissedRounds = 0;
+        p.isAfk = false;
+        p.participatedCurrentGame = true;
+      },
+      enqueueModeration: (item) => {
+        const id = `mod-${crypto.randomUUID().slice(0, 8)}`;
+        this.pendingModeration.push({
+          ...item,
+          id,
+          createdAt: now,
+        });
+        return id;
+      },
+      clearModerationForRound: (roundId) => {
+        for (let i = this.pendingModeration.length - 1; i >= 0; i--) {
+          if (this.pendingModeration[i]!.roundId === roundId) {
+            this.pendingModeration.splice(i, 1);
+          }
+        }
+      },
+      onRoundFinished: (reason, roundParticipantIds) => {
+        const activeSet = new Set(fallbackActive.map((p) => p.id));
+        const participantSet = new Set(roundParticipantIds);
+        for (const p of this.players.values()) {
+          if (!activeSet.has(p.id) || p.isAfk) continue;
+          if (participantSet.has(p.id)) {
+            p.consecutiveMissedRounds = 0;
+          } else {
+            p.consecutiveMissedRounds += 1;
+            if (p.consecutiveMissedRounds >= 2) {
+              p.isAfk = true;
+            }
+          }
+        }
+        this.saveSnapshot(reason, now);
+      },
+      onGameFinished: (participantIds) => {
+        this.finalizeCompletedGame(participantIds, now);
+      },
+      validateText: (raw, opts) => validateUserContent(raw, opts),
+    };
+  }
+
+  startGame(
+    gameId: GameId,
+    options: { category?: ManifestArenaCategory; now?: number } = {}
+  ): ActionAck {
+    const now = options.now ?? Date.now();
+    const meta = GAME_CATALOG[gameId];
+    const eligiblePlayers = Array.from(this.players.values()).filter((p) => !p.isAfk);
+
+    if (eligiblePlayers.length < meta.minPlayers) {
+      return {
+        ok: false,
+        code: 'NOT_ENOUGH_PLAYERS',
+        message: `${meta.title} oyunu için en az ${meta.minPlayers} aktif oyuncu gerekli.`,
+      };
+    }
+
+    // Her yeni oyun başladığında aktif oyun puan tablosu 0'dan başlar
+    for (const p of this.players.values()) {
+      p.currentGameScore = 0;
+      p.participatedCurrentGame = false;
+    }
+
+    this.pendingModeration.length = 0;
+    this.panicNotice = null;
+    this.podium = null;
+    this.isPaused = false;
+    this.pausedAt = null;
+
+    const ctx = this.buildGameContext(now);
+    const initOpts: GameInitOptions = { category: options.category };
+    const mod = GAME_MODULES[gameId] as GameModule<AnyGameInternalState>;
+    this.activeGame = mod.createInitialState(ctx, initOpts);
+    this.roomPhase = 'in-game';
+
+    this.saveSnapshot(`start-game-${gameId}`, now);
+    this.broadcaster.onStateChanged();
+    return { ok: true };
+  }
+
+  handlePlayerGameAction(
+    playerId: string,
+    action: GameActionInput,
+    now = Date.now()
+  ): ActionAck {
+    const player = this.players.get(playerId);
+    if (!player) {
+      return { ok: false, code: 'NOT_JOINED', message: 'Önce odaya katılmalısınız.' };
+    }
+    if (player.isAfk) {
+      return { ok: false, code: 'AFK', message: 'İzleyici modundasınız. Önce "Oyuna Dön"e basın.' };
+    }
+    if (!this.activeGame || this.roomPhase !== 'in-game') {
+      return { ok: false, code: 'NO_ACTIVE_GAME', message: 'Şu anda aktif bir oyun yok.' };
+    }
+    if (this.isPaused) {
+      return { ok: false, code: 'PAUSED', message: 'Oyun moderatör tarafından duraklatıldı.' };
+    }
+
+    const ctx = this.buildGameContext(now);
+    const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
+    const result = mod.handlePlayerAction(ctx, this.activeGame, playerId, action);
+
+    if (!result.accepted) {
+      if (result.silent) {
+        return { ok: false, code: 'DUPLICATE_OR_STALE', message: 'Bu tur için işleminiz zaten alındı.' };
+      }
+      return { ok: false, code: 'REJECTED', message: result.message ?? 'İşlem reddedildi.' };
+    }
+
+    this.broadcaster.onStateChanged();
+    return { ok: true, message: result.message };
+  }
+
+  handleModAction(action: ModActionInput, modSessionId: string, now = Date.now()): ActionAck {
+    switch (action.kind) {
+      case 'toggle-safe-mode': {
+        this.safeModeEnabled = action.enabled;
+        this.store.logAudit(modSessionId, 'toggle-safe-mode', String(action.enabled), now);
+        this.saveSnapshot('toggle-safe-mode', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'toggle-room-lock': {
+        this.roomLocked = action.locked;
+        this.store.logAudit(modSessionId, 'toggle-room-lock', String(action.locked), now);
+        this.saveSnapshot('toggle-room-lock', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'toggle-waiting-room': {
+        this.waitingRoomEnabled = action.enabled;
+        this.store.logAudit(modSessionId, 'toggle-waiting-room', String(action.enabled), now);
+        this.saveSnapshot('toggle-waiting-room', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'set-best-n': {
+        this.bestN = action.bestN;
+        this.store.logAudit(modSessionId, 'set-best-n', String(action.bestN), now);
+        this.saveSnapshot('set-best-n', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'toggle-pause': {
+        if (this.isPaused === action.paused) return { ok: true };
+        if (action.paused) {
+          this.isPaused = true;
+          this.pausedAt = now;
+        } else {
+          const pausedDuration = this.pausedAt !== null ? Math.max(0, now - this.pausedAt) : 0;
+          this.isPaused = false;
+          this.pausedAt = null;
+          if (this.activeGame && pausedDuration > 0) {
+            const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
+            mod.adjustTimersForPause?.(this.activeGame, pausedDuration);
+          }
+        }
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'next-step': {
+        if (!this.activeGame || this.roomPhase !== 'in-game') {
+          return { ok: false, message: 'Aktif oyun yok.' };
+        }
+        this.isPaused = false;
+        this.pausedAt = null;
+        const ctx = this.buildGameContext(now);
+        const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
+        mod.advanceNextStep(ctx, this.activeGame);
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'end-game': {
+        if (!this.activeGame) {
+          return { ok: false, message: 'Bitirilecek aktif oyun yok.' };
+        }
+        const participantIds = Array.from(this.players.values())
+          .filter((p) => p.participatedCurrentGame || p.currentGameScore > 0)
+          .map((p) => p.id);
+        this.finalizeCompletedGame(participantIds, now);
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'back-to-lobby': {
+        this.activeGame = null;
+        this.podium = null;
+        this.pendingModeration.length = 0;
+        this.panicNotice = null;
+        this.isPaused = false;
+        this.pausedAt = null;
+        this.roomPhase = 'lobby';
+        this.saveSnapshot('back-to-lobby', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'panic-clear': {
+        // ACİL PANİK BUTONU: tüm kullanıcı metinlerini anında temizle ve güvenli ekrana çek
+        if (this.activeGame) {
+          const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
+          mod.wipeUserTexts(this.activeGame);
+        }
+        this.activeGame = null;
+        this.podium = null;
+        this.pendingModeration.length = 0;
+        this.isPaused = false;
+        this.pausedAt = null;
+        this.roomPhase = 'safe-waiting';
+        this.panicNotice = 'Yeni Yıl Bekleme Ekranı aktif — Bir sonraki tur birazdan başlıyor ✨';
+        this.store.logAudit(modSessionId, 'panic-clear', 'Emergency screen clear triggered', now);
+        this.saveSnapshot('panic-clear', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'test-celebration': {
+        this.celebrationTriggeredAt = now;
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'clear-celebration': {
+        this.celebrationTriggeredAt = null;
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'moderate-item': {
+        const idx = this.pendingModeration.findIndex((i) => i.id === action.itemId);
+        if (idx === -1) {
+          return { ok: false, message: 'Ön-onay öğesi bulunamadı veya zaman aşımına uğradı.' };
+        }
+        const [item] = this.pendingModeration.splice(idx, 1);
+        if (item && this.activeGame && this.activeGame.gameId === item.gameId) {
+          const ctx = this.buildGameContext(now);
+          const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
+          mod.onModerateItem?.(ctx, this.activeGame, item, action.decision);
+        }
+        this.store.logAudit(
+          modSessionId,
+          `moderate-${action.decision}`,
+          `${item?.nickname ?? ''}: ${item?.text ?? ''}`,
+          now
+        );
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'waiting-decision': {
+        const waiting = this.waitingQueue.get(action.waitingId);
+        if (!waiting) {
+          return { ok: false, message: 'Bekleme kaydı bulunamadı.' };
+        }
+        this.waitingQueue.delete(action.waitingId);
+
+        if (action.decision === 'accept') {
+          const player = this.createPlayerRecord({
+            nickname: waiting.nickname,
+            normalizedNickname: waiting.normalizedNickname,
+            ipHash: waiting.ipHash,
+            deviceId: waiting.deviceId,
+            isModeratorPlayer: waiting.isModeratorPlayer,
+            now,
+          });
+          const reconnectToken = signReconnectToken(player.id, this.roomEpoch, this.jwtSecret);
+          this.broadcaster.onPlayerAdmitted?.(waiting.id, {
+            playerId: player.id,
+            reconnectToken,
+          });
+          this.saveSnapshot('waiting-accepted', now);
+        }
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'kick-ban-player': {
+        const player = this.players.get(action.playerId);
+        if (!player) {
+          return { ok: false, message: 'Oyuncu bulunamadı.' };
+        }
+
+        const reason = action.reason?.trim() || 'Moderatör tarafından odadan uzaklaştırıldı.';
+        this.store.addBan({
+          ipHash: player.ipHash,
+          deviceId: player.deviceId,
+          nickname: player.nickname,
+          reason,
+          expiresAt: null, // Kalıcı ban
+        });
+        this.store.logAudit(modSessionId, 'kick-ban', `${player.nickname} (${player.id})`, now);
+
+        // Oyuncunun bekleyen ön-onay içeriklerini temizle
+        for (let i = this.pendingModeration.length - 1; i >= 0; i--) {
+          if (this.pendingModeration[i]!.playerId === player.id) {
+            this.pendingModeration.splice(i, 1);
+          }
+        }
+        this.players.delete(player.id);
+
+        this.broadcaster.onPlayerBanned?.(player.id, player.ipHash, player.deviceId, reason);
+        this.saveSnapshot('kick-ban-player', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'common-mind:merge-groups':
+      case 'common-mind:finalize':
+      case 'midnight-panic:reject-word': {
+        if (!this.activeGame || this.roomPhase !== 'in-game') {
+          return { ok: false, message: 'Aktif bir oyun yok.' };
+        }
+        const ctx = this.buildGameContext(now);
+        const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
+        const res = mod.handleModAction(ctx, this.activeGame, action);
+        if (!res.accepted) {
+          return { ok: false, message: res.message ?? 'İşlem başarısız.' };
+        }
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+    }
+  }
+
+  tick(now = Date.now()): void {
+    let changed = false;
+
+    if (!this.celebrationAutoTriggered && now >= COUNTDOWN_TARGET_MS) {
+      this.celebrationAutoTriggered = true;
+      this.celebrationTriggeredAt = now;
+      changed = true;
+    }
+
+    if (this.activeGame && this.roomPhase === 'in-game' && !this.isPaused) {
+      const ctx = this.buildGameContext(now);
+      const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
+      const stepped = mod.onTick(ctx, this.activeGame);
+      if (stepped) {
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.broadcaster.onStateChanged();
+    }
+  }
+
+  private finalizeCompletedGame(participantIds: string[], now: number): void {
+    if (!this.activeGame) return;
+
+    const gameId = this.activeGame.gameId;
+    const gameMeta = GAME_CATALOG[gameId];
+    const participantSet = new Set(participantIds);
+
+    const eligible = Array.from(this.players.values()).filter(
+      (p) => participantSet.has(p.id) || p.participatedCurrentGame || p.currentGameScore > 0
+    );
+
+    const placements = computeGamePlacements(
+      eligible.map((p) => ({
+        playerId: p.id,
+        score: p.currentGameScore,
+        joinedAt: p.joinedAt,
+      }))
+    );
+
+    const completedRecord: CompletedGameRecord = {
+      id: `cg-${crypto.randomUUID().slice(0, 8)}`,
+      gameId,
+      finishedAt: now,
+      results: placements,
+    };
+
+    if (placements.length > 0) {
+      this.completedGames.push(completedRecord);
+    }
+
+    const gameLeaderboard = this.buildCurrentGameLeaderboard();
+    this.podium = {
+      gameId,
+      gameTitle: gameMeta.title,
+      finishedAt: now,
+      top3: gameLeaderboard.slice(0, 3),
+      f1PointsAwarded: placements.map((pl) => ({
+        playerId: pl.playerId,
+        nickname: this.getPlayerNickname(pl.playerId),
+        rank: pl.rank,
+        f1Points: pl.f1Points,
+      })),
+    };
+
+    this.activeGame = null;
+    this.pendingModeration.length = 0;
+    this.roomPhase = 'podium';
+    this.saveSnapshot(`finish-game-${gameId}`, now);
+  }
+
+  private buildCurrentGameLeaderboard(): LeaderboardEntry[] {
+    const entries = Array.from(this.players.values()).map((p) => ({
+      playerId: p.id,
+      nickname: p.nickname,
+      avatarColor: p.avatarColor,
+      score: p.currentGameScore,
+      isConnected: p.isConnected,
+      isAfk: p.isAfk,
+      isModeratorPlayer: p.isModeratorPlayer,
+    }));
+    return sortLeaderboardEntries(entries);
+  }
+
+  private buildOverallLeaderboard(): LeaderboardEntry[] {
+    const entries = Array.from(this.players.values()).map((p) => {
+      const summary = computeOverallScoreForPlayer(p.id, this.completedGames, this.bestN);
+      return {
+        playerId: p.id,
+        nickname: p.nickname,
+        avatarColor: p.avatarColor,
+        score: summary.overallPoints,
+        isConnected: p.isConnected,
+        isAfk: p.isAfk,
+        isModeratorPlayer: p.isModeratorPlayer,
+        gamesPlayedCount: summary.gamesPlayedCount,
+        bestGamePoints: summary.bestGamePoints,
+      };
+    });
+    return sortLeaderboardEntries(entries);
+  }
+
+  getPublicStateForViewer(viewer: {
+    playerId: string | null;
+    waitingId: string | null;
+    isMod: boolean;
+    now?: number;
+  }): RoomPublicState {
+    const now = viewer.now ?? Date.now();
+    const playersPublic: PlayerPublic[] = Array.from(this.players.values())
+      .map((p) => {
+        const overall = computeOverallScoreForPlayer(p.id, this.completedGames, this.bestN);
+        return {
+          id: p.id,
+          nickname: p.nickname,
+          avatarColor: p.avatarColor,
+          isConnected: p.isConnected,
+          isAfk: p.isAfk,
+          isModeratorPlayer: p.isModeratorPlayer,
+          currentGameScore: p.currentGameScore,
+          overallPoints: overall.overallPoints,
+          gamesPlayedCount: overall.gamesPlayedCount,
+          bestGamePoints: overall.bestGamePoints,
+          joinedAt: p.joinedAt,
+        };
+      })
+      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'tr'));
+
+    let activeGamePublic: GamePublicState | null = null;
+    if (this.activeGame) {
+      const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
+      const rawGameState = mod.getPublicState(this.activeGame, viewer.playerId, viewer.isMod);
+      const activeIds = Array.from(this.players.values())
+        .filter((p) => !p.isAfk)
+        .map((p) => p.id);
+
+      if (rawGameState.gameId === 'who-manifested') {
+        activeGamePublic = enrichWhoManifestedCandidates(
+          rawGameState,
+          this.getPlayerNickname,
+          activeIds
+        );
+      } else if (rawGameState.gameId === 'common-mind') {
+        activeGamePublic = enrichCommonMindNicknames(rawGameState, this.getPlayerNickname);
+      } else if (rawGameState.gameId === 'emoji-cipher') {
+        activeGamePublic = enrichEmojiCipherNicknames(rawGameState, this.getPlayerNickname);
+      } else if (rawGameState.gameId === 'who-among-us') {
+        activeGamePublic = enrichWhoAmongUsNicknames(rawGameState, this.getPlayerNickname);
+      } else if (rawGameState.gameId === 'midnight-panic') {
+        activeGamePublic = enrichMidnightPanicNicknames(rawGameState, this.getPlayerNickname);
+      } else {
+        activeGamePublic = rawGameState;
+      }
+    }
+
+    const mePlayer = viewer.playerId ? this.players.get(viewer.playerId) : undefined;
+    const meWaiting = viewer.waitingId ? this.waitingQueue.get(viewer.waitingId) : undefined;
+
+    const state: RoomPublicState = {
+      serverTime: now,
+      countdownTargetIso: COUNTDOWN_TARGET_ISO,
+      countdownTargetMs: COUNTDOWN_TARGET_MS,
+      celebrationTriggeredAt: this.celebrationTriggeredAt,
+      roomPhase: this.roomPhase,
+      roomLocked: this.roomLocked,
+      waitingRoomEnabled: this.waitingRoomEnabled,
+      safeModeEnabled: this.safeModeEnabled,
+      isPaused: this.isPaused,
+      bestN: this.bestN,
+      panicNotice: this.panicNotice,
+      activeGame: activeGamePublic,
+      players: playersPublic,
+      currentGameLeaderboard: this.buildCurrentGameLeaderboard(),
+      overallLeaderboard: this.buildOverallLeaderboard(),
+      podium: this.podium,
+      me: mePlayer
+        ? {
+            playerId: mePlayer.id,
+            nickname: mePlayer.nickname,
+            isAfk: mePlayer.isAfk,
+            isWaitingApproval: false,
+            isModeratorPlayer: mePlayer.isModeratorPlayer,
+          }
+        : meWaiting
+          ? {
+              playerId: meWaiting.id,
+              nickname: meWaiting.nickname,
+              isAfk: false,
+              isWaitingApproval: true,
+              isModeratorPlayer: false,
+            }
+          : null,
+    };
+
+    if (viewer.isMod) {
+      const waitingEntries: WaitingRoomEntry[] = Array.from(this.waitingQueue.values()).map(
+        (w) => ({
+          id: w.id,
+          nickname: w.nickname,
+          requestedAt: w.requestedAt,
+        })
+      );
+      state.mod = {
+        authenticated: true,
+        pendingQueue: [...this.pendingModeration],
+        waitingQueue: waitingEntries,
+        bannedCount: this.store.getActiveBanCount(now),
+        activeConnectionsCount: this.activeConnectionsCountProvider(),
+      };
+    }
+
+    return state;
+  }
+}

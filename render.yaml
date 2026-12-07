@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: yilbasi-2027-manifest
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: MAX_CONNECTIONS_PER_IP
+        value: "5"
+      - key: SQLITE_PATH
+        value: /app/data/yilbasi.sqlite
+      - key: MODERATOR_PIN
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false
+    disk:
+      name: yilbasi-sqlite
+      mountPath: /app/data
+      sizeGB: 1

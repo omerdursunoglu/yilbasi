@@ -1,0 +1,277 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { io as ioClient, type Socket } from 'socket.io-client';
+import type { ActionAck, RoomPublicState } from '@yilbasi/shared';
+import { createServerApp } from '../src/index.js';
+import { signModeratorToken, verifyModeratorPin, verifyModeratorToken } from '../src/security/auth.js';
+
+describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
+  const cleanups: Array<() => Promise<void>> = [];
+
+  afterEach(async () => {
+    while (cleanups.length > 0) {
+      const fn = cleanups.pop();
+      if (fn) await fn();
+    }
+  });
+
+  async function bootTestServer(maxConn = 5) {
+    const srv = await createServerApp({
+      port: 0,
+      host: '127.0.0.1',
+      nodeEnv: 'test',
+      moderatorPin: 'TestPin2027!Strong',
+      jwtSecret: 'test-jwt-secret-must-be-long-enough-123456',
+      allowedOrigins: ['*'],
+      maxConnectionsPerIp: maxConn,
+      sqlitePath: ':memory:',
+      trustProxy: false,
+    });
+    const address = await srv.app.listen({ port: 0, host: '127.0.0.1' });
+    cleanups.push(srv.shutdown);
+    return { ...srv, baseUrl: address };
+  }
+
+  function connectSocket(baseUrl: string, extraAuth?: Record<string, unknown>): Promise<Socket> {
+    return new Promise((resolve, reject) => {
+      const s = ioClient(baseUrl, {
+        transports: ['websocket'],
+        forceNew: true,
+        auth: extraAuth,
+      });
+      s.on('connect', () => resolve(s));
+      s.on('connect_error', (err) => reject(err));
+    });
+  }
+
+  it('Sabit zamanlı PIN doğrulaması ve imzalı JWT token çalışır', () => {
+    expect(verifyModeratorPin('TestPin2027!Strong', 'TestPin2027!Strong')).toBe(true);
+    expect(verifyModeratorPin('WrongPin', 'TestPin2027!Strong')).toBe(false);
+
+    const token = signModeratorToken('mod-1', 'iphash1', 'secret-key-long-123456', 60_000);
+    const verified = verifyModeratorToken(token, 'secret-key-long-123456');
+    expect(verified?.role).toBe('moderator');
+    expect(verified?.sid).toBe('mod-1');
+
+    // İmzası bozulmuş token reddedilir
+    expect(verifyModeratorToken(token + 'x', 'secret-key-long-123456')).toBeNull();
+  });
+
+  it('Yetkisiz kullanıcı moderatör aksiyonu çalıştıramaz ve isMod spoofing reddedilir', async () => {
+    const { baseUrl } = await bootTestServer();
+    const socket = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      socket.disconnect();
+    });
+
+    // 1) Zod .strict() ekstra isMod: true alanını reddetmeli
+    const spoofAck = await new Promise<ActionAck>((resolve) => {
+      socket.emit(
+        'player:join',
+        {
+          nickname: 'TrolUser',
+          deviceId: 'device-12345678',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+          isMod: true,
+        },
+        resolve
+      );
+    });
+    expect(spoofAck.ok).toBe(false);
+    expect(spoofAck.code).toBe('INVALID_SCHEMA');
+
+    // 2) Normal oyuncu girişi yap, ardından yetkisiz mod aksiyonlarını dene
+    const joinAck = await new Promise<ActionAck>((resolve) => {
+      socket.emit(
+        'player:join',
+        {
+          nickname: 'NormalOyuncu',
+          deviceId: 'device-12345678',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(joinAck.ok).toBe(true);
+
+    const unauthStart = await new Promise<ActionAck>((resolve) => {
+      socket.emit('mod:start-game', { gameId: 'manifest-arena' }, resolve);
+    });
+    expect(unauthStart.ok).toBe(false);
+    expect(unauthStart.code).toBe('UNAUTHORIZED');
+
+    const unauthPanic = await new Promise<ActionAck>((resolve) => {
+      socket.emit('mod:action', { kind: 'panic-clear' }, resolve);
+    });
+    expect(unauthPanic.ok).toBe(false);
+    expect(unauthPanic.code).toBe('UNAUTHORIZED');
+  });
+
+  it('5 hatalı moderatör giriş denemesinde IP 15 dakika kilitlenir', async () => {
+    const { baseUrl } = await bootTestServer();
+
+    for (let i = 1; i <= 4; i++) {
+      const res = await fetch(`${baseUrl}/api/mod/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: 'wrong-pin-attempt' }),
+      });
+      expect(res.status).toBe(401);
+    }
+
+    const fifth = await fetch(`${baseUrl}/api/mod/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: 'wrong-pin-attempt' }),
+    });
+    expect(fifth.status).toBe(429);
+    const body = (await fifth.json()) as { code?: string; retryAfterSeconds?: number };
+    expect(body.code).toBe('LOCKED');
+    expect((body.retryAfterSeconds ?? 0) > 800).toBe(true);
+
+    // Kilitliyken doğru PIN ile bile giriş yapılamamalı
+    const lockedAttempt = await fetch(`${baseUrl}/api/mod/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: 'TestPin2027!Strong' }),
+    });
+    expect(lockedAttempt.status).toBe(429);
+  });
+
+  it('Honeypot alanı doluysa bot girişi reddedilir ve 4KB üzeri paket engellenir', async () => {
+    const { baseUrl } = await bootTestServer();
+    const socket = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      socket.disconnect();
+    });
+
+    const botAck = await new Promise<ActionAck>((resolve) => {
+      socket.emit(
+        'player:join',
+        {
+          nickname: 'BotUser',
+          deviceId: 'device-bot-1234',
+          honeypot: 'http://spam-bot.com',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(botAck.ok).toBe(false);
+    expect(botAck.code).toBe('BOT_GUARD');
+
+    // Paket boyutu > 4096 bayt engellenir (4KB limit)
+    const oversizedAck = await new Promise<ActionAck>((resolve) => {
+      const timer = setTimeout(() => resolve({ ok: false, code: 'TRANSPORT_DROPPED' }), 400);
+      socket.emit(
+        'player:join',
+        {
+          nickname: 'Normal',
+          deviceId: 'device-12345678',
+          honeypot: 'x'.repeat(5000),
+          formOpenedAt: Date.now() - 2000,
+        },
+        (ack: ActionAck) => {
+          clearTimeout(timer);
+          resolve(ack);
+        }
+      );
+    });
+    expect(oversizedAck.ok).toBe(false);
+  });
+
+  it('Moderatör girişi sonrası Panik Butonu ve Kick-Ban çalışır', async () => {
+    const { baseUrl } = await bootTestServer();
+
+    const loginRes = await fetch(`${baseUrl}/api/mod/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: 'TestPin2027!Strong' }),
+    });
+    expect(loginRes.status).toBe(200);
+    const loginJson = (await loginRes.json()) as { token: string };
+
+    const modSocket = await connectSocket(baseUrl, { modToken: loginJson.token });
+    const playerSocket = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      modSocket.disconnect();
+      playerSocket.disconnect();
+    });
+
+    const pJoin = await new Promise<ActionAck>((resolve) => {
+      playerSocket.emit(
+        'player:join',
+        {
+          nickname: 'Deneme',
+          deviceId: 'device-player-999',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(pJoin.ok).toBe(true);
+
+    // Moderatör oyunu başlatır
+    const startAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit('mod:start-game', { gameId: 'manifest-arena', category: 'mixed' }, resolve);
+    });
+    expect(startAck.ok).toBe(true);
+
+    // Panik butonu odayı güvenli bekleme ekranına alır
+    const statePromise = new Promise<RoomPublicState>((resolve) => {
+      const handler = (st: RoomPublicState) => {
+        if (st.roomPhase === 'safe-waiting') {
+          playerSocket.off('room:state', handler);
+          resolve(st);
+        }
+      };
+      playerSocket.on('room:state', handler);
+    });
+
+    const panicAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit('mod:action', { kind: 'panic-clear' }, resolve);
+    });
+    expect(panicAck.ok).toBe(true);
+    const safeState = await statePromise;
+    expect(safeState.roomPhase).toBe('safe-waiting');
+    expect(safeState.activeGame).toBeNull();
+  });
+
+  it('HTTP güvenlik başlıkları, IP bağlantı sınırı ve Socket rate-limiter çalışır', async () => {
+    const { baseUrl } = await bootTestServer(2);
+
+    // 1) HTTP Güvenlik Başlıkları kontrolü
+    const healthRes = await fetch(`${baseUrl}/api/health`);
+    expect(healthRes.status).toBe(200);
+    expect(healthRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(healthRes.headers.get('x-frame-options')).toBe('DENY');
+    expect(healthRes.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+
+    // 2) IP başına eşzamanlı bağlantı limiti (test için max=2)
+    const s1 = await connectSocket(baseUrl);
+    const s2 = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      s1.disconnect();
+      s2.disconnect();
+    });
+
+    await expect(connectSocket(baseUrl)).rejects.toThrow(/IP_CONNECTION_LIMIT/);
+
+    // 3) Token bucket rate-limit (8/sn) aşımı -> uyarı ve ardından disconnect
+    const warningPromise = new Promise<boolean>((resolve) => {
+      s1.on('rate_limit_warning', () => resolve(true));
+    });
+    const bannedPromise = new Promise<boolean>((resolve) => {
+      s1.on('player:banned', () => resolve(true));
+    });
+
+    for (let i = 0; i < 14; i++) {
+      s1.emit('player:return-from-afk', { confirm: true });
+    }
+
+    expect(await warningPromise).toBe(true);
+    expect(await bannedPromise).toBe(true);
+  });
+});

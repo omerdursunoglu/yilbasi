@@ -1,0 +1,308 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { io, type Socket } from 'socket.io-client';
+import type {
+  ActionAck,
+  GameActionInput,
+  GameId,
+  ManifestArenaCategory,
+  ModActionInput,
+  RateLimitWarningPayload,
+  RoomPublicState,
+} from '@yilbasi/shared';
+
+const STORAGE_DEVICE_ID = 'yilbasi2027_device_id';
+const STORAGE_RECONNECT_TOKEN = 'yilbasi2027_reconnect_token';
+const STORAGE_MOD_TOKEN = 'yilbasi2027_mod_token';
+
+function getOrCreateDeviceId(): string {
+  try {
+    const existing = localStorage.getItem(STORAGE_DEVICE_ID);
+    if (existing && existing.length >= 8) return existing;
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `dev-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
+    localStorage.setItem(STORAGE_DEVICE_ID, generated);
+    return generated;
+  } catch {
+    return `dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  }
+}
+
+function readStoredString(storage: 'local' | 'session', key: string): string | null {
+  try {
+    return (storage === 'local' ? localStorage : sessionStorage).getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredString(storage: 'local' | 'session', key: string, value: string | null): void {
+  try {
+    const target = storage === 'local' ? localStorage : sessionStorage;
+    if (value === null) {
+      target.removeItem(key);
+    } else {
+      target.setItem(key, value);
+    }
+  } catch {
+    // Storage devre dışıysa sessizce devam et
+  }
+}
+
+export interface ToastMessage {
+  id: number;
+  type: 'info' | 'error' | 'warning' | 'success';
+  text: string;
+}
+
+export function useGameClient() {
+  const [roomState, setRoomState] = useState<RoomPublicState | null>(null);
+  const [connected, setConnected] = useState(false);
+  const [bannedReason, setBannedReason] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [serverNow, setServerNow] = useState(() => Date.now());
+  const clockOffsetRef = useRef(0);
+  const socketRef = useRef<Socket | null>(null);
+  const deviceIdRef = useRef<string>(getOrCreateDeviceId());
+
+  const showToast = useCallback((type: ToastMessage['type'], text: string) => {
+    const id = Date.now();
+    setToast({ id, type, text });
+    setTimeout(() => {
+      setToast((prev) => (prev && prev.id === id ? null : prev));
+    }, 4500);
+  }, []);
+
+  useEffect(() => {
+    const modToken = readStoredString('session', STORAGE_MOD_TOKEN);
+    const socket = io({
+      transports: ['websocket', 'polling'],
+      withCredentials: true,
+      reconnection: true,
+      reconnectionDelay: 800,
+      reconnectionDelayMax: 4000,
+      auth: modToken ? { modToken } : {},
+    });
+    socketRef.current = socket;
+
+    const attemptAutoReconnect = () => {
+      const recon = readStoredString('local', STORAGE_RECONNECT_TOKEN);
+      if (!recon) return;
+      socket.emit(
+        'player:reconnect',
+        { reconnectToken: recon, deviceId: deviceIdRef.current },
+        (ack: ActionAck) => {
+          if (!ack.ok && (ack.code === 'INVALID_TOKEN' || ack.code === 'NOT_FOUND')) {
+            writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+          }
+          if (!ack.ok && ack.code === 'BANNED') {
+            setBannedReason(ack.message ?? 'Bu odadan uzaklaştırıldınız.');
+          }
+        }
+      );
+    };
+
+    socket.on('connect', () => {
+      setConnected(true);
+      const currentModToken = readStoredString('session', STORAGE_MOD_TOKEN);
+      if (currentModToken) {
+        socket.emit('mod:auth', { token: currentModToken });
+      }
+      attemptAutoReconnect();
+    });
+
+    socket.on('disconnect', () => {
+      setConnected(false);
+    });
+
+    socket.on('connect_error', (err) => {
+      setConnected(false);
+      if (err.message === 'BANNED') {
+        setBannedReason('Odaya erişiminiz engellenmiştir.');
+      } else if (err.message === 'IP_CONNECTION_LIMIT') {
+        showToast('error', 'Aynı ağdan maksimum bağlantı sınırına ulaşıldı.');
+      }
+    });
+
+    socket.on('room:state', (state: RoomPublicState) => {
+      clockOffsetRef.current = state.serverTime - Date.now();
+      setServerNow(state.serverTime);
+      setRoomState(state);
+    });
+
+    socket.on('player:admitted', (payload: { playerId: string; reconnectToken: string }) => {
+      writeStoredString('local', STORAGE_RECONNECT_TOKEN, payload.reconnectToken);
+      showToast('success', 'Odaya kabul edildin! İyi eğlenceler 🎉');
+    });
+
+    socket.on('player:banned', (payload: { reason?: string }) => {
+      writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+      setBannedReason(payload.reason ?? 'Odadan uzaklaştırıldınız.');
+    });
+
+    socket.on('rate_limit_warning', (payload: RateLimitWarningPayload) => {
+      showToast('warning', `${payload.message} (Kalan uyarı: ${payload.warningsRemaining})`);
+    });
+
+    const interval = setInterval(() => {
+      setServerNow(Date.now() + clockOffsetRef.current);
+    }, 250);
+
+    return () => {
+      clearInterval(interval);
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [showToast]);
+
+  const joinRoom = useCallback(
+    async (input: { nickname: string; honeypot: string; formOpenedAt: number }): Promise<ActionAck> => {
+      const socket = socketRef.current;
+      if (!socket || !socket.connected) {
+        return { ok: false, message: 'Sunucuya bağlanılıyor, lütfen tekrar deneyin.' };
+      }
+
+      const recon = readStoredString('local', STORAGE_RECONNECT_TOKEN) ?? undefined;
+
+      return new Promise((resolve) => {
+        socket.emit(
+          'player:join',
+          {
+            nickname: input.nickname,
+            deviceId: deviceIdRef.current,
+            honeypot: input.honeypot,
+            formOpenedAt: input.formOpenedAt,
+            reconnectToken: recon,
+          },
+          (ack: ActionAck) => {
+            if (ack.ok && ack.reconnectToken) {
+              writeStoredString('local', STORAGE_RECONNECT_TOKEN, ack.reconnectToken);
+            }
+            if (!ack.ok && ack.message) {
+              showToast('error', ack.message);
+            }
+            resolve(ack);
+          }
+        );
+      });
+    },
+    [showToast]
+  );
+
+  const returnFromAfk = useCallback(async (): Promise<ActionAck> => {
+    const socket = socketRef.current;
+    if (!socket) return { ok: false };
+    return new Promise((resolve) => {
+      socket.emit('player:return-from-afk', { confirm: true }, (ack: ActionAck) => {
+        if (ack.ok) showToast('success', 'Oyuna geri döndün! 🔥');
+        resolve(ack);
+      });
+    });
+  }, [showToast]);
+
+  const sendGameAction = useCallback(
+    async (action: GameActionInput): Promise<ActionAck> => {
+      const socket = socketRef.current;
+      if (!socket || !socket.connected) {
+        return { ok: false, message: 'Bağlantı yok.' };
+      }
+      return new Promise((resolve) => {
+        socket.emit('game:action', action, (ack: ActionAck) => {
+          if (!ack.ok && ack.code !== 'DUPLICATE_OR_STALE' && ack.message) {
+            showToast('error', ack.message);
+          } else if (ack.ok && ack.message) {
+            showToast('info', ack.message);
+          }
+          resolve(ack);
+        });
+      });
+    },
+    [showToast]
+  );
+
+  const loginModerator = useCallback(
+    async (pin: string): Promise<{ ok: boolean; message?: string }> => {
+      try {
+        const res = await fetch('/api/mod/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ pin }),
+        });
+        const data = (await res.json()) as { ok: boolean; token?: string; message?: string };
+        if (!res.ok || !data.ok || !data.token) {
+          return { ok: false, message: data.message ?? 'Giriş başarısız.' };
+        }
+
+        writeStoredString('session', STORAGE_MOD_TOKEN, data.token);
+        const socket = socketRef.current;
+        if (socket) {
+          socket.auth = { modToken: data.token };
+          await new Promise<void>((resolve) => {
+            socket.emit('mod:auth', { token: data.token }, () => resolve());
+          });
+        }
+        showToast('success', 'Moderatör paneli açıldı 👑');
+        return { ok: true };
+      } catch {
+        return { ok: false, message: 'Sunucuya ulaşılamadı.' };
+      }
+    },
+    [showToast]
+  );
+
+  const logoutModerator = useCallback(async () => {
+    writeStoredString('session', STORAGE_MOD_TOKEN, null);
+    await fetch('/api/mod/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    const socket = socketRef.current;
+    if (socket) {
+      socket.auth = {};
+      socket.disconnect().connect();
+    }
+  }, []);
+
+  const startGame = useCallback(
+    async (gameId: GameId, category?: ManifestArenaCategory): Promise<ActionAck> => {
+      const socket = socketRef.current;
+      if (!socket) return { ok: false };
+      return new Promise((resolve) => {
+        socket.emit('mod:start-game', { gameId, category }, (ack: ActionAck) => {
+          if (!ack.ok && ack.message) showToast('error', ack.message);
+          resolve(ack);
+        });
+      });
+    },
+    [showToast]
+  );
+
+  const sendModAction = useCallback(
+    async (action: ModActionInput): Promise<ActionAck> => {
+      const socket = socketRef.current;
+      if (!socket) return { ok: false };
+      return new Promise((resolve) => {
+        socket.emit('mod:action', action, (ack: ActionAck) => {
+          if (!ack.ok && ack.message) showToast('error', ack.message);
+          resolve(ack);
+        });
+      });
+    },
+    [showToast]
+  );
+
+  return {
+    roomState,
+    connected,
+    bannedReason,
+    toast,
+    serverNow,
+    joinRoom,
+    returnFromAfk,
+    sendGameAction,
+    loginModerator,
+    logoutModerator,
+    startGame,
+    sendModAction,
+    showToast,
+  };
+}
