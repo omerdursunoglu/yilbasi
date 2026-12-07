@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { ModActionInput, RoomPublicState } from '@yilbasi/shared';
 import { soundEngine, useSoundMute } from '../lib/soundEngine.js';
+import { TikTokIcon } from './TikTokLiveFloat.js';
 
 interface TopBarProps {
   roomState: RoomPublicState | null;
@@ -27,6 +28,8 @@ interface TopBarProps {
   onToggleFullscreen: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
+  liveStreamOpen: boolean;
+  onToggleLiveStream: () => void;
   onModAction: (action: ModActionInput) => Promise<unknown>;
 }
 
@@ -42,6 +45,8 @@ export function TopBar({
   onToggleFullscreen,
   isDark,
   onToggleTheme,
+  liveStreamOpen,
+  onToggleLiveStream,
   onModAction,
 }: TopBarProps) {
   const [muted, toggleMute] = useSoundMute();
@@ -103,6 +108,28 @@ export function TopBar({
         </div>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              onToggleLiveStream();
+            }}
+            aria-label={liveStreamOpen ? 'Canlı Yayını Kapat' : 'Canlı Yayını Aç'}
+            aria-pressed={liveStreamOpen}
+            title={liveStreamOpen ? 'Canlı Yayını Kapat' : 'Canlı Yayını Aç'}
+            className={`relative flex min-h-[40px] min-w-[40px] items-center justify-center rounded-2xl transition active:scale-95 sm:min-h-[44px] sm:min-w-[44px] ${
+              liveStreamOpen
+                ? 'bg-[#240B18] text-white shadow-sm ring-2 ring-[#FF2E93]/70 dark:bg-[#FF2E93] dark:text-white'
+                : 'bg-[#FDF2F7] text-[#C91868] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]'
+            }`}
+          >
+            <TikTokIcon className="h-4 w-4" />
+            <span
+              aria-hidden="true"
+              className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#FF2E93] ring-2 ring-white dark:ring-[#200E19]"
+            />
+          </button>
+
           <button
             type="button"
             onClick={() => {

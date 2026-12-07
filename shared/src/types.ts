@@ -583,6 +583,7 @@ export interface RoomPublicState {
   countdownTargetIso: string;
   countdownTargetMs: number;
   celebrationTriggeredAt: number | null;
+  tiktokLiveUrl: string;
   roomActive: boolean;
   roomPhase: RoomPhase;
   roomLocked: boolean;
@@ -608,6 +609,8 @@ export interface RoomPublicState {
   } | null;
   mod?: ModDashboardState;
 }
+
+export const DEFAULT_TIKTOK_LIVE_URL = 'https://www.tiktok.com/@batinsafak/live';
 
 export interface RateLimitWarningPayload {
   message: string;

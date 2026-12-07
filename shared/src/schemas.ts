@@ -330,6 +330,10 @@ export const ModActionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('delete-chat-message'),
     messageId: z.string().min(1).max(80),
   }),
+  z.strictObject({
+    kind: z.literal('set-tiktok-live-url'),
+    url: z.string().max(300),
+  }),
 ]);
 
 export const ChatSendSchema = z.strictObject({

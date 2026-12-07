@@ -149,6 +149,7 @@ export async function createServerApp(
     bruteForceGuard,
     getSecuritySettings: () => room.getSecuritySettings(),
     getEffectiveModeratorPin: () => room.getEffectiveModeratorPin(config.moderatorPin),
+    getTiktokLiveUrl: () => room.getTiktokLiveUrl(),
   });
 
   // Production build'de client/dist statik dosyalarını sun

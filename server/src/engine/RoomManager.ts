@@ -7,6 +7,7 @@ import {
   COUNTDOWN_TARGET_ISO,
   COUNTDOWN_TARGET_MS,
   DEFAULT_GAME_SETTINGS,
+  DEFAULT_TIKTOK_LIVE_URL,
   GAME_CATALOG,
   GameSettingsUpdatePayloadSchema,
   mergeWithDefaultGameSettings,
@@ -138,6 +139,7 @@ interface PersistedRoomSnapshot {
   entryPinEnabled?: boolean;
   celebrationTriggeredAt: number | null;
   celebrationAutoTriggered: boolean;
+  tiktokLiveUrl?: string;
   players: Array<Omit<PlayerRecord, 'isConnected'>>;
   completedGames: CompletedGameRecord[];
   podium: PodiumSummary | null;
@@ -183,6 +185,7 @@ export class RoomManager {
   private panicNotice: string | null = null;
   private celebrationTriggeredAt: number | null = null;
   private celebrationAutoTriggered = false;
+  private tiktokLiveUrl = DEFAULT_TIKTOK_LIVE_URL;
 
   private readonly players = new Map<string, PlayerRecord>();
   private readonly waitingQueue = new Map<string, WaitingRecord>();
@@ -310,6 +313,9 @@ export class RoomManager {
       }
       this.celebrationTriggeredAt = parsed.celebrationTriggeredAt ?? null;
       this.celebrationAutoTriggered = Boolean(parsed.celebrationAutoTriggered);
+      if (typeof parsed.tiktokLiveUrl === 'string' && parsed.tiktokLiveUrl.trim().length > 0) {
+        this.tiktokLiveUrl = parsed.tiktokLiveUrl.trim();
+      }
       this.completedGames = Array.isArray(parsed.completedGames) ? parsed.completedGames : [];
       this.podium = parsed.podium ?? null;
       this.activeGame = parsed.activeGame ?? null;
@@ -342,6 +348,7 @@ export class RoomManager {
       entryPinEnabled: this.entryPinEnabled,
       celebrationTriggeredAt: this.celebrationTriggeredAt,
       celebrationAutoTriggered: this.celebrationAutoTriggered,
+      tiktokLiveUrl: this.tiktokLiveUrl,
       players: Array.from(this.players.values()).map(({ isConnected: _c, ...rest }) => rest),
       completedGames: this.completedGames,
       podium: this.podium,
@@ -352,6 +359,10 @@ export class RoomManager {
 
   getPlayer(playerId: string): PlayerRecord | undefined {
     return this.players.get(playerId);
+  }
+
+  getTiktokLiveUrl(): string {
+    return this.tiktokLiveUrl;
   }
 
   getPlayerNickname = (playerId: string): string => {
@@ -1652,6 +1663,45 @@ export class RoomManager {
         this.broadcaster.onChatDeleted?.(action.messageId);
         return { ok: true };
       }
+
+      case 'set-tiktok-live-url': {
+        const raw = action.url.trim();
+        let normalized: string | null = null;
+        if (raw.length === 0) {
+          normalized = DEFAULT_TIKTOK_LIVE_URL;
+        } else {
+          const handleMatch = raw.match(/^@?([a-zA-Z0-9._]{2,32})$/);
+          if (handleMatch) {
+            normalized = `https://www.tiktok.com/@${handleMatch[1]}/live`;
+          } else {
+            try {
+              const parsed = new URL(raw.startsWith('http') ? raw : `https://${raw}`);
+              if (
+                parsed.hostname === 'tiktok.com' ||
+                parsed.hostname.endsWith('.tiktok.com')
+              ) {
+                const pathMatch = parsed.pathname.match(/^\/@([a-zA-Z0-9._]{2,32})/);
+                if (pathMatch) {
+                  normalized = `https://www.tiktok.com/@${pathMatch[1]}/live`;
+                }
+              }
+            } catch {
+              normalized = null;
+            }
+          }
+        }
+        if (!normalized) {
+          return {
+            ok: false,
+            message: 'Geçerli bir TikTok yayın linki veya @kullanıcıadı girin.',
+          };
+        }
+        this.tiktokLiveUrl = normalized;
+        this.store.logAudit(modSessionId, 'set-tiktok-live-url', normalized, now);
+        this.saveSnapshot('set-tiktok-live-url', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true, message: 'TikTok yayın linki güncellendi.' };
+      }
     }
   }
 
@@ -1841,6 +1891,7 @@ export class RoomManager {
       countdownTargetIso: COUNTDOWN_TARGET_ISO,
       countdownTargetMs: COUNTDOWN_TARGET_MS,
       celebrationTriggeredAt: this.celebrationTriggeredAt,
+      tiktokLiveUrl: this.tiktokLiveUrl,
       roomActive: this.roomActive,
       roomPhase: this.roomPhase,
       roomLocked: this.roomLocked,

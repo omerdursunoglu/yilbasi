@@ -78,10 +78,23 @@ export function registerHttpRoutes(
     bruteForceGuard: ModBruteForceGuard;
     getSecuritySettings: () => SecuritySettings;
     getEffectiveModeratorPin: () => string;
+    getTiktokLiveUrl?: () => string;
   }
 ): void {
-  const { config, store, avatarStore, bruteForceGuard, getSecuritySettings, getEffectiveModeratorPin } = deps;
+  const {
+    config,
+    store,
+    avatarStore,
+    bruteForceGuard,
+    getSecuritySettings,
+    getEffectiveModeratorPin,
+    getTiktokLiveUrl,
+  } = deps;
   const httpLimiter = new SlidingWindowLimiter(30, 10_000);
+  const tiktokLiveCache = new Map<
+    string,
+    { expiresAt: number; payload: Record<string, unknown> }
+  >();
 
   app.get('/api/health', async () => {
     return {
@@ -262,5 +275,105 @@ export function registerHttpRoutes(
       .type(entry.mime)
       .header('Cache-Control', 'public, max-age=86400')
       .send(entry.data);
+  });
+
+  app.get('/api/tiktok-live', async (req, reply) => {
+    const sourceUrl = getTiktokLiveUrl?.() ?? 'https://www.tiktok.com/@batinsafak/live';
+    const match = sourceUrl.match(/@([a-zA-Z0-9._]{2,32})/);
+    const uniqueId = match?.[1] ?? 'batinsafak';
+
+    const now = Date.now();
+    const cached = tiktokLiveCache.get(uniqueId);
+    if (cached && cached.expiresAt > now) {
+      return reply.send(cached.payload);
+    }
+
+    try {
+      const apiUrl = `https://www.tiktok.com/api-live/user/room/?aid=1988&uniqueId=${encodeURIComponent(uniqueId)}&sourceType=54`;
+      const upstream = await fetch(apiUrl, {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(6000),
+      });
+
+      if (!upstream.ok) {
+        return reply.status(502).send({
+          ok: false,
+          sourceUrl,
+          uniqueId,
+          isLive: false,
+          message: 'TikTok yayın bilgisi alınamadı.',
+        });
+      }
+
+      const json = (await upstream.json()) as {
+        data?: {
+          user?: { nickname?: string; uniqueId?: string; avatarThumb?: string };
+          liveRoom?: {
+            status?: number;
+            title?: string;
+            streamData?: { pull_data?: { stream_data?: string } };
+          };
+        };
+      };
+
+      const user = json.data?.user;
+      const liveRoom = json.data?.liveRoom;
+      const isLive = liveRoom?.status === 2;
+
+      let hlsUrl: string | null = null;
+      let audioOnlyHlsUrl: string | null = null;
+
+      const rawStreamData = liveRoom?.streamData?.pull_data?.stream_data;
+      if (isLive && typeof rawStreamData === 'string') {
+        try {
+          const parsed = JSON.parse(rawStreamData) as {
+            data?: Record<string, { main?: { hls?: string } }>;
+          };
+          const q = parsed.data ?? {};
+          hlsUrl =
+            q.sd1?.main?.hls ??
+            q.sd2?.main?.hls ??
+            q.ld?.main?.hls ??
+            q.hd?.main?.hls ??
+            q.origin?.main?.hls ??
+            Object.values(q).find((item) => item?.main?.hls)?.main?.hls ??
+            null;
+          audioOnlyHlsUrl = q.ao?.main?.hls ?? null;
+        } catch {
+          hlsUrl = null;
+        }
+      }
+
+      const payload = {
+        ok: true,
+        sourceUrl,
+        uniqueId: user?.uniqueId ?? uniqueId,
+        nickname: user?.nickname ?? uniqueId,
+        avatar: user?.avatarThumb ?? null,
+        title: liveRoom?.title ?? '',
+        isLive: Boolean(isLive && (hlsUrl || audioOnlyHlsUrl)),
+        hlsUrl,
+        audioOnlyHlsUrl,
+      };
+
+      tiktokLiveCache.set(uniqueId, {
+        expiresAt: now + (payload.isLive ? 15_000 : 8_000),
+        payload,
+      });
+
+      return reply.send(payload);
+    } catch {
+      return reply.status(502).send({
+        ok: false,
+        sourceUrl,
+        uniqueId,
+        isLive: false,
+        message: 'TikTok yayın sunucusuna ulaşılamadı.',
+      });
+    }
   });
 }

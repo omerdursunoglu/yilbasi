@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Ban, PauseCircle, RefreshCw, WifiOff } from 'lucide-react';
-import type { GameId } from '@yilbasi/shared';
+import { DEFAULT_TIKTOK_LIVE_URL, type GameId } from '@yilbasi/shared';
 import { useGameClient } from './hooks/useGameClient.js';
 import { useFullscreen } from './hooks/useFullscreen.js';
 import { useTheme } from './hooks/useTheme.js';
 import { useVoiceChat } from './hooks/useVoiceChat.js';
 import { AuroraStage } from './components/ui/AuroraStage.js';
 import { TopBar } from './components/TopBar.js';
+import { TikTokLiveFloat } from './components/TikTokLiveFloat.js';
 import { FloatingCommsDock } from './components/FloatingCommsDock.js';
 import { JoinScreen } from './components/JoinScreen.js';
 import { ModeratorDrawer } from './components/ModeratorDrawer.js';
@@ -60,6 +61,7 @@ export function App() {
   const [cameraSafeMode, setCameraSafeMode] = useState(false);
   const [featuredGameId, setFeaturedGameId] = useState<GameId>('manifest-arena');
   const [dismissedCelebrationAt, setDismissedCelebrationAt] = useState<number | null>(null);
+  const [liveStreamOpen, setLiveStreamOpen] = useState(false);
 
   const isMod = Boolean(roomState?.mod?.authenticated);
   const isWaitingApproval = Boolean(roomState?.me?.isWaitingApproval);
@@ -215,6 +217,8 @@ export function App() {
           onToggleFullscreen={toggleFullscreen}
           isDark={isDark}
           onToggleTheme={toggleTheme}
+          liveStreamOpen={liveStreamOpen}
+          onToggleLiveStream={() => setLiveStreamOpen((v) => !v)}
           onModAction={sendModAction}
         />
 
@@ -436,6 +440,12 @@ export function App() {
           onClearGlobal={() => {
             void sendModAction({ kind: 'clear-celebration' });
           }}
+        />
+
+        <TikTokLiveFloat
+          open={liveStreamOpen}
+          tiktokLiveUrl={roomState?.tiktokLiveUrl ?? DEFAULT_TIKTOK_LIVE_URL}
+          onClose={() => setLiveStreamOpen(false)}
         />
 
         {canAccessStage && (

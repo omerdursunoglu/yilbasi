@@ -27,6 +27,7 @@ import {
 } from '@yilbasi/shared';
 import { GameSettingsPanel } from './GameSettingsPanel.js';
 import { SecurityPanel } from './SecurityPanel.js';
+import { TikTokIcon } from './TikTokLiveFloat.js';
 import { VipAvatarBadge } from './ui/VipAvatarBadge.js';
 import { soundEngine } from '../lib/soundEngine.js';
 
@@ -62,6 +63,12 @@ export function ModeratorDrawer({
   const [banDurationMin, setBanDurationMin] = useState<number | null>(null);
   const [confirmAction, setConfirmAction] = useState<'end-game' | 'back-to-lobby' | 'logout' | null>(null);
   const [pinCopied, setPinCopied] = useState(false);
+  const [liveUrlInput, setLiveUrlInput] = useState(roomState.tiktokLiveUrl);
+  const [liveUrlSaved, setLiveUrlSaved] = useState(false);
+
+  useEffect(() => {
+    setLiveUrlInput(roomState.tiktokLiveUrl);
+  }, [roomState.tiktokLiveUrl]);
 
   useEffect(() => {
     if (!open) {
@@ -431,6 +438,45 @@ export function ModeratorDrawer({
                 />
               </div>
             )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                soundEngine.playPop();
+                void onModAction({ kind: 'set-tiktok-live-url', url: liveUrlInput }).then(() => {
+                  setLiveUrlSaved(true);
+                  window.setTimeout(() => setLiveUrlSaved(false), 2000);
+                });
+              }}
+              className="flex flex-col gap-2 rounded-2xl border border-[#F5CEE0] bg-[#FDF2F7]/75 p-3 dark:border-[#FF6BB0]/15 dark:bg-[#2B1422]/75 sm:flex-row sm:items-center"
+            >
+              <div className="flex items-center gap-2 shrink-0">
+                <TikTokIcon className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" />
+                <span className="text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+                  TikTok Yayın Linki
+                </span>
+              </div>
+              <input
+                type="text"
+                value={liveUrlInput}
+                onChange={(e) => setLiveUrlInput(e.target.value)}
+                placeholder="https://www.tiktok.com/@kullanici/live"
+                aria-label="TikTok Yayın Linki"
+                className="min-h-[38px] flex-1 rounded-xl border border-[#F5CEE0] bg-white px-3 text-xs font-semibold text-[#240B18] placeholder-[#9E6B84] focus:border-[#C91868] focus:outline-none dark:border-[#FF6BB0]/20 dark:bg-[#200E19] dark:text-[#FCEEF5]"
+              />
+              <button
+                type="submit"
+                className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 rounded-xl bg-[#C91868] px-3.5 text-xs font-extrabold text-white transition hover:bg-[#AD1258] active:scale-95"
+              >
+                {liveUrlSaved ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" /> Kaydedildi
+                  </>
+                ) : (
+                  'Kaydet'
+                )}
+              </button>
+            </form>
           </div>
         )}
 
