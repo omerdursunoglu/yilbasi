@@ -237,7 +237,8 @@ export function TopBar({
                   soundEngine.playPop();
                   onToggleModDrawer();
                 }}
-                aria-label="Moderatör Çekmecesi"
+                aria-label="Yönetim Panelini Aç"
+                title="Yönetim Panelini Aç"
                 aria-expanded={modDrawerOpen}
                 className={`relative inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-2xl px-2.5 text-xs font-extrabold transition active:scale-95 sm:min-h-[44px] sm:min-w-[44px] sm:px-3 ${
                   modDrawerOpen

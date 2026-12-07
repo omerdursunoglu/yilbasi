@@ -16,7 +16,6 @@ import {
   MessageSquareWarning,
   Plus,
   RotateCcw,
-  ShieldAlert,
   ShieldCheck,
   ShieldOff,
   Trash2,
@@ -78,7 +77,7 @@ function ToggleChip({
     >
       <div className="min-w-0">
         <div className="text-xs font-extrabold leading-tight">{label}</div>
-        {hint && <div className="mt-0.5 text-[11px] font-semibold opacity-80">{hint}</div>}
+        {hint && <div className="mt-0.5 text-[11px] font-semibold leading-snug opacity-80">{hint}</div>}
       </div>
       <span
         className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider ${
@@ -103,9 +102,9 @@ function formatBanExpiry(ban: BanRecordPublic, now: number): string {
 }
 
 function formatBanScope(scope: BanRecordPublic['scope']): string {
-  if (scope === 'device') return 'Yalnızca Cihaz';
-  if (scope === 'ip') return 'Yalnızca IP';
-  return 'Cihaz + IP';
+  if (scope === 'device') return 'Sadece Cihaz';
+  if (scope === 'ip') return 'Sadece İnternet (IP)';
+  return 'Cihaz + İnternet (IP)';
 }
 
 function formatTimeShort(ts: number): string {
@@ -206,70 +205,73 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
   return (
     <div className="space-y-4">
       {/* Üst Özet & Sıfırlama Şeridi */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] px-4 py-3 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
-          <span className="inline-flex items-center gap-1.5 rounded-xl bg-white px-2.5 py-1.5 font-extrabold text-[#240B18] shadow-2xs dark:bg-[#200E19] dark:text-[#FCEEF5]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#0C7A4D] dark:text-[#34D399]" aria-hidden="true" />
-            Güvenlik Kontrol Merkezi
+      <div className="space-y-2.5 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-3.5 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+            <ShieldCheck className="h-4 w-4 text-[#0C7A4D] dark:text-[#34D399]" aria-hidden="true" />
+            Güvenlik Durumu
           </span>
-          <span className="rounded-xl bg-white/80 px-2.5 py-1.5 font-scoreboard dark:bg-[#200E19]/85">
-            Engel: <strong className="text-[#C81E3D] dark:text-[#FB7185]">{activeBans.length}</strong>
-          </span>
-          <span className="rounded-xl bg-white/80 px-2.5 py-1.5 font-scoreboard dark:bg-[#200E19]/85">
-            PIN Kilidi: <strong className="text-[#B45309] dark:text-[#FBBF24]">{mod.bruteForceLockedCount}</strong>
-          </span>
-          <span className="rounded-xl bg-white/80 px-2.5 py-1.5 font-scoreboard dark:bg-[#200E19]/85">
-            Hız Limiti: <strong className="text-[#240B18] dark:text-[#FCEEF5]">{sec.rateLimitEnabled ? `${sec.rateLimitMaxPerSec}/sn` : 'Kapalı'}</strong>
-          </span>
-          <span className="rounded-xl bg-white/80 px-2.5 py-1.5 font-scoreboard dark:bg-[#200E19]/85">
-            IP Sınırı: <strong className="text-[#240B18] dark:text-[#FCEEF5]">{sec.maxConnectionsPerIp}</strong>
-          </span>
+
+          {confirmResetSec ? (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmResetSec(false);
+                  soundEngine.playPop();
+                  void onModAction({ kind: 'reset-security-settings' });
+                }}
+                className="min-h-[34px] rounded-lg bg-[#C81E3D] px-2.5 text-[11px] font-extrabold text-white"
+              >
+                Evet, Sıfırla
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmResetSec(false)}
+                className="min-h-[34px] rounded-lg bg-white px-2.5 text-[11px] font-bold text-[#5F2F48] dark:bg-[#200E19] dark:text-[#DAB5C9]"
+              >
+                İptal
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmResetSec(true)}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#C91868]/20 bg-white px-2.5 text-[11px] font-extrabold text-[#5F2F48] transition hover:border-[#C91868] hover:text-[#240B18] dark:border-[#FF6BB0]/25 dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:border-[#FF6BB0] dark:hover:text-[#FCEEF5]"
+            >
+              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+              <span>Varsayılana Dön</span>
+            </button>
+          )}
         </div>
 
-        {confirmResetSec ? (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setConfirmResetSec(false);
-                soundEngine.playPop();
-                void onModAction({ kind: 'reset-security-settings' });
-              }}
-              className="min-h-[44px] rounded-xl bg-[#C81E3D] px-3 text-xs font-extrabold text-white"
-            >
-              Sıfırlamayı Onayla
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmResetSec(false)}
-              className="min-h-[44px] rounded-xl border border-[#C91868]/20 bg-white px-3 text-xs font-bold text-[#5F2F48] dark:border-[#FF6BB0]/25 dark:bg-[#200E19] dark:text-[#DAB5C9]"
-            >
-              İptal
-            </button>
+        <div className="grid grid-cols-2 gap-2 text-[11px] font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
+          <div className="rounded-xl bg-white/85 px-2.5 py-2 dark:bg-[#200E19]/85">
+            Engellenen Kişi: <strong className="font-scoreboard text-[#C81E3D] dark:text-[#FB7185]">{activeBans.length}</strong>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmResetSec(true)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#C91868]/20 bg-white px-3 text-xs font-extrabold text-[#5F2F48] transition hover:border-[#C91868] hover:text-[#240B18] dark:border-[#FF6BB0]/25 dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:border-[#FF6BB0] dark:hover:text-[#FCEEF5]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Varsayılana Sıfırla</span>
-          </button>
-        )}
+          <div className="rounded-xl bg-white/85 px-2.5 py-2 dark:bg-[#200E19]/85">
+            Kilitli Şifre Denemesi: <strong className="font-scoreboard text-[#B45309] dark:text-[#FBBF24]">{mod.bruteForceLockedCount}</strong>
+          </div>
+          <div className="rounded-xl bg-white/85 px-2.5 py-2 dark:bg-[#200E19]/85">
+            Hız Sınırı: <strong className="font-scoreboard text-[#240B18] dark:text-[#FCEEF5]">{sec.rateLimitEnabled ? `${sec.rateLimitMaxPerSec}/sn` : 'Kapalı'}</strong>
+          </div>
+          <div className="rounded-xl bg-white/85 px-2.5 py-2 dark:bg-[#200E19]/85">
+            Aynı İnternet Sınırı: <strong className="font-scoreboard text-[#240B18] dark:text-[#FCEEF5]">{sec.maxConnectionsPerIp} kişi</strong>
+          </div>
+        </div>
       </div>
 
-      {/* 0. TikTok DM İzleyici Giriş PIN'i */}
+      {/* 0. Oda Giriş Şifresi (İzleyici PIN) */}
       <section className="space-y-3 rounded-2xl border border-[#C91868]/20 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/22 dark:bg-[#2B1422]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex items-start gap-2">
+            <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
             <div>
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
-                İzleyici Giriş PIN&apos;i (TikTok DM)
+                Oda Giriş Şifresi (İzleyici PIN)
               </h3>
-              <p className="text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
-                Yayına gelen herkes giremez; sadece DM&apos;den bu PIN&apos;i verdiğin izleyiciler adıyla katılabilir.
+              <p className="mt-0.5 text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+                Açıkken odaya sadece bu şifreyi verdiğin (örneğin DM&apos;den attığın) izleyiciler katılabilir.
               </p>
             </div>
           </div>
@@ -281,19 +283,19 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
               void onModAction({ kind: 'set-entry-pin', enabled: !mod.entryPinEnabled });
             }}
             aria-pressed={mod.entryPinEnabled}
-            className={`min-h-[38px] rounded-xl px-3 text-xs font-extrabold transition ${
+            className={`min-h-[36px] rounded-xl px-3 text-xs font-extrabold transition ${
               mod.entryPinEnabled
                 ? 'bg-[#DDF6EB] text-[#06472C] dark:bg-[#0D3826] dark:text-[#6EE7B7]'
                 : 'bg-[#FFF0F3] text-[#9F1239] dark:bg-[#43121E] dark:text-[#FDA4AF]'
             }`}
           >
-            {mod.entryPinEnabled ? 'PIN Zorunlu: Açık' : 'PIN Zorunlu: Kapalı'}
+            {mod.entryPinEnabled ? 'Şifre Zorunlu: Açık' : 'Şifre Zorunlu: Kapalı'}
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#C91868]/15 bg-white p-3 dark:border-[#FF6BB0]/18 dark:bg-[#200E19]">
           <span className="text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]">
-            Aktif Giriş PIN&apos;i:
+            Şu anki şifre:
           </span>
           <span className="font-scoreboard rounded-lg bg-[#FCE6F0] px-3 py-1 text-sm font-extrabold tracking-widest text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]">
             {entryPinHidden
@@ -306,9 +308,9 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
               soundEngine.playPop();
               setEntryPinHidden((prev) => !prev);
             }}
-            aria-label={entryPinHidden ? "Giriş PIN'ini göster" : "Giriş PIN'ini gizle"}
+            aria-label={entryPinHidden ? 'Şifreyi göster' : 'Şifreyi gizle'}
             aria-pressed={entryPinHidden}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-[#FDF2F7] px-2.5 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]"
           >
             {entryPinHidden ? (
               <>
@@ -325,7 +327,7 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
           <button
             type="button"
             onClick={() => void handleCopyEntryPin()}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] hover:text-[#C91868] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C] dark:hover:text-[#FF6BB0]"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-[#FDF2F7] px-2.5 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] hover:text-[#C91868] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C] dark:hover:text-[#FF6BB0]"
           >
             {entryPinCopied ? (
               <>
@@ -335,26 +337,26 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>DM İçin Kopyala</span>
+                <span>Kopyala</span>
               </>
             )}
           </button>
           <button
             type="button"
             onClick={handleGenerateRandomEntryPin}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-[#FDF2F7] px-2.5 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]"
           >
             <Dices className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Rastgele Üret</span>
+            <span>Rastgele</span>
           </button>
         </div>
 
         <form
           onSubmit={handleSaveEntryPin}
-          className="flex flex-wrap items-center gap-2 rounded-xl border border-[#C91868]/12 bg-white p-2.5 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]"
+          className="flex gap-2 rounded-xl border border-[#C91868]/12 bg-white p-2.5 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]"
         >
           <label htmlFor="sec-entry-pin-input" className="sr-only">
-            Özel İzleyici Giriş PIN Kodu
+            Özel İzleyici Giriş Şifresi
           </label>
           <input
             id="sec-entry-pin-input"
@@ -363,33 +365,38 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
             maxLength={32}
             value={entryPinDraft}
             onChange={(e) => setEntryPinDraft(e.target.value)}
-            placeholder="İstediğin PIN'i yaz (min 2 karakter, örn: ECE2027)"
-            className="min-h-[44px] min-w-[200px] flex-1 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]"
+            placeholder="Yeni şifre yaz (örn: ECE2027)"
+            className="min-h-[40px] min-w-0 flex-1 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]"
           />
           <button
             type="submit"
             disabled={entryPinDraft.trim().length < 2}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#C91868] px-4 text-xs font-extrabold text-white transition hover:bg-[#AD1258] disabled:opacity-50"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl bg-[#C91868] px-3.5 text-xs font-extrabold text-white transition hover:bg-[#AD1258] disabled:opacity-50"
           >
             <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>PIN Oluştur / Kaydet</span>
+            <span>Kaydet</span>
           </button>
         </form>
       </section>
 
       {/* 1. Oda Erişim & Sahne Koruması */}
-      <section className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
-        <div className="mb-3 flex items-center gap-2">
+      <section className="space-y-2.5 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
+        <div className="flex items-center gap-2">
           <Lock className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
-            Oda Erişimi &amp; Sahne Ön-Onayı
-          </h3>
+          <div>
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
+              Oda Erişimi &amp; Mesaj Onayı
+            </h3>
+            <p className="text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+              Odaya kimlerin nasıl gireceğini ve cevapların ekrana nasıl çıkacağını kontrol et.
+            </p>
+          </div>
         </div>
-        <div className="grid gap-2.5 sm:grid-cols-3">
+        <div className="space-y-2">
           <ToggleChip
             checked={roomState.safeModeEnabled}
-            label="Güvenli Mod (Ön-Onay)"
-            hint="Oyuncu metinleri ekrana çıkmadan önce onayınıza gelir"
+            label="Mesaj Ön-Onayı (Güvenli Mod)"
+            hint="Açıkken oyuncuların yazdığı yanıtlar ekrana çıkmadan önce senin onayına gelir."
             activeTone="emerald"
             onToggle={() =>
               void onModAction({
@@ -401,7 +408,11 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
           <ToggleChip
             checked={roomState.roomLocked}
             label="Oda Kilidi"
-            hint={roomState.roomLocked ? 'Yeni oyuncu girişleri kapalı' : 'Yeni oyuncular katılabilir'}
+            hint={
+              roomState.roomLocked
+                ? 'Şu an kilitli — yeni kimse giremez, içeridekiler devam eder.'
+                : 'Açıkken yeni kimse odaya giremez; mevcut oyuncular oynamaya devam eder.'
+            }
             activeTone="amber"
             onToggle={() =>
               void onModAction({
@@ -413,7 +424,7 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
           <ToggleChip
             checked={roomState.waitingRoomEnabled}
             label="Bekleme Odası"
-            hint="Katılanlar önce sizin onayınızı bekler"
+            hint="Açıkken yeni gelenler direkt giremez, 'Oyuncular' sekmesinden senin onayını bekler."
             activeTone="lime"
             onToggle={() =>
               void onModAction({
@@ -426,18 +437,23 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
       </section>
 
       {/* 2. İçerik, Küfür & Spam Filtresi */}
-      <section className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
-        <div className="mb-3 flex items-center gap-2">
+      <section className="space-y-2.5 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
+        <div className="flex items-center gap-2">
           <MessageSquareWarning className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
-            İçerik, Küfür &amp; Spam Filtresi
-          </h3>
+          <div>
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
+              Küfür, Link &amp; İstenmeyen Kelime Filtresi
+            </h3>
+            <p className="text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+              İsimlerde ve oyun cevaplarında uygunsuz içerikleri otomatik engeller.
+            </p>
+          </div>
         </div>
-        <div className="grid gap-2.5 sm:grid-cols-3">
+        <div className="space-y-2">
           <ToggleChip
             checked={sec.profanityFilterEnabled}
             label="Küfür & Argo Filtresi"
-            hint="TR/EN argo ve gizleme (l33t) engeli"
+            hint="Türkçe/İngilizce küfür, argo ve harf değiştirerek gizlenen kötü kelimeleri engeller."
             activeTone="emerald"
             onToggle={() =>
               patchSecurity({ profanityFilterEnabled: !sec.profanityFilterEnabled })
@@ -445,8 +461,8 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
           />
           <ToggleChip
             checked={sec.spamLinkFilterEnabled}
-            label="Link & Telefon Spam"
-            hint="URL, @etiket ve telefon no engeli"
+            label="Link & Telefon Numarası Engeli"
+            hint="Web sitesi adresi, @etiket ve telefon numarası yazılmasını engeller."
             activeTone="emerald"
             onToggle={() =>
               patchSecurity({ spamLinkFilterEnabled: !sec.spamLinkFilterEnabled })
@@ -454,15 +470,15 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
           />
           <ToggleChip
             checked={sec.rejectHtmlMarkup}
-            label="HTML / XSS Koruması"
-            hint="Kod ve etiket enjeksiyonunu reddet"
+            label="Zararlı Kod Koruması"
+            hint="Yazı alanlarına sistem kodu veya HTML etiketi yazılmasını engeller."
             activeTone="emerald"
             onToggle={() => patchSecurity({ rejectHtmlMarkup: !sec.rejectHtmlMarkup })}
           />
         </div>
 
-        <div className="mt-3 rounded-xl border border-[#C91868]/12 bg-white p-3 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]">
-          <form onSubmit={handleAddBlockedWord} className="flex flex-wrap items-center gap-2">
+        <div className="rounded-xl border border-[#C91868]/12 bg-white p-3 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]">
+          <form onSubmit={handleAddBlockedWord} className="flex gap-2">
             <label htmlFor="custom-blocked-word" className="sr-only">
               Özel yasaklı kelime ekle
             </label>
@@ -472,15 +488,15 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
               maxLength={40}
               value={newWord}
               onChange={(e) => setNewWord(e.target.value)}
-              placeholder="Özel yasaklı kelime / ifade ekle..."
-              className="min-h-[44px] min-w-[200px] flex-1 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65] focus:border-[#C91868] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]"
+              placeholder="Yasaklamak istediğin kelimeyi yaz..."
+              className="min-h-[40px] min-w-0 flex-1 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65] focus:border-[#C91868] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]"
             />
             <button
               type="submit"
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-[#C91868] px-3.5 text-xs font-extrabold text-white transition hover:bg-[#AD1258]"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl bg-[#C91868] px-3 text-xs font-extrabold text-white transition hover:bg-[#AD1258]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Kelime Ekle</span>
+              <span>Ekle</span>
             </button>
           </form>
 
@@ -505,271 +521,282 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
             </div>
           ) : (
             <p className="mt-2 text-[11px] font-semibold text-[#7D4B65] dark:text-[#B488A0]">
-              Henüz özel yasaklı kelime eklenmedi. Eklediğiniz kelimeler rumuz ve oyun yanıtlarında engellenir.
+              Özel yasaklı kelime yok. Eklediğin kelimeler kullanıcı adlarında ve cevaplarda yasaklanır.
             </p>
           )}
         </div>
       </section>
 
-      {/* 3. Hız Limiti (Flood) & Bağlantı & Bot & PIN Güvenliği */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* Flood / Rate Limit */}
-        <section className="space-y-3 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
-          <div className="flex items-center gap-2">
-            <Gauge className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+      {/* 3. Spama Karşı Hız Sınırı */}
+      <section className="space-y-3 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
+        <div className="flex items-center gap-2">
+          <Gauge className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+          <div>
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
-              Hız &amp; Flood Koruması (Rate Limit)
+              Spama Karşı Hız Sınırı
             </h3>
+            <p className="text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+              Birinin art arda çok hızlı mesaj/tıklama gönderip oyunu bozmasını önler.
+            </p>
           </div>
+        </div>
 
-          <div className="grid gap-2 sm:grid-cols-2">
-            <ToggleChip
-              checked={sec.rateLimitEnabled}
-              label="Flood Koruması"
-              hint="Saniyelik olay limiti"
-              activeTone="emerald"
-              onToggle={() => patchSecurity({ rateLimitEnabled: !sec.rateLimitEnabled })}
-            />
-            <ToggleChip
-              checked={sec.rateLimitExemptMods}
-              label="Moderatör Muafiyeti"
-              hint="Yayıncı hızlı tıklamada engellenmez"
-              activeTone="lime"
-              onToggle={() =>
-                patchSecurity({ rateLimitExemptMods: !sec.rateLimitExemptMods })
-              }
-            />
-          </div>
+        <div className="space-y-2">
+          <ToggleChip
+            checked={sec.rateLimitEnabled}
+            label="Hız Sınırı"
+            hint="Saniyede aşırı fazla işlem yapılmasını engeller."
+            activeTone="emerald"
+            onToggle={() => patchSecurity({ rateLimitEnabled: !sec.rateLimitEnabled })}
+          />
+          <ToggleChip
+            checked={sec.rateLimitExemptMods}
+            label="Yöneticiye Sınır Yok"
+            hint="Sen hızlı tıklasan bile sistem seni asla engellemez."
+            activeTone="lime"
+            onToggle={() =>
+              patchSecurity({ rateLimitExemptMods: !sec.rateLimitExemptMods })
+            }
+          />
+        </div>
 
-          <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[#C91868]/12 bg-white p-3 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]">
-            <div>
-              <label
-                htmlFor="sec-rate-max"
-                className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
-              >
-                Maks İstek / Saniye
-              </label>
-              <select
-                id="sec-rate-max"
-                value={sec.rateLimitMaxPerSec}
-                disabled={!sec.rateLimitEnabled}
-                onChange={(e) => patchSecurity({ rateLimitMaxPerSec: Number(e.target.value) })}
-                className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
-              >
-                {[5, 8, 10, 12, 15, 20, 30, 50].map((v) => (
-                  <option key={v} value={v}>
-                    {v} istek / sn
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="sec-rate-warn"
-                className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
-              >
-                Uyarı Hakkı
-              </label>
-              <select
-                id="sec-rate-warn"
-                value={sec.rateLimitWarnings}
-                disabled={!sec.rateLimitEnabled}
-                onChange={(e) => patchSecurity({ rateLimitWarnings: Number(e.target.value) })}
-                className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
-              >
-                {[1, 2, 3, 5, 8].map((v) => (
-                  <option key={v} value={v}>
-                    {v} uyarı
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="sec-rate-action"
-                className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
-              >
-                Aşım Eylemi
-              </label>
-              <select
-                id="sec-rate-action"
-                value={sec.rateLimitAction}
-                disabled={!sec.rateLimitEnabled}
-                onChange={(e) =>
-                  patchSecurity({
-                    rateLimitAction: e.target.value as SecuritySettings['rateLimitAction'],
-                  })
-                }
-                className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
-              >
-                <option value="warn-only">Sadece Uyar (Ban Yok)</option>
-                <option value="temp-ban">Geçici Engel Uygula</option>
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="sec-rate-ban-min"
-                className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
-              >
-                Geçici Engel Süresi
-              </label>
-              <select
-                id="sec-rate-ban-min"
-                value={sec.rateLimitBanMinutes}
-                disabled={!sec.rateLimitEnabled || sec.rateLimitAction !== 'temp-ban'}
-                onChange={(e) => patchSecurity({ rateLimitBanMinutes: Number(e.target.value) })}
-                className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
-              >
-                {[1, 2, 5, 10, 15, 30, 60].map((v) => (
-                  <option key={v} value={v}>
-                    {v} dakika
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </section>
-
-        {/* Bağlantı, Bot & PIN Güvenliği */}
-        <section className="space-y-3 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
-          <div className="flex items-center gap-2">
-            <Bot className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
-              Bağlantı, Bot &amp; PIN Güvenliği
-            </h3>
-          </div>
-
-          <div className="grid gap-2 sm:grid-cols-2">
-            <ToggleChip
-              checked={sec.botGuardEnabled}
-              label="Bot Koruması"
-              hint="Honeypot + form süresi denetimi"
-              activeTone="emerald"
-              onToggle={() => patchSecurity({ botGuardEnabled: !sec.botGuardEnabled })}
-            />
-            <ToggleChip
-              checked={sec.bruteForceEnabled}
-              label="PIN Brute-Force Kilidi"
-              hint="Hatalı PIN denemelerini kilitle"
-              activeTone="emerald"
-              onToggle={() => patchSecurity({ bruteForceEnabled: !sec.bruteForceEnabled })}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[#C91868]/12 bg-white p-3 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]">
-            <div>
-              <label
-                htmlFor="sec-max-ip"
-                className="mb-1 flex items-center gap-1 text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
-              >
-                <Wifi className="h-3 w-3" aria-hidden="true" />
-                IP Başına Maks Bağlantı
-              </label>
-              <select
-                id="sec-max-ip"
-                value={sec.maxConnectionsPerIp}
-                onChange={(e) => patchSecurity({ maxConnectionsPerIp: Number(e.target.value) })}
-                className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2.5 text-xs font-extrabold text-[#240B18] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
-              >
-                {[3, 5, 10, 15, 25, 50, 100].map((v) => (
-                  <option key={v} value={v}>
-                    {v} bağlantı / IP
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="sec-min-form"
-                className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
-              >
-                Min Form Süresi
-              </label>
-              <select
-                id="sec-min-form"
-                value={sec.minFormFillMs}
-                disabled={!sec.botGuardEnabled}
-                onChange={(e) => patchSecurity({ minFormFillMs: Number(e.target.value) })}
-                className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
-              >
-                {[0, 300, 600, 1000, 2000].map((v) => (
-                  <option key={v} value={v}>
-                    {v === 0 ? 'Süre sınırı yok' : `${v} ms`}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="sec-bf-attempts"
-                className="mb-1 flex items-center gap-1 text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
-              >
-                <KeyRound className="h-3 w-3" aria-hidden="true" />
-                Maks Hatalı PIN
-              </label>
-              <select
-                id="sec-bf-attempts"
-                value={sec.bruteForceMaxAttempts}
-                disabled={!sec.bruteForceEnabled}
-                onChange={(e) => patchSecurity({ bruteForceMaxAttempts: Number(e.target.value) })}
-                className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
-              >
-                {[3, 5, 8, 10, 15].map((v) => (
-                  <option key={v} value={v}>
-                    {v} deneme
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="sec-bf-lock-min"
-                className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
-              >
-                PIN Kilit Süresi
-              </label>
-              <select
-                id="sec-bf-lock-min"
-                value={sec.bruteForceLockMinutes}
-                disabled={!sec.bruteForceEnabled}
-                onChange={(e) => patchSecurity({ bruteForceLockMinutes: Number(e.target.value) })}
-                className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
-              >
-                {[1, 5, 10, 15, 30, 60].map((v) => (
-                  <option key={v} value={v}>
-                    {v} dakika
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {mod.bruteForceLockedCount > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                void onModAction({ kind: 'clear-brute-force-locks' });
-              }}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#B45309]/40 bg-[#FFF8EB] px-3 text-xs font-extrabold text-[#78350F] transition hover:brightness-95 dark:border-[#FBBF24]/35 dark:bg-[#3B2609] dark:text-[#FCD34D]"
+        <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[#C91868]/12 bg-white p-3 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]">
+          <div>
+            <label
+              htmlFor="sec-rate-max"
+              className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
             >
-              <Unlock className="h-4 w-4" aria-hidden="true" />
-              <span>Kilitli IP&apos;lerin PIN Kilidini Kaldır ({mod.bruteForceLockedCount})</span>
-            </button>
-          )}
+              Saniyede En Fazla İşlem
+            </label>
+            <select
+              id="sec-rate-max"
+              value={sec.rateLimitMaxPerSec}
+              disabled={!sec.rateLimitEnabled}
+              onChange={(e) => patchSecurity({ rateLimitMaxPerSec: Number(e.target.value) })}
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+            >
+              {[5, 8, 10, 12, 15, 20, 30, 50].map((v) => (
+                <option key={v} value={v}>
+                  {v} işlem / sn
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <form
-            onSubmit={handleChangePin}
-            className="flex flex-wrap items-center gap-2 rounded-xl border border-[#C91868]/12 bg-white p-2.5 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]"
+          <div>
+            <label
+              htmlFor="sec-rate-warn"
+              className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
+            >
+              Ceza Öncesi Uyarı
+            </label>
+            <select
+              id="sec-rate-warn"
+              value={sec.rateLimitWarnings}
+              disabled={!sec.rateLimitEnabled}
+              onChange={(e) => patchSecurity({ rateLimitWarnings: Number(e.target.value) })}
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+            >
+              {[1, 2, 3, 5, 8].map((v) => (
+                <option key={v} value={v}>
+                  {v} uyarı
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="sec-rate-action"
+              className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
+            >
+              Sınırı Aşana Ne Olsun?
+            </label>
+            <select
+              id="sec-rate-action"
+              value={sec.rateLimitAction}
+              disabled={!sec.rateLimitEnabled}
+              onChange={(e) =>
+                patchSecurity({
+                  rateLimitAction: e.target.value as SecuritySettings['rateLimitAction'],
+                })
+              }
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+            >
+              <option value="warn-only">Sadece Uyar</option>
+              <option value="temp-ban">Geçici Engelle</option>
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="sec-rate-ban-min"
+              className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
+            >
+              Geçici Engel Süresi
+            </label>
+            <select
+              id="sec-rate-ban-min"
+              value={sec.rateLimitBanMinutes}
+              disabled={!sec.rateLimitEnabled || sec.rateLimitAction !== 'temp-ban'}
+              onChange={(e) => patchSecurity({ rateLimitBanMinutes: Number(e.target.value) })}
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+            >
+              {[1, 2, 5, 10, 15, 30, 60].map((v) => (
+                <option key={v} value={v}>
+                  {v} dakika
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Bot, Bağlantı & Şifre Koruması */}
+      <section className="space-y-3 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
+        <div className="flex items-center gap-2">
+          <Bot className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+          <div>
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
+              Bot, Bağlantı &amp; Şifre Koruması
+            </h3>
+            <p className="text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+              Sahte bot girişlerini ve şifre deneme saldırılarını engeller.
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <ToggleChip
+            checked={sec.botGuardEnabled}
+            label="Otomatik Bot Koruması"
+            hint="Sahte giriş yapan otomatik yazılımları gizli tuzak ve hız kontrolüyle engeller."
+            activeTone="emerald"
+            onToggle={() => patchSecurity({ botGuardEnabled: !sec.botGuardEnabled })}
+          />
+          <ToggleChip
+            checked={sec.bruteForceEnabled}
+            label="Yanlış Şifre Koruması"
+            hint="Giriş şifresini art arda yanlış deneyen kişiyi geçici olarak kilitler."
+            activeTone="emerald"
+            onToggle={() => patchSecurity({ bruteForceEnabled: !sec.bruteForceEnabled })}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[#C91868]/12 bg-white p-3 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]">
+          <div>
+            <label
+              htmlFor="sec-max-ip"
+              className="mb-1 flex items-center gap-1 text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
+            >
+              <Wifi className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Aynı İnternetten Kişi</span>
+            </label>
+            <select
+              id="sec-max-ip"
+              value={sec.maxConnectionsPerIp}
+              onChange={(e) => patchSecurity({ maxConnectionsPerIp: Number(e.target.value) })}
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+            >
+              {[3, 5, 10, 15, 25, 50, 100].map((v) => (
+                <option key={v} value={v}>
+                  En fazla {v} kişi
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="sec-min-form"
+              className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
+            >
+              En Hızlı Giriş Süresi
+            </label>
+            <select
+              id="sec-min-form"
+              value={sec.minFormFillMs}
+              disabled={!sec.botGuardEnabled}
+              onChange={(e) => patchSecurity({ minFormFillMs: Number(e.target.value) })}
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+            >
+              {[0, 300, 600, 1000, 2000].map((v) => (
+                <option key={v} value={v}>
+                  {v === 0 ? 'Sınır yok' : `${v} ms`}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="sec-bf-attempts"
+              className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
+            >
+              Yanlış Şifre Hakkı
+            </label>
+            <select
+              id="sec-bf-attempts"
+              value={sec.bruteForceMaxAttempts}
+              disabled={!sec.bruteForceEnabled}
+              onChange={(e) => patchSecurity({ bruteForceMaxAttempts: Number(e.target.value) })}
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+            >
+              {[3, 5, 8, 10, 15].map((v) => (
+                <option key={v} value={v}>
+                  {v} deneme
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="sec-bf-lock-min"
+              className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
+            >
+              Kilit Süresi
+            </label>
+            <select
+              id="sec-bf-lock-min"
+              value={sec.bruteForceLockMinutes}
+              disabled={!sec.bruteForceEnabled}
+              onChange={(e) => patchSecurity({ bruteForceLockMinutes: Number(e.target.value) })}
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+            >
+              {[1, 5, 10, 15, 30, 60].map((v) => (
+                <option key={v} value={v}>
+                  {v} dakika
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {mod.bruteForceLockedCount > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              void onModAction({ kind: 'clear-brute-force-locks' });
+            }}
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#B45309]/40 bg-[#FFF8EB] px-3 text-xs font-extrabold text-[#78350F] transition hover:brightness-95 dark:border-[#FBBF24]/35 dark:bg-[#3B2609] dark:text-[#FCD34D]"
           >
+            <Unlock className="h-4 w-4" aria-hidden="true" />
+            <span>Kilitli Şifre Denemelerini Aç ({mod.bruteForceLockedCount})</span>
+          </button>
+        )}
+
+        <div className="rounded-xl border border-[#C91868]/12 bg-white p-3 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]">
+          <div className="mb-1.5 text-[11px] font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+            Yönetici Şifresini Değiştir
+          </div>
+          <p className="mb-2 text-[11px] font-semibold text-[#7D4B65] dark:text-[#B488A0]">
+            Bu senin yönetim paneline giriş şifrendir (en az 4 karakter).
+          </p>
+          <form onSubmit={handleChangePin} className="flex gap-2">
             <label htmlFor="sec-change-pin" className="sr-only">
-              Yeni Moderatör PIN Kodu
+              Yeni Yönetici Şifresi
             </label>
             <input
               id="sec-change-pin"
@@ -778,61 +805,62 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
               maxLength={64}
               value={newPin}
               onChange={(e) => setNewPin(e.target.value)}
-              placeholder="Yeni Mod PIN (min 4 karakter, örn: 1234)"
-              className="min-h-[44px] min-w-[180px] flex-1 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]"
+              placeholder="Yeni yönetici şifresi..."
+              className="min-h-[40px] min-w-0 flex-1 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]"
             />
             <button
               type="submit"
               disabled={newPin.trim().length < 4}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#C91868] px-3.5 text-xs font-extrabold text-white transition hover:bg-[#AD1258] disabled:opacity-50"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl bg-[#C91868] px-3 text-xs font-extrabold text-white transition hover:bg-[#AD1258] disabled:opacity-50"
             >
               <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>PIN Güncelle</span>
+              <span>Güncelle</span>
             </button>
           </form>
-        </section>
-      </div>
+        </div>
+      </section>
 
-      {/* 4. Engelleme Sistemi & Aktif Engeller Yönetimi */}
+      {/* 5. Engellenen Kişiler */}
       <section className="space-y-3 rounded-2xl border border-[#C91868]/20 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <Ban className="h-4 w-4 text-[#C81E3D] dark:text-[#FB7185]" aria-hidden="true" />
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
-                Engelleme Sistemi &amp; Aktif Engeller ({activeBans.length})
-              </h3>
-            </div>
-            <p className="mt-1 text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
-              Moderatör oturumları ve kendi IP adresiniz otomatik korunur; buradan tek tıkla engel kaldırabilirsiniz.
-            </p>
+        <div>
+          <div className="flex items-center gap-2">
+            <Ban className="h-4 w-4 text-[#C81E3D] dark:text-[#FB7185]" aria-hidden="true" />
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
+              Engellenen Kişiler ({activeBans.length})
+            </h3>
           </div>
+          <p className="mt-0.5 text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+            Senin kendi cihazın ve yönetici oturumun her zaman korunur; buradan tek tıkla engel kaldırabilirsin.
+          </p>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#C91868]/20 bg-white px-3 dark:border-[#FF6BB0]/25 dark:bg-[#200E19]">
-              <label
-                htmlFor="sec-default-ban-scope"
-                className="text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
-              >
-                Varsayılan Kapsam:
-              </label>
-              <select
-                id="sec-default-ban-scope"
-                value={sec.defaultBanScope}
-                onChange={(e) =>
-                  patchSecurity({
-                    defaultBanScope: e.target.value as SecuritySettings['defaultBanScope'],
-                  })
-                }
-                className="min-h-[36px] rounded-lg bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#C91868] dark:bg-[#2B1422] dark:text-[#FF6BB0]"
-              >
-                <option value="device">Yalnızca Cihaz (Aynı Wi-Fi dostu)</option>
-                <option value="ip-and-device">Cihaz + IP Adresi</option>
-              </select>
-            </div>
+        <div className="space-y-2 rounded-xl border border-[#C91868]/12 bg-white p-3 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]">
+          <label
+            htmlFor="sec-default-ban-scope"
+            className="block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
+          >
+            Varsayılan Engelleme Türü
+          </label>
+          <select
+            id="sec-default-ban-scope"
+            value={sec.defaultBanScope}
+            onChange={(e) =>
+              patchSecurity({
+                defaultBanScope: e.target.value as SecuritySettings['defaultBanScope'],
+              })
+            }
+            className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2.5 text-xs font-extrabold text-[#C91868] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FF6BB0]"
+          >
+            <option value="device">Sadece Cihaz (Aynı Wi-Fi&apos;daki diğerlerini etkilemez)</option>
+            <option value="ip-and-device">Cihaz + İnternet (IP Adresi)</option>
+          </select>
 
-            {activeBans.length > 0 &&
-              (confirmClearAll ? (
+          {activeBans.length > 0 &&
+            (confirmClearAll ? (
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span className="text-[11px] font-bold text-[#240B18] dark:text-[#FCEEF5]">
+                  Tüm engeller kaldırılsın mı?
+                </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -841,47 +869,47 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
                       soundEngine.playChime();
                       void onModAction({ kind: 'clear-all-bans' });
                     }}
-                    className="min-h-[44px] rounded-xl bg-[#C81E3D] px-3 text-xs font-extrabold text-white"
+                    className="min-h-[36px] rounded-lg bg-[#C81E3D] px-3 text-xs font-extrabold text-white"
                   >
-                    Hepsini Kaldır
+                    Evet, Kaldır
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmClearAll(false)}
-                    className="min-h-[44px] rounded-xl border border-[#C91868]/20 bg-white px-2.5 text-xs font-bold text-[#5F2F48] dark:border-[#FF6BB0]/25 dark:bg-[#200E19] dark:text-[#DAB5C9]"
+                    className="min-h-[36px] rounded-lg bg-[#FDF2F7] px-2.5 text-xs font-bold text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]"
                   >
                     İptal
                   </button>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmClearAll(true)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#C81E3D]/30 bg-white px-3 text-xs font-extrabold text-[#C81E3D] transition hover:bg-[#FFF0F3] dark:border-[#FB7185]/35 dark:bg-[#200E19] dark:text-[#FDA4AF] dark:hover:bg-[#43121E]"
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Tüm Engelleri Temizle</span>
-                </button>
-              ))}
-          </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClearAll(true)}
+                className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#C81E3D]/30 bg-[#FFF0F3] px-3 text-xs font-extrabold text-[#C81E3D] transition hover:brightness-95 dark:border-[#FB7185]/35 dark:bg-[#43121E] dark:text-[#FDA4AF]"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Tüm Engelleri Temizle</span>
+              </button>
+            ))}
         </div>
 
         {activeBans.length === 0 ? (
           <div className="flex items-center gap-2 rounded-xl border border-[#0C7A4D]/25 bg-[#E6FAF1] px-3.5 py-3 text-xs font-bold text-[#06472C] dark:border-[#34D399]/30 dark:bg-[#0D3826] dark:text-[#6EE7B7]">
             <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Şu anda engellenmiş hiçbir kullanıcı veya cihaz yok.</span>
+            <span>Şu anda engellenmiş kimse yok.</span>
           </div>
         ) : (
           <div className="space-y-2">
             {activeBans.map((ban) => (
               <div
                 key={ban.id}
-                className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#C91868]/15 bg-white px-3.5 py-2.5 dark:border-[#FF6BB0]/18 dark:bg-[#200E19]"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C91868]/15 bg-white px-3 py-2.5 dark:border-[#FF6BB0]/18 dark:bg-[#200E19]"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
-                      {ban.nickname ? ban.nickname : 'Anonim / Bağlantı'}
+                      {ban.nickname ? ban.nickname : 'İsimsiz / Bağlantı'}
                     </span>
                     <span className="rounded-md bg-[#FCE9F2] px-2 py-0.5 text-[10px] font-extrabold text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]">
                       {formatBanScope(ban.scope)}
@@ -895,9 +923,6 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
                     >
                       {formatBanExpiry(ban, serverNow)}
                     </span>
-                    <span className="font-scoreboard text-[10px] font-semibold text-[#7D4B65] dark:text-[#B488A0]">
-                      #{ban.ipHint}
-                    </span>
                   </div>
                   <p className="text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
                     {ban.reason}
@@ -910,10 +935,10 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
                     soundEngine.playChime();
                     void onModAction({ kind: 'unban-record', banId: ban.id });
                   }}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#0C7A4D]/35 bg-[#E6FAF1] px-3 text-xs font-extrabold text-[#06472C] transition hover:brightness-95 dark:border-[#34D399]/35 dark:bg-[#0D3826] dark:text-[#6EE7B7]"
+                  className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-[#0C7A4D]/35 bg-[#E6FAF1] px-2.5 text-xs font-extrabold text-[#06472C] transition hover:brightness-95 dark:border-[#34D399]/35 dark:bg-[#0D3826] dark:text-[#6EE7B7]"
                 >
                   <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Engeli Kaldır</span>
+                  <span>Kaldır</span>
                 </button>
               </div>
             ))}
@@ -921,17 +946,17 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
         )}
       </section>
 
-      {/* 5. Güvenlik & Moderasyon Denetim Kayıtları */}
+      {/* 6. Son İşlem Geçmişi */}
       <section className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-3 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
         <button
           type="button"
           onClick={() => setShowAuditLogs((v) => !v)}
           aria-expanded={showAuditLogs}
-          className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-2 text-xs font-extrabold uppercase tracking-wider text-[#5F2F48] hover:text-[#240B18] dark:text-[#DAB5C9] dark:hover:text-[#FCEEF5]"
+          className="flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl px-2 text-xs font-extrabold uppercase tracking-wider text-[#5F2F48] hover:text-[#240B18] dark:text-[#DAB5C9] dark:hover:text-[#FCEEF5]"
         >
           <span className="inline-flex items-center gap-2">
             <Activity className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
-            <span>Son Güvenlik &amp; Moderasyon Kayıtları ({auditLogs.length})</span>
+            <span>Son İşlem Geçmişi ({auditLogs.length})</span>
           </span>
           {showAuditLogs ? (
             <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -950,9 +975,9 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
               auditLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C91868]/10 bg-white px-3 py-2 text-[11px] dark:border-[#FF6BB0]/15 dark:bg-[#200E19]"
+                  className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[#C91868]/10 bg-white px-3 py-2 text-[11px] dark:border-[#FF6BB0]/15 dark:bg-[#200E19]"
                 >
-                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     <span className="font-scoreboard font-bold text-[#7D4B65] dark:text-[#B488A0]">
                       {formatTimeShort(log.createdAt)}
                     </span>
@@ -963,9 +988,6 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
                       {log.detail}
                     </span>
                   </div>
-                  <span className="font-scoreboard text-[10px] font-semibold text-[#7D4B65] dark:text-[#B488A0]">
-                    {log.actor.slice(0, 12)}
-                  </span>
                 </div>
               ))
             )}
