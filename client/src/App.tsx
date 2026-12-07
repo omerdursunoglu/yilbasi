@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Ban } from 'lucide-react';
 import { useGameClient } from './hooks/useGameClient.js';
+import { AuroraStage } from './components/ui/AuroraStage.js';
 import { TopBar } from './components/TopBar.js';
 import { JoinScreen } from './components/JoinScreen.js';
 import { ModLoginModal } from './components/ModLoginModal.js';
@@ -37,7 +38,7 @@ export function App() {
   } = useGameClient();
 
   const [modModalOpen, setModModalOpen] = useState(false);
-  const [modDrawerOpen, setModDrawerOpen] = useState(true);
+  const [modDrawerOpen, setModDrawerOpen] = useState(false);
   const [dismissedCelebrationAt, setDismissedCelebrationAt] = useState<number | null>(null);
 
   const isMod = Boolean(roomState?.mod?.authenticated);
@@ -51,20 +52,23 @@ export function App() {
 
   if (bannedReason) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#090612] p-6 text-center">
-        <div className="manifest-card max-w-md rounded-3xl border-rose-500/40 p-8">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/20 text-rose-400">
-            <Ban className="h-8 w-8" />
+      <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[#08080A] p-6 text-center">
+        <AuroraStage />
+        <div className="vip-stage-card relative z-10 max-w-md rounded-2xl border-[#FF2E54]/45 p-8">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-[#FF2E54]/40 bg-[#FF2E54]/15 text-[#FF2E54]">
+            <Ban className="h-7 w-7" />
           </div>
-          <h1 className="font-display text-2xl font-extrabold text-white">Erişim Engellendi</h1>
-          <p className="mt-2 text-sm text-purple-200/80">{bannedReason}</p>
+          <h1 className="font-display text-2xl font-extrabold text-[#F8F5EE]">Erişim Engellendi</h1>
+          <p className="mt-2 text-sm text-[#B8B4AC]">{bannedReason}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-dvh w-full flex-col overflow-x-hidden bg-[radial-gradient(ellipse_at_top,_rgba(157,78,221,0.22),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(255,46,147,0.16),_transparent_50%)] bg-[#090612]">
+    <div className="relative flex min-h-dvh w-full flex-col overflow-x-hidden bg-[#08080A] text-[#F8F5EE]">
+      <AuroraStage />
+
       <TopBar
         roomState={roomState}
         connected={connected}
@@ -72,6 +76,7 @@ export function App() {
         onOpenModLogin={() => setModModalOpen(true)}
         onToggleModDrawer={() => setModDrawerOpen((v) => !v)}
         modDrawerOpen={modDrawerOpen}
+        onModAction={sendModAction}
       />
 
       {roomState && isMod && (
@@ -89,14 +94,14 @@ export function App() {
       {toast && (
         <div className="pointer-events-none fixed bottom-4 left-1/2 z-50 w-[92%] max-w-md -translate-x-1/2">
           <div
-            className={`rounded-2xl border px-4 py-3 text-center text-xs font-bold shadow-2xl backdrop-blur-md sm:text-sm ${
+            className={`rounded-xl border px-4 py-3 text-center text-xs font-bold shadow-2xl backdrop-blur-xl sm:text-sm ${
               toast.type === 'error'
-                ? 'border-rose-500/50 bg-rose-950/95 text-rose-100'
+                ? 'border-[#FF2E54]/60 bg-[#1B0B10]/95 text-[#FF9CAE]'
                 : toast.type === 'warning'
-                  ? 'border-amber-400/50 bg-amber-950/95 text-amber-100'
+                  ? 'border-[#F4C95D]/60 bg-[#1C1609]/95 text-[#F4C95D]'
                   : toast.type === 'success'
-                    ? 'border-[#06D6A0]/50 bg-[#07261C]/95 text-[#06D6A0]'
-                    : 'border-[#FF2E93]/40 bg-[#1B0E33]/95 text-white'
+                    ? 'border-[#22E58B]/55 bg-[#091A13]/95 text-[#22E58B]'
+                    : 'border-[#C8FF00]/45 bg-[#12160A]/95 text-[#F8F5EE]'
             }`}
           >
             {toast.text}
@@ -104,7 +109,7 @@ export function App() {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 sm:px-5 sm:py-7">
+      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-5 sm:py-6">
         {!isJoined ? (
           <JoinScreen
             roomState={roomState}
@@ -115,7 +120,7 @@ export function App() {
         ) : (
           roomState && (
             <>
-              {/* Güvenli Mod Ön-Onay Kartları (Ece'nin iPad'inde oyunun hemen üstünde) */}
+              {/* Güvenli Mod Ön-Onay Kartları */}
               {isMod && roomState.mod && (
                 <ModPendingQueue items={roomState.mod.pendingQueue} onModAction={sendModAction} />
               )}
@@ -123,8 +128,8 @@ export function App() {
               {/* AFK / İzleyici Geri Dönüş Çubuğu */}
               {roomState.me?.isAfk && <AfkBanner onReturn={returnFromAfk} />}
 
-              <div className="grid gap-5 lg:grid-cols-12">
-                {/* Ana Oyun Alanı (Ece dahil tüm oyuncular için eşit) */}
+              <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+                {/* Ana Sahne Alanı */}
                 <section className="min-w-0 lg:col-span-8">
                   {roomState.roomPhase === 'safe-waiting' && (
                     <SafeWaitingScreen notice={roomState.panicNotice} />
@@ -218,7 +223,7 @@ export function App() {
                   )}
                 </section>
 
-                {/* Canlı Sıralama Paneli */}
+                {/* Podyum & Canlı Sıralama Sütunu */}
                 <div className="min-w-0 lg:col-span-4">
                   <LeaderboardPanel roomState={roomState} />
                 </div>

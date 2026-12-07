@@ -1,6 +1,7 @@
-import { Users } from 'lucide-react';
+import { ScanEye } from 'lucide-react';
 import type { ActionAck, GameActionInput, WhoAmongUsPublicState } from '@yilbasi/shared';
 import { RoundTimerBar } from './RoundTimerBar.js';
+import { soundEngine } from '../../lib/soundEngine.js';
 
 interface Props {
   state: WhoAmongUsPublicState;
@@ -14,12 +15,13 @@ export function WhoAmongUsView({ state, serverNow, isPaused, isAfk, onAction }: 
   const isReveal = state.phase === 'reveal' || state.phase === 'finished';
 
   return (
-    <div className="manifest-card-glow space-y-5 rounded-3xl p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF70A6]/20 px-3 py-1 text-xs font-extrabold text-[#FF70A6]">
-          <Users className="h-3.5 w-3.5" /> Bizden Kim?
-        </span>
-        <span className="font-display text-xs font-bold text-purple-200/80">
+    <div className="vip-stage-card space-y-6 rounded-2xl p-5 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F8F5EE]/10 pb-3.5">
+        <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#F4C95D]">
+          <ScanEye className="h-4 w-4" />
+          <span>Bizden Kim? • Canlı Oylama</span>
+        </div>
+        <span className="font-scoreboard rounded-lg border border-[#F8F5EE]/10 bg-[#111115] px-2.5 py-1 text-xs font-bold text-[#B8B4AC]">
           Soru {state.roundNumber} / {state.totalRounds}
         </span>
       </div>
@@ -31,7 +33,7 @@ export function WhoAmongUsView({ state, serverNow, isPaused, isAfk, onAction }: 
         isPaused={isPaused}
       />
 
-      <h2 className="font-display text-xl font-extrabold text-white sm:text-2xl">
+      <h2 className="font-display text-2xl font-extrabold leading-tight text-[#F8F5EE] sm:text-3xl">
         {state.prompt}
       </h2>
 
@@ -45,17 +47,18 @@ export function WhoAmongUsView({ state, serverNow, isPaused, isAfk, onAction }: 
                   key={cand.id}
                   type="button"
                   disabled={state.myVoteTargetId !== null || isAfk || isPaused}
-                  onClick={() =>
+                  onClick={() => {
+                    soundEngine.playPop();
                     void onAction({
                       kind: 'who-among-us:vote',
                       roundId: state.roundId,
                       candidateId: cand.id,
-                    })
-                  }
-                  className={`min-h-[48px] rounded-2xl border px-3 text-sm font-bold transition ${
+                    });
+                  }}
+                  className={`min-h-[56px] rounded-xl border px-3 text-sm font-bold transition active:scale-[0.97] sm:text-base ${
                     isMine
-                      ? 'border-[#FF2E93] bg-[#FF2E93]/25 text-white'
-                      : 'border-white/15 bg-[#120926] text-purple-100 hover:border-[#FF70A6]'
+                      ? 'border-[#C8FF00] bg-[#C8FF00]/16 text-[#C8FF00]'
+                      : 'border-[#F8F5EE]/12 bg-[#111115] text-[#F8F5EE] hover:border-[#F4C95D]/60 hover:bg-[#22222B]'
                   } disabled:cursor-default`}
                 >
                   {cand.nickname}
@@ -64,7 +67,7 @@ export function WhoAmongUsView({ state, serverNow, isPaused, isAfk, onAction }: 
             })}
           </div>
           {state.myVoteTargetId && (
-            <p className="text-center text-xs font-bold text-[#06D6A0]">
+            <p className="text-center text-xs font-bold text-[#22E58B]">
               Oyun kaydedildi! ({state.votedPlayerIds.length} kişi oy verdi)
             </p>
           )}
@@ -78,24 +81,27 @@ export function WhoAmongUsView({ state, serverNow, isPaused, isAfk, onAction }: 
             return (
               <div
                 key={item.candidateId}
-                className={`rounded-2xl border p-3.5 ${
+                className={`rounded-xl border p-4 ${
                   isWin
-                    ? 'border-[#FFD166] bg-[#FFD166]/15'
-                    : 'border-white/10 bg-[#120926]'
+                    ? 'border-[#F4C95D] bg-[#F4C95D]/14'
+                    : 'border-[#F8F5EE]/10 bg-[#111115]'
                 }`}
               >
-                <div className="flex items-center justify-between text-sm font-bold">
-                  <span className="text-white">
-                    {item.nickname} {isWin && '👑'}
+                <div className="flex items-center justify-between text-sm font-bold sm:text-base">
+                  <span className="text-[#F8F5EE]">
+                    {item.nickname} {isWin && <span className="text-[#F4C95D]">★</span>}
                   </span>
-                  <span className="text-[#FFD166]">
+                  <span className="font-scoreboard text-[#F4C95D]">
                     {item.votes} oy ({item.percentage}%)
                   </span>
                 </div>
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#08080A]">
                   <div
-                    className={`h-full rounded-full ${isWin ? 'bg-[#FFD166]' : 'bg-[#FF2E93]/70'}`}
-                    style={{ width: `${item.percentage}%` }}
+                    className="h-full rounded-full transition-[width] duration-500"
+                    style={{
+                      width: `${item.percentage}%`,
+                      backgroundColor: isWin ? '#F4C95D' : '#C8FF00',
+                    }}
                   />
                 </div>
               </div>

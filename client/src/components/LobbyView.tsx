@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Crown, SlidersHorizontal, Sparkles, Users, X } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Check, Copy, Play, SlidersHorizontal, Users, X } from 'lucide-react';
 import {
   GAME_CATALOG,
   GAME_IDS,
@@ -9,6 +10,11 @@ import {
   type RoomPublicState,
 } from '@yilbasi/shared';
 import { GameSettingsPanel } from './GameSettingsPanel.js';
+import { BorderBeam } from './ui/BorderBeam.js';
+import { SpotlightTiltCard } from './ui/SpotlightTiltCard.js';
+import { VipAvatarBadge } from './ui/VipAvatarBadge.js';
+import { GameIcon, STAGE_GAME_THEME } from './ui/GameIcon.js';
+import { soundEngine } from '../lib/soundEngine.js';
 
 interface LobbyViewProps {
   roomState: RoomPublicState;
@@ -51,130 +57,328 @@ function summarizeGameSettings(gameId: GameId, all: AllGameSettings): string {
 
 export function LobbyView({ roomState, onStartGame, onModAction }: LobbyViewProps) {
   const isMod = Boolean(roomState.mod?.authenticated);
+  const [featuredGameId, setFeaturedGameId] = useState<GameId>('manifest-arena');
   const [editingGameId, setEditingGameId] = useState<GameId | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const featuredGame = GAME_CATALOG[featuredGameId];
+  const featuredTheme = STAGE_GAME_THEME[featuredGameId];
+  const deckGames = GAME_IDS.filter((gid) => gid !== featuredGameId);
+
+  const handleCopyInvite = async () => {
+    soundEngine.playChime();
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2400);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
 
   return (
     <div className="space-y-5">
-      <div className="manifest-card-glow rounded-3xl p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF2E93]/20 px-3 py-1 text-xs font-bold text-[#FF70A6]">
-              <Sparkles className="h-3.5 w-3.5" /> Lobi Hazır
-            </span>
-            <h2 className="font-display mt-2 text-2xl font-extrabold text-white sm:text-3xl">
-              Hoş Geldin, {roomState.me?.nickname}! 🥂
-            </h2>
-            <p className="mt-1 text-sm text-purple-200/80">
+      {/* 1. VIP Karşılama & Sahne Oyuncuları Bento Kartı */}
+      <section className="vip-surface rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#C8FF00]">
+              <span className="h-2 w-2 rounded-full bg-[#C8FF00] shadow-[0_0_8px_rgba(200,255,0,0.85)]" />
+              <span>SAHNE LOBİSİ HAZIR</span>
+            </div>
+            <h1 className="font-display mt-2 text-2xl font-extrabold text-[#F8F5EE] sm:text-3xl">
+              Hoş Geldin, {roomState.me?.nickname}
+            </h1>
+            <p className="mt-1.5 max-w-xl text-sm text-[#B8B4AC]">
               {isMod
-                ? 'Aşağıdan bir oyun seçip hemen başlatabilirsin veya üstteki Ece Panelini açabilirsin.'
-                : 'Ece birazdan ilk oyunu başlatacak. Hazırda bekle!'}
+                ? 'Aşağıdaki oyun destesinden bir sahne seç, ana sahnede incele ve tek dokunuşla yayını başlat.'
+                : 'Ece birazdan gecenin sıradaki oyununu sahneye alacak. VIP biletin aktif, hazırda bekle.'}
             </p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-[#120926] px-4 py-3 text-center">
-            <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-purple-200/75">
-              <Users className="h-4 w-4 text-[#06D6A0]" /> Hazır Oyuncu
-            </div>
-            <div className="font-display mt-0.5 text-2xl font-extrabold text-[#FFD166]">
-              {roomState.players.length}
-            </div>
-          </div>
-        </div>
 
-        {/* Oyuncu rozetleri */}
-        <div className="mt-4 flex flex-wrap gap-2">
-          {roomState.players.map((p) => (
-            <span
-              key={p.id}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#110824] px-3 py-1.5 text-xs font-bold text-white"
-            >
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: p.avatarColor }} />
-              {p.nickname}
-              {p.isModeratorPlayer && <Crown className="h-3.5 w-3.5 text-[#FFD166]" />}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Moderatör Seçili Oyun Ayarları */}
-      {isMod && editingGameId && (
-        <div className="space-y-2 rounded-3xl border border-[#FFD166]/40 bg-[#140A26] p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-[#FFD166]">
-              Oyun Ayarları Düzenleniyor
-            </span>
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setEditingGameId(null)}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-white/15 px-2.5 text-xs font-bold text-purple-200 hover:bg-white/10"
+              onClick={() => void handleCopyInvite()}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 text-xs font-extrabold transition active:scale-95 ${
+                copiedLink
+                  ? 'border-[#22E58B]/50 bg-[#22E58B]/15 text-[#22E58B]'
+                  : 'border-[#F8F5EE]/15 bg-[#18181F] text-[#F8F5EE] hover:border-[#F4C95D]/50 hover:text-[#F4C95D]'
+              }`}
             >
-              <X className="h-3.5 w-3.5" /> Kapat
+              {copiedLink ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              <span>{copiedLink ? 'Link Kopyalandı' : 'Davet Linkini Kopyala'}</span>
             </button>
-          </div>
-          <GameSettingsPanel
-            gameId={editingGameId}
-            allSettings={roomState.gameSettings}
-            onModAction={onModAction}
-          />
-        </div>
-      )}
 
-      {/* 6 Yılbaşı Oyun Kartı */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {GAME_IDS.map((gid) => {
-          const g = GAME_CATALOG[gid];
-          const isEditing = editingGameId === gid;
-          return (
-            <div
-              key={gid}
-              className="manifest-card flex flex-col justify-between rounded-2xl p-4 transition hover:border-white/25"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[#120A24]"
-                    style={{ backgroundColor: g.accentHex }}
-                  >
-                    {g.badge}
-                  </span>
-                  <span className="text-[11px] font-semibold text-purple-200/60">
-                    Min. {g.minPlayers} kişi
+            <div className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#F8F5EE]/10 bg-[#18181F] px-3">
+              <Users className="h-4 w-4 text-[#F4C95D]" />
+              <span className="font-scoreboard text-sm font-extrabold text-[#F8F5EE]">
+                {roomState.players.length}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* VIP Sahne Oyuncu Kartları */}
+        <div className="mt-5 flex flex-wrap gap-2">
+          {roomState.players.map((p) => {
+            const isMe = p.id === roomState.me?.playerId;
+            return (
+              <div
+                key={p.id}
+                className={`inline-flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 transition ${
+                  isMe
+                    ? 'border-[#C8FF00]/45 bg-[#C8FF00]/8'
+                    : 'border-[#F8F5EE]/10 bg-[#18181F]'
+                }`}
+              >
+                <VipAvatarBadge
+                  nickname={p.nickname}
+                  isModeratorPlayer={p.isModeratorPlayer}
+                  isMe={isMe}
+                  isAfk={p.isAfk}
+                  isConnected={p.isConnected}
+                  size="sm"
+                />
+                <div className="flex flex-col leading-tight">
+                  <span className="text-xs font-bold text-[#F8F5EE]">{p.nickname}</span>
+                  <span className="text-[10px] font-medium text-[#9A958E]">
+                    {p.isModeratorPlayer
+                      ? 'Sahne Sunucusu'
+                      : isMe
+                        ? 'Sen'
+                        : p.isAfk
+                          ? 'İzleyici'
+                          : 'VIP Oyuncu'}
                   </span>
                 </div>
-                <h3 className="font-display mt-2.5 text-lg font-extrabold text-white">{g.title}</h3>
-                <p className="text-xs font-semibold text-[#FFD166]">{g.subtitle}</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-purple-200/75">{g.description}</p>
-                <p className="mt-2 rounded-xl border border-white/10 bg-[#110824] px-2.5 py-1.5 text-[11px] font-semibold text-purple-200/80">
-                  {summarizeGameSettings(gid, roomState.gameSettings)}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 2. GECENİN ANA SAHNESİ (Hero Spotlight Kartı + BorderBeam + 3D Tilt) */}
+      <section aria-label="Gecenin Ana Sahnesi">
+        <SpotlightTiltCard
+          spotlightColor={featuredTheme.accentSoft}
+          className="vip-stage-card rounded-2xl"
+        >
+          <BorderBeam
+            colorFrom={featuredTheme.accent}
+            colorTo="#C8FF00"
+            durationSec={6.5}
+          />
+
+          <div className="relative z-10 p-5 sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F8F5EE]/10 pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border"
+                  style={{
+                    borderColor: `${featuredTheme.accent}55`,
+                    backgroundColor: featuredTheme.accentSoft,
+                    color: featuredTheme.accent,
+                  }}
+                >
+                  <GameIcon gameId={featuredGameId} className="h-5 w-5" />
+                </span>
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#F4C95D]">
+                    GECENİN ANA SAHNESİ
+                  </div>
+                  <div className="text-xs font-semibold text-[#B8B4AC]">
+                    {featuredTheme.formatLabel} • Min. {featuredGame.minPlayers} kişi
+                  </div>
+                </div>
+              </div>
+
+              <span className="font-scoreboard rounded-lg border border-[#F8F5EE]/10 bg-[#111115] px-2.5 py-1 text-[11px] font-bold text-[#B8B4AC]">
+                {summarizeGameSettings(featuredGameId, roomState.gameSettings)}
+              </span>
+            </div>
+
+            <div className="mt-5 grid gap-5 md:grid-cols-12 md:items-end">
+              <div className="md:col-span-7">
+                <motion.h2
+                  key={featuredGame.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25 }}
+                  className="font-display text-2xl font-extrabold text-[#F8F5EE] sm:text-4xl"
+                >
+                  {featuredGame.title}
+                </motion.h2>
+                <p
+                  className="mt-1 text-sm font-bold"
+                  style={{ color: featuredTheme.accent }}
+                >
+                  {featuredGame.subtitle}
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-[#B8B4AC]">
+                  {featuredGame.description}
                 </p>
               </div>
 
-              {isMod && (
-                <div className="mt-4 flex gap-2">
+              <div className="flex flex-wrap items-center gap-2.5 md:col-span-5 md:justify-end">
+                {isMod ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playChime();
+                        void onStartGame(featuredGameId);
+                      }}
+                      className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#F4C95D] px-6 text-sm font-extrabold uppercase tracking-wider text-[#08080A] shadow-[0_12px_28px_-10px_rgba(244,201,93,0.55)] transition hover:brightness-105 active:scale-[0.97] md:flex-initial"
+                    >
+                      <Play className="h-4 w-4 fill-current" />
+                      <span>SAHNEYİ BAŞLAT</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playPop();
+                        setEditingGameId(editingGameId === featuredGameId ? null : featuredGameId);
+                      }}
+                      aria-label="Oyun Ayarları"
+                      className={`inline-flex min-h-[52px] items-center gap-1.5 rounded-xl border px-4 text-xs font-bold transition active:scale-95 ${
+                        editingGameId === featuredGameId
+                          ? 'border-[#C8FF00] bg-[#C8FF00]/15 text-[#C8FF00]'
+                          : 'border-[#F8F5EE]/15 bg-[#111115] text-[#F8F5EE] hover:border-[#F4C95D]/50'
+                      }`}
+                    >
+                      <SlidersHorizontal className="h-4 w-4" />
+                      <span>Ayarlar</span>
+                    </button>
+                  </>
+                ) : (
+                  <div className="rounded-xl border border-[#F8F5EE]/10 bg-[#111115] px-4 py-3 text-xs font-semibold text-[#B8B4AC]">
+                    Seçili oyun önizlemesi • Başlatmak için Ece bekleniyor
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {isMod && editingGameId === featuredGameId && (
+              <div className="mt-5 border-t border-[#F8F5EE]/10 pt-4">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#C8FF00]">
+                    Canlı Sahne Ayarları
+                  </span>
                   <button
                     type="button"
-                    onClick={() => void onStartGame(gid)}
-                    className="min-h-[44px] flex-1 rounded-xl bg-white/10 px-3 text-xs font-extrabold text-white transition hover:bg-[#FF2E93]"
+                    onClick={() => setEditingGameId(null)}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#F8F5EE]/12 px-2.5 text-xs font-bold text-[#B8B4AC] hover:text-[#F8F5EE]"
                   >
-                    Bu Oyunu Başlat
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingGameId(isEditing ? null : gid)}
-                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
-                      isEditing
-                        ? 'border-[#FFD166] bg-[#FFD166]/20 text-[#FFD166]'
-                        : 'border-white/15 bg-white/5 text-purple-100 hover:border-white/30'
-                    }`}
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                    <span>Ayarlar</span>
+                    <X className="h-3.5 w-3.5" /> Kapat
                   </button>
                 </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                <GameSettingsPanel
+                  gameId={featuredGameId}
+                  allSettings={roomState.gameSettings}
+                  onModAction={onModAction}
+                />
+              </div>
+            )}
+          </div>
+        </SpotlightTiltCard>
+      </section>
+
+      {/* 3. ASİMETRİK BENTO OYUN DESTESİ (Sıradan 2x3 kutu düzeni & tekrar eden butonlar yok) */}
+      <section aria-label="Diğer Parti Oyunları" className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h3 className="font-display text-sm font-extrabold uppercase tracking-[0.14em] text-[#B8B4AC]">
+            Sahne Destesi — İncelemek İçin Seç
+          </h3>
+          <span className="font-scoreboard text-[11px] font-bold text-[#9A958E]">
+            {GAME_IDS.length} OYUN
+          </span>
+        </div>
+
+        {/* Mobilde yatay akıcı deste, geniş ekranda asimetrik 6 sütunlu bento (ilk 2 geniş 3-col, son 3 kompakt 2-col) */}
+        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-6 md:overflow-visible md:pb-0">
+          {deckGames.map((gid, idx) => {
+            const g = GAME_CATALOG[gid];
+            const theme = STAGE_GAME_THEME[gid];
+            const isWideBento = idx < 2;
+
+            return (
+              <div
+                key={gid}
+                onMouseEnter={() => {
+                  if (isMod) setFeaturedGameId(gid);
+                }}
+                className={`min-w-[260px] snap-start sm:min-w-[290px] md:min-w-0 ${
+                  isWideBento ? 'md:col-span-3' : 'md:col-span-2'
+                }`}
+              >
+                <SpotlightTiltCard
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${g.title} oyununu ana sahneye al`}
+                  spotlightColor={theme.accentSoft}
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setFeaturedGameId(gid);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      soundEngine.playPop();
+                      setFeaturedGameId(gid);
+                    }
+                  }}
+                  className="vip-surface group flex h-full cursor-pointer flex-col justify-between rounded-2xl p-4 text-left transition hover:border-[#F4C95D]/45 active:scale-[0.98]"
+                >
+                  {/* Üst ince vurgu çizgisi */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-4 top-0 h-[2px] rounded-full opacity-75 transition-opacity group-hover:opacity-100"
+                    style={{ backgroundColor: theme.accent }}
+                  />
+
+                  <div className="relative z-10">
+                    <div className="flex items-start justify-between gap-3">
+                      <div
+                        className="flex h-11 w-11 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-105"
+                        style={{
+                          borderColor: `${theme.accent}40`,
+                          backgroundColor: theme.accentSoft,
+                          color: theme.accent,
+                        }}
+                      >
+                        <GameIcon gameId={gid} className="h-5 w-5" />
+                      </div>
+                      <span className="font-scoreboard text-[11px] font-bold text-[#9A958E]">
+                        Min {g.minPlayers}
+                      </span>
+                    </div>
+
+                    <h4 className="font-display mt-3.5 text-lg font-extrabold text-[#F8F5EE] group-hover:text-[#F4C95D]">
+                      {g.title}
+                    </h4>
+                    <p className="mt-0.5 text-xs font-semibold" style={{ color: theme.accent }}>
+                      {g.subtitle}
+                    </p>
+                    {isWideBento && (
+                      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#B8B4AC]">
+                        {g.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="relative z-10 mt-4 flex items-center justify-between border-t border-[#F8F5EE]/8 pt-3 text-[11px] font-semibold text-[#9A958E]">
+                    <span className="truncate pr-2">{theme.formatLabel}</span>
+                    <span className="shrink-0 font-bold text-[#F4C95D] opacity-80 transition group-hover:opacity-100">
+                      Sahneye Al →
+                    </span>
+                  </div>
+                </SpotlightTiltCard>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

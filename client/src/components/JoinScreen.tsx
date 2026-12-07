@@ -1,7 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { Clock, Lock, Shield, Sparkles } from 'lucide-react';
+import { ArrowRight, Clock, Crown, Lock, ShieldCheck, Ticket } from 'lucide-react';
 import type { ActionAck, RoomPublicState } from '@yilbasi/shared';
+import { BorderBeam } from './ui/BorderBeam.js';
+import { soundEngine } from '../lib/soundEngine.js';
 
 interface JoinScreenProps {
   roomState: RoomPublicState | null;
@@ -26,6 +28,7 @@ export function JoinScreen({ roomState, connected, onJoin, onOpenModLogin }: Joi
       setError('Rumuz en az 2 karakter olmalıdır.');
       return;
     }
+    soundEngine.playPop();
     setSubmitting(true);
     const res = await onJoin({
       nickname: nickname.trim(),
@@ -33,28 +36,35 @@ export function JoinScreen({ roomState, connected, onJoin, onOpenModLogin }: Joi
       formOpenedAt: openedAtRef.current,
     });
     setSubmitting(false);
-    if (!res.ok && res.message) {
+    if (res.ok) {
+      soundEngine.playChime();
+    } else if (res.message) {
       setError(res.message);
     }
   };
 
   if (isWaiting) {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center justify-center px-4 py-10 text-center">
+      <div className="mx-auto flex max-w-md flex-col items-center justify-center px-2 py-10 text-center">
         <motion.div
-          initial={{ scale: 0.94, opacity: 0 }}
+          initial={{ scale: 0.96, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="manifest-card-glow w-full rounded-3xl p-7"
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="vip-stage-card relative w-full overflow-hidden rounded-2xl p-7"
         >
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFD166]/15 text-[#FFD166]">
-            <Clock className="h-8 w-8 animate-pulse" />
+          <BorderBeam colorFrom="#F4C95D" colorTo="#C8FF00" durationSec={8} />
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-[#F4C95D]/40 bg-[#F4C95D]/12 text-[#F4C95D]">
+            <Clock className="h-7 w-7 animate-pulse" />
           </div>
-          <h2 className="font-display text-2xl font-bold text-white">Bekleme Odasındasın ✨</h2>
-          <p className="mt-2 text-sm text-purple-200/80">
-            Rumuzun: <strong className="text-[#FFD166]">{roomState?.me?.nickname}</strong>
+          <h2 className="font-display text-2xl font-extrabold text-[#F8F5EE]">
+            Sahne Arkasında Bekliyorsun
+          </h2>
+          <p className="mt-2 text-sm text-[#B8B4AC]">
+            VIP Biletin:{' '}
+            <strong className="text-[#F4C95D]">{roomState?.me?.nickname}</strong>
           </p>
-          <p className="mt-3 text-sm leading-relaxed text-purple-200/75">
-            Ece seni onayladığında oyun ekranı otomatik olarak açılacak. Sakın sayfayı kapatma!
+          <p className="mt-3 text-sm leading-relaxed text-[#B8B4AC]">
+            Ece seni onayladığında sahne ekranı otomatik açılacak. Sayfayı açık tut.
           </p>
         </motion.div>
       </div>
@@ -62,103 +72,129 @@ export function JoinScreen({ roomState, connected, onJoin, onOpenModLogin }: Joi
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center px-4 py-8">
+    <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center px-1 py-6 sm:py-10">
       <motion.div
-        initial={{ y: 12, opacity: 0 }}
+        initial={{ y: 8, opacity: 0.92 }}
         animate={{ y: 0, opacity: 1 }}
-        className="manifest-card-glow w-full rounded-3xl p-6 sm:p-8"
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        className="vip-stage-card relative w-full overflow-hidden rounded-2xl"
       >
-        <div className="mb-6 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FF2E93]/40 bg-[#FF2E93]/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#FF70A6]">
-            <Sparkles className="h-3.5 w-3.5" /> 31 Aralık 2026 Canlı Yayın
-          </span>
-          <h1 className="font-display mt-3 text-3xl font-extrabold tracking-tight text-white">
-            2027 Manifest Partisi
-          </h1>
-          <p className="mt-2 text-sm text-purple-200/80">
-            Ece&apos;nin TikTok Yılbaşı yayınına katıl, 6 farklı parti oyununda zirveye oyna!
-          </p>
+        <BorderBeam colorFrom="#F4C95D" colorTo="#C8FF00" durationSec={8} />
+
+        {/* VIP Sahne Arkası Bileti Üst Şeridi */}
+        <div className="vip-chrome-sheen flex items-center justify-between border-b border-dashed border-[#F8F5EE]/15 px-6 py-4">
+          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.16em] text-[#F4C95D]">
+            <Ticket className="h-4 w-4" />
+            <span>VIP SAHNE BİLETİ</span>
+          </div>
+          <span className="font-scoreboard text-xs font-bold text-[#B8B4AC]">31.12.26</span>
         </div>
 
-        {roomState?.roomLocked && !roomState?.mod?.authenticated && (
-          <div className="mb-4 flex items-center gap-2.5 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3.5 text-xs font-medium text-amber-200">
-            <Lock className="h-4 w-4 shrink-0 text-amber-300" />
-            <span>Oda şu anda yeni girişlere kilitli. Daha önce girdiysen otomatik bağlanırsın.</span>
-          </div>
-        )}
+        <div className="p-6 sm:p-7">
+          <h1 className="font-display text-3xl font-extrabold leading-[1.08] text-[#F8F5EE] sm:text-4xl">
+            2027 Manifest Sahnesi
+          </h1>
+          <p className="mt-2.5 text-sm leading-relaxed text-[#B8B4AC]">
+            Ece&apos;nin canlı yılbaşı yayınına bağlan, 6 farklı parti oyununda sıralamaya adını yazdır.
+          </p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Botlara karşı görünmez Honeypot alanı */}
-          <div
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              left: '-9999px',
-              width: '1px',
-              height: '1px',
-              overflow: 'hidden',
-              opacity: 0,
-            }}
-          >
-            <label htmlFor="website_url">Website</label>
-            <input
-              id="website_url"
-              name="website_url"
-              type="text"
-              tabIndex={-1}
-              autoComplete="off"
-              value={honeypot}
-              onChange={(e) => setHoneypot(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="nickname-input" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-purple-200/80">
-              Oyuncu Rumuzun
-            </label>
-            <input
-              id="nickname-input"
-              type="text"
-              maxLength={16}
-              minLength={2}
-              required
-              autoComplete="nickname"
-              placeholder="Örn: ManifestKraliçesi"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              className="min-h-[48px] w-full rounded-2xl border border-white/15 bg-[#0D071A] px-4 text-base font-semibold text-white placeholder:text-purple-300/40 focus:border-[#FF2E93] focus:outline-none focus:ring-2 focus:ring-[#FF2E93]/30"
-            />
-            <p className="mt-1.5 text-[11px] text-purple-200/60">
-              2–16 karakter; harf, rakam, boşluk veya alt çizgi. Küfür/reklam filtresi aktiftir.
-            </p>
-          </div>
-
-          {error && (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2.5 text-xs font-semibold text-rose-200">
-              {error}
+          {roomState?.roomLocked && !roomState?.mod?.authenticated && (
+            <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#F4C95D]/35 bg-[#F4C95D]/10 p-3.5 text-xs font-medium text-[#F4C95D]">
+              <Lock className="h-4 w-4 shrink-0" />
+              <span>
+                Oda şu anda yeni girişlere kilitli. Daha önce katıldıysan otomatik bağlanırsın.
+              </span>
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting || !connected}
-            className="min-h-[48px] w-full rounded-2xl bg-gradient-to-r from-[#FF2E93] to-[#9D4EDD] px-5 text-base font-extrabold text-white shadow-lg shadow-[#FF2E93]/30 transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {submitting ? 'Katılınıyor...' : connected ? 'Partiye Katıl ✨' : 'Sunucuya Bağlanılıyor...'}
-          </button>
-        </form>
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            {/* Botlara karşı görünmez Honeypot alanı */}
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: '-9999px',
+                width: '1px',
+                height: '1px',
+                overflow: 'hidden',
+                opacity: 0,
+              }}
+            >
+              <label htmlFor="website_url">Website</label>
+              <input
+                id="website_url"
+                name="website_url"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+              />
+            </div>
 
-        <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-purple-200/65">
-          <span className="inline-flex items-center gap-1">
-            <Shield className="h-3.5 w-3.5 text-[#06D6A0]" /> Sunucu Korumalı
-          </span>
-          <button
-            type="button"
-            onClick={onOpenModLogin}
-            className="min-h-[44px] px-2 font-semibold text-[#FFD166] hover:underline"
-          >
-            Yayıncı / Moderatör Girişi
-          </button>
+            <div>
+              <label
+                htmlFor="nickname-input"
+                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#B8B4AC]"
+              >
+                Sahne Adın (Rumuz)
+              </label>
+              <input
+                id="nickname-input"
+                type="text"
+                maxLength={16}
+                minLength={2}
+                required
+                autoComplete="nickname"
+                placeholder="Örn: ManifestEce"
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                className="min-h-[50px] w-full rounded-xl border border-[#F8F5EE]/15 bg-[#08080A] px-4 text-base font-semibold text-[#F8F5EE] placeholder:text-[#9A958E] focus:border-[#C8FF00] focus:outline-none"
+              />
+              <p className="mt-1.5 text-[11px] text-[#9A958E]">
+                2–16 karakter. Küfür, hakaret ve bağlantı filtresi aktiftir.
+              </p>
+            </div>
+
+            {error && (
+              <div className="rounded-xl border border-[#FF2E54]/45 bg-[#FF2E54]/12 px-3.5 py-2.5 text-xs font-semibold text-[#FF9CAE]">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting || !connected}
+              className="group flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#F4C95D] px-5 text-sm font-extrabold uppercase tracking-wider text-[#08080A] shadow-[0_12px_28px_-10px_rgba(244,201,93,0.5)] transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              <span>
+                {submitting
+                  ? 'Sahneye Alınıyor...'
+                  : connected
+                    ? 'Sahneye Giriş Yap'
+                    : 'Sunucuya Bağlanılıyor...'}
+              </span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </form>
+
+          <div className="mt-6 flex items-center justify-between border-t border-[#F8F5EE]/10 pt-4 text-xs text-[#B8B4AC]">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#22E58B]" />
+              <span>Canlı Koruma Aktif</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playPop();
+                onOpenModLogin();
+              }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 px-2 font-bold text-[#F4C95D] transition hover:text-[#C8FF00]"
+            >
+              <Crown className="h-3.5 w-3.5" />
+              <span>Yayıncı Girişi</span>
+            </button>
+          </div>
         </div>
       </motion.div>
     </div>

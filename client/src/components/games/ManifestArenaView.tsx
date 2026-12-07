@@ -1,6 +1,8 @@
+import { useEffect, useRef } from 'react';
 import { CheckCircle2, XCircle, Zap } from 'lucide-react';
 import type { ActionAck, GameActionInput, ManifestArenaPublicState } from '@yilbasi/shared';
 import { RoundTimerBar } from './RoundTimerBar.js';
+import { soundEngine } from '../../lib/soundEngine.js';
 
 interface Props {
   state: ManifestArenaPublicState;
@@ -15,14 +17,27 @@ const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction }: Props) {
   const isReveal = state.phase === 'reveal' || state.phase === 'finished';
   const myChoice = state.mySubmission?.optionIndex ?? null;
+  const chimePlayedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (
+      isReveal &&
+      state.mySubmission?.isCorrect &&
+      chimePlayedRef.current !== state.roundId
+    ) {
+      chimePlayedRef.current = state.roundId;
+      soundEngine.playChime();
+    }
+  }, [isReveal, state.mySubmission?.isCorrect, state.roundId]);
 
   return (
-    <div className="manifest-card-glow space-y-5 rounded-3xl p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF2E93]/20 px-3 py-1 text-xs font-extrabold text-[#FF70A6]">
-          <Zap className="h-3.5 w-3.5" /> {state.question.categoryLabel}
-        </span>
-        <span className="font-display text-xs font-bold text-purple-200/80">
+    <div className="vip-stage-card space-y-6 rounded-2xl p-5 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F8F5EE]/10 pb-3.5">
+        <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#F4C95D]">
+          <Zap className="h-4 w-4" />
+          <span>Manifest Arenası • {state.question.categoryLabel}</span>
+        </div>
+        <span className="font-scoreboard rounded-lg border border-[#F8F5EE]/10 bg-[#111115] px-2.5 py-1 text-xs font-bold text-[#B8B4AC]">
           Soru {state.roundNumber} / {state.totalRounds}
         </span>
       </div>
@@ -34,7 +49,8 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
         isPaused={isPaused}
       />
 
-      <h2 className="font-display text-xl font-extrabold leading-snug text-white sm:text-2xl">
+      {/* TikTok yayın kamerasında uzaktan rahat okunan yüksek kontrastlı soru başlığı */}
+      <h2 className="font-display text-2xl font-extrabold leading-tight text-[#F8F5EE] sm:text-3xl">
         {state.question.prompt}
       </h2>
 
@@ -50,60 +66,71 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
               key={idx}
               type="button"
               disabled={disabled}
-              onClick={() =>
+              onClick={() => {
+                soundEngine.playPop();
                 void onAction({
                   kind: 'manifest-arena:answer',
                   roundId: state.roundId,
                   optionIndex: idx,
-                })
-              }
-              className={`flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border p-4 text-left transition active:scale-[0.99] ${
+                });
+              }}
+              className={`group flex min-h-[64px] items-center justify-between gap-3 rounded-xl border p-4 text-left transition active:scale-[0.97] ${
                 isCorrect
-                  ? 'border-[#06D6A0] bg-[#06D6A0]/20 text-white'
+                  ? 'border-[#22E58B] bg-[#22E58B]/15 text-[#F8F5EE]'
                   : isWrongMine
-                    ? 'border-rose-500 bg-rose-500/20 text-rose-100'
+                    ? 'border-[#FF2E54] bg-[#FF2E54]/15 text-[#FF9CAE]'
                     : isMine
-                      ? 'border-[#FF2E93] bg-[#FF2E93]/25 text-white'
-                      : 'border-white/15 bg-[#120926] text-purple-50 hover:border-[#FF2E93]/60 hover:bg-[#1C0F38]'
+                      ? 'border-[#C8FF00] bg-[#C8FF00]/14 text-[#F8F5EE]'
+                      : 'border-[#F8F5EE]/12 bg-[#111115] text-[#F8F5EE] hover:border-[#F4C95D]/60 hover:bg-[#22222B]'
               } disabled:cursor-default`}
             >
-              <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 font-display text-xs font-extrabold">
+              <div className="flex items-center gap-3.5">
+                <span
+                  className={`font-scoreboard flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-sm font-extrabold transition ${
+                    isCorrect
+                      ? 'border-[#22E58B] bg-[#22E58B] text-[#08080A]'
+                      : isWrongMine
+                        ? 'border-[#FF2E54] bg-[#FF2E54] text-[#F8F5EE]'
+                        : isMine
+                          ? 'border-[#C8FF00] bg-[#C8FF00] text-[#08080A]'
+                          : 'border-[#F8F5EE]/15 bg-[#18181F] text-[#F4C95D] group-hover:border-[#F4C95D]'
+                  }`}
+                >
                   {OPTION_LABELS[idx]}
                 </span>
-                <span className="text-sm font-bold sm:text-base">{opt}</span>
+                <span className="text-base font-bold leading-snug sm:text-lg">{opt}</span>
               </div>
 
-              {isCorrect && <CheckCircle2 className="h-5 w-5 shrink-0 text-[#06D6A0]" />}
-              {isWrongMine && <XCircle className="h-5 w-5 shrink-0 text-rose-400" />}
-              {isReveal && state.reveal && (
-                <span className="text-xs font-bold text-purple-200/80">
-                  {state.reveal.optionCounts[idx] ?? 0} oy
-                </span>
-              )}
+              <div className="flex shrink-0 items-center gap-2">
+                {isCorrect && <CheckCircle2 className="h-5 w-5 text-[#22E58B]" />}
+                {isWrongMine && <XCircle className="h-5 w-5 text-[#FF2E54]" />}
+                {isReveal && state.reveal && (
+                  <span className="font-scoreboard rounded-md bg-[#08080A]/70 px-2 py-0.5 text-xs font-bold text-[#B8B4AC]">
+                    {state.reveal.optionCounts[idx] ?? 0} oy
+                  </span>
+                )}
+              </div>
             </button>
           );
         })}
       </div>
 
       {state.phase === 'question' && myChoice !== null && (
-        <div className="rounded-2xl border border-[#06D6A0]/30 bg-[#06D6A0]/10 p-3 text-center text-xs font-bold text-[#06D6A0]">
+        <div className="rounded-xl border border-[#C8FF00]/35 bg-[#C8FF00]/10 p-3.5 text-center text-xs font-bold text-[#C8FF00]">
           Cevabın kilitlendi! Diğer oyuncular bekleniyor ({state.submittedPlayerIds.length} kişi cevapladı).
         </div>
       )}
 
       {isReveal && state.reveal && (
-        <div className="space-y-3 rounded-2xl border border-[#FFD166]/35 bg-[#1A0E34] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-extrabold text-[#FFD166]">
-              {state.mySubmission?.isCorrect
-                ? `🎉 Harika! +${state.mySubmission.pointsAwarded ?? 0} puan kazandın!`
-                : state.mySubmission
-                  ? 'Bu tur puan çıkmadı, sonraki soruda görüşürüz!'
-                  : 'Süre doldu!'}
-            </span>
+        <div className="space-y-2.5 rounded-xl border border-[#F4C95D]/40 bg-[#111115] p-4 sm:p-5">
+          <div className="text-sm font-extrabold text-[#F4C95D] sm:text-base">
+            {state.mySubmission?.isCorrect
+              ? `Doğru cevap! +${state.mySubmission.pointsAwarded ?? 0} puan kazandın.`
+              : state.mySubmission
+                ? 'Bu tur puan çıkmadı, sonraki soruda görüşürüz.'
+                : 'Süre doldu.'}
           </div>
-          <p className="text-xs leading-relaxed text-purple-100/85">{state.reveal.explanation}</p>
+          <p className="text-sm leading-relaxed text-[#B8B4AC]">{state.reveal.explanation}</p>
         </div>
       )}
     </div>

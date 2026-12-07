@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+:root {
+  --bg-obsidian: #08080A;
+  --surface-carbon: #111115;
+  --surface-stage: #18181F;
+  --surface-elevated: #22222B;
+  --ink-ivory: #F8F5EE;
+  --ink-stone: #B8B4AC;
+  --ink-muted: #9A958E;
+  --accent-champagne: #F4C95D;
+  --accent-chrome: #E6E2D8;
+  --accent-acid: #C8FF00;
+  --accent-ruby: #FF2E54;
+  --status-mint: #22E58B;
+}
+
 @layer base {
   html,
   body,
@@ -8,39 +23,126 @@
     width: 100%;
     max-width: 100%;
     overflow-x: hidden;
-    background-color: #090612;
-    color: #faf7ff;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--bg-obsidian);
+    color: var(--ink-ivory);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-tap-highlight-color: transparent;
+    caret-color: var(--accent-acid);
+  }
+
+  ::selection {
+    background-color: rgba(200, 255, 0, 0.24);
+    color: #F8F5EE;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-acid);
+    outline-offset: 2px;
   }
 }
 
 .font-display {
-  font-family: 'Space Grotesk', 'Plus Jakarta Sans', -apple-system, sans-serif;
+  font-family: 'Syne', 'Unbounded', 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.025em;
 }
 
-/* Ece'nin iPad kamerada parlamaması için yüksek kontrastlı mat gece moru yüzeyler */
-.manifest-card {
-  background: linear-gradient(180deg, rgba(28, 17, 51, 0.96) 0%, rgba(18, 10, 36, 0.98) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+.font-scoreboard {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
-.manifest-card-glow {
-  background: linear-gradient(180deg, rgba(35, 19, 64, 0.97) 0%, rgba(19, 10, 38, 0.99) 100%);
-  border: 1px solid rgba(255, 46, 147, 0.38);
-  box-shadow: 0 0 28px rgba(255, 46, 147, 0.16), 0 12px 32px rgba(0, 0, 0, 0.5);
+/* VIP Kulüp Yüzeyleri: Kamerada parlamayan mat obsidyen & dokulu karbon */
+.vip-surface {
+  background-color: #111115;
+  border: 1px solid rgba(248, 245, 238, 0.1);
+}
+
+.vip-stage-card {
+  background-color: #18181F;
+  border: 1px solid rgba(244, 201, 93, 0.28);
+  box-shadow: 0 22px 48px -18px rgba(0, 0, 0, 0.78);
+}
+
+.vip-chrome-sheen {
+  background: linear-gradient(135deg, rgba(248, 245, 238, 0.08) 0%, rgba(244, 201, 93, 0.04) 48%, rgba(248, 245, 238, 0.02) 100%);
+}
+
+/* Canlı Arka Plan Huzme Animasyonları */
+@keyframes auroraDriftGold {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 6%, 0) scale(1.08);
+  }
+}
+
+@keyframes auroraDriftAcid {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-5%, -4%, 0) scale(1.06);
+  }
+}
+
+@keyframes borderBeamSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.aurora-beam-gold {
+  animation: auroraDriftGold 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.aurora-beam-acid {
+  animation: auroraDriftAcid 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.aurora-beam-chrome {
+  animation: auroraDriftGold 26s ease-in-out infinite reverse;
+  will-change: transform;
+}
+
+.border-beam-spinner {
+  animation: borderBeamSpin 7s linear infinite;
+  will-change: transform;
+}
+
+/* İnce mikro nokta dokusu (SVG filtresi olmadan saf CSS) */
+.stage-grain-overlay {
+  opacity: 0.035;
+  background-image: radial-gradient(rgba(248, 245, 238, 0.85) 0.65px, transparent 0.65px);
+  background-size: 3px 3px;
 }
 
 /* TikTok WebView ve iOS Safari için ince scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.04);
+  background: #08080A;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 46, 147, 0.4);
+  background: rgba(244, 201, 93, 0.35);
   border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 201, 93, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-beam-gold,
+  .aurora-beam-acid,
+  .aurora-beam-chrome,
+  .border-beam-spinner {
+    animation: none !important;
+  }
 }

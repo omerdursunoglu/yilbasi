@@ -7,6 +7,7 @@ import {
   type ManifestArenaCategory,
   type ModActionInput,
 } from '@yilbasi/shared';
+import { soundEngine } from '../lib/soundEngine.js';
 
 interface GameSettingsPanelProps {
   gameId: GameId;
@@ -62,17 +63,17 @@ function DurationField({
   const isDirty = draft !== String(valueSec);
 
   return (
-    <div className="space-y-2 rounded-xl border border-white/10 bg-[#110824] p-3">
+    <div className="space-y-2 rounded-xl border border-[#F8F5EE]/10 bg-[#111115] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-xs font-extrabold text-white">{label}</div>
-          {hint && <div className="text-[11px] text-purple-200/65">{hint}</div>}
+          <div className="text-xs font-extrabold text-[#F8F5EE]">{label}</div>
+          {hint && <div className="text-[11px] text-[#B8B4AC]">{hint}</div>}
         </div>
         <span
-          className={`rounded-lg px-2 py-0.5 text-[11px] font-extrabold ${
+          className={`font-scoreboard rounded-lg px-2 py-0.5 text-[11px] font-extrabold ${
             valueSec === 0
-              ? 'bg-[#06D6A0]/15 text-[#06D6A0]'
-              : 'bg-[#FFD166]/15 text-[#FFD166]'
+              ? 'bg-[#22E58B]/15 text-[#22E58B]'
+              : 'bg-[#F4C95D]/15 text-[#F4C95D]'
           }`}
         >
           {valueSec === 0 ? 'Mod Geçsin (Süresiz)' : `${valueSec} sn`}
@@ -83,11 +84,14 @@ function DurationField({
         {allowManual && (
           <button
             type="button"
-            onClick={() => onCommit(0)}
+            onClick={() => {
+              soundEngine.playPop();
+              onCommit(0);
+            }}
             className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 text-xs font-bold transition ${
               valueSec === 0
-                ? 'border-[#06D6A0] bg-[#06D6A0]/20 text-[#06D6A0]'
-                : 'border-white/10 bg-white/5 text-purple-200/80 hover:border-white/25'
+                ? 'border-[#22E58B] bg-[#22E58B]/15 text-[#22E58B]'
+                : 'border-[#F8F5EE]/10 bg-[#18181F] text-[#B8B4AC] hover:border-[#F8F5EE]/25'
             }`}
           >
             <InfinityIcon className="h-3.5 w-3.5" /> Mod Geçsin
@@ -98,11 +102,14 @@ function DurationField({
           <button
             key={sec}
             type="button"
-            onClick={() => onCommit(sec)}
-            className={`min-h-[34px] rounded-lg border px-2.5 text-xs font-bold transition ${
+            onClick={() => {
+              soundEngine.playPop();
+              onCommit(sec);
+            }}
+            className={`font-scoreboard min-h-[34px] rounded-lg border px-2.5 text-xs font-bold transition ${
               valueSec === sec
-                ? 'border-[#FF2E93] bg-[#FF2E93]/25 text-white'
-                : 'border-white/10 bg-white/5 text-purple-200/80 hover:border-white/25'
+                ? 'border-[#C8FF00] bg-[#C8FF00]/15 text-[#C8FF00]'
+                : 'border-[#F8F5EE]/10 bg-[#18181F] text-[#B8B4AC] hover:border-[#F8F5EE]/25'
             }`}
           >
             {sec}s
@@ -124,14 +131,14 @@ function DurationField({
               }
             }}
             aria-label={`${label} özel süre (sn)`}
-            className="min-h-[34px] w-16 rounded-lg border border-white/15 bg-[#090514] px-2 text-center text-xs font-bold text-white focus:border-[#FFD166] focus:outline-none"
+            className="font-scoreboard min-h-[34px] w-16 rounded-lg border border-[#F8F5EE]/15 bg-[#08080A] px-2 text-center text-xs font-bold text-[#F8F5EE] focus:border-[#F4C95D] focus:outline-none"
           />
-          <span className="text-[11px] font-semibold text-purple-200/65">sn</span>
+          <span className="text-[11px] font-semibold text-[#B8B4AC]">sn</span>
           {isDirty && (
             <button
               type="button"
               onClick={applyCustomDraft}
-              className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg bg-[#06D6A0] text-[#081A14]"
+              className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg bg-[#22E58B] text-[#08080A]"
               title="Özel süreyi uygula"
             >
               <Check className="h-3.5 w-3.5" />
@@ -182,14 +189,17 @@ function NumberStepperField({
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#110824] p-3">
-      <span className="text-xs font-extrabold text-white">{label}</span>
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F8F5EE]/10 bg-[#111115] p-3">
+      <span className="text-xs font-extrabold text-[#F8F5EE]">{label}</span>
       <div className="flex items-center gap-1.5">
         <button
           type="button"
           disabled={value <= min}
-          onClick={() => onCommit(Math.max(min, value - step))}
-          className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-white/15 bg-white/5 text-sm font-extrabold text-white disabled:opacity-35"
+          onClick={() => {
+            soundEngine.playPop();
+            onCommit(Math.max(min, value - step));
+          }}
+          className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-[#F8F5EE]/15 bg-[#18181F] text-sm font-extrabold text-[#F8F5EE] disabled:opacity-35"
         >
           -
         </button>
@@ -207,14 +217,17 @@ function NumberStepperField({
               applyDraft();
             }
           }}
-          className="min-h-[34px] w-16 rounded-lg border border-white/15 bg-[#090514] px-2 text-center text-xs font-bold text-[#FFD166] focus:border-[#FFD166] focus:outline-none"
+          className="font-scoreboard min-h-[34px] w-16 rounded-lg border border-[#F8F5EE]/15 bg-[#08080A] px-2 text-center text-xs font-bold text-[#F4C95D] focus:border-[#F4C95D] focus:outline-none"
         />
-        <span className="text-[11px] font-semibold text-purple-200/70">{unit}</span>
+        <span className="text-[11px] font-semibold text-[#B8B4AC]">{unit}</span>
         <button
           type="button"
           disabled={value >= max}
-          onClick={() => onCommit(Math.min(max, value + step))}
-          className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-white/15 bg-white/5 text-sm font-extrabold text-white disabled:opacity-35"
+          onClick={() => {
+            soundEngine.playPop();
+            onCommit(Math.min(max, value + step));
+          }}
+          className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-[#F8F5EE]/15 bg-[#18181F] text-sm font-extrabold text-[#F8F5EE] disabled:opacity-35"
         >
           +
         </button>
@@ -234,20 +247,23 @@ function ToggleField({ label, hint, checked, onChange }: ToggleFieldProps) {
   return (
     <button
       type="button"
-      onClick={() => onChange(!checked)}
+      onClick={() => {
+        soundEngine.playPop();
+        onChange(!checked);
+      }}
       className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
         checked
-          ? 'border-[#06D6A0]/40 bg-[#06D6A0]/10'
-          : 'border-white/10 bg-[#110824]'
+          ? 'border-[#22E58B]/40 bg-[#22E58B]/10'
+          : 'border-[#F8F5EE]/10 bg-[#111115]'
       }`}
     >
       <div>
-        <div className="text-xs font-extrabold text-white">{label}</div>
-        <div className="text-[11px] text-purple-200/65">{hint}</div>
+        <div className="text-xs font-extrabold text-[#F8F5EE]">{label}</div>
+        <div className="text-[11px] text-[#B8B4AC]">{hint}</div>
       </div>
       <span
         className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
-          checked ? 'bg-[#06D6A0] text-[#081A14]' : 'bg-white/10 text-purple-200'
+          checked ? 'bg-[#22E58B] text-[#08080A]' : 'bg-[#22222B] text-[#B8B4AC]'
         }`}
       >
         {checked ? 'AÇIK' : 'KAPALI'}
@@ -256,9 +272,6 @@ function ToggleField({ label, hint, checked, onChange }: ToggleFieldProps) {
   );
 }
 
-/**
- * Her oyun için özel tur, süre ve moderatör geçiş ayarları paneli.
- */
 export function GameSettingsPanel({
   gameId,
   allSettings,
@@ -281,8 +294,8 @@ export function GameSettingsPanel({
         const s = allSettings['manifest-arena'];
         return (
           <div className="grid gap-2.5 md:grid-cols-2">
-            <div className="rounded-xl border border-white/10 bg-[#110824] p-3">
-              <label className="mb-1.5 block text-xs font-extrabold text-white">
+            <div className="rounded-xl border border-[#F8F5EE]/10 bg-[#111115] p-3">
+              <label className="mb-1.5 block text-xs font-extrabold text-[#F8F5EE]">
                 Soru Kategorisi
               </label>
               <select
@@ -292,7 +305,7 @@ export function GameSettingsPanel({
                     category: e.target.value as ManifestArenaCategory,
                   })
                 }
-                className="min-h-[38px] w-full rounded-lg border border-white/15 bg-[#090514] px-2.5 text-xs font-bold text-white"
+                className="min-h-[38px] w-full rounded-lg border border-[#F8F5EE]/15 bg-[#08080A] px-2.5 text-xs font-bold text-[#F8F5EE]"
               >
                 <option value="mixed">Karışık</option>
                 <option value="music-pop">Manifest Müzik &amp; Pop Kültür</option>
@@ -604,23 +617,26 @@ export function GameSettingsPanel({
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[#9D4EDD]/35 bg-[#150A2B] p-4">
+    <div className="space-y-3 rounded-xl border border-[#F4C95D]/25 bg-[#08080A] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 text-[#FFD166]" />
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#FFD166]">
+          <SlidersHorizontal className="h-4 w-4 text-[#F4C95D]" />
+          <span className="text-xs font-extrabold uppercase tracking-wider text-[#F4C95D]">
             {GAME_CATALOG[gameId].title} Ayarları
           </span>
           {isActiveGame && (
-            <span className="rounded-full bg-[#06D6A0]/15 px-2 py-0.5 text-[10px] font-bold text-[#06D6A0]">
-              Şu An Aktif (Sonraki adıma yansır)
+            <span className="rounded-md bg-[#22E58B]/15 px-2 py-0.5 text-[10px] font-bold text-[#22E58B]">
+              Şu An Aktif
             </span>
           )}
         </div>
         <button
           type="button"
-          onClick={() => void onModAction({ kind: 'reset-game-settings', gameId })}
-          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 text-[11px] font-bold text-purple-200 hover:bg-white/10"
+          onClick={() => {
+            soundEngine.playPop();
+            void onModAction({ kind: 'reset-game-settings', gameId });
+          }}
+          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#F8F5EE]/15 bg-[#111115] px-2.5 text-[11px] font-bold text-[#B8B4AC] transition hover:text-[#F8F5EE]"
         >
           <RotateCcw className="h-3 w-3" /> Varsayılana Dön
         </button>
