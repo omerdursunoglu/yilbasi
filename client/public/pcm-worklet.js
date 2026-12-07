@@ -1,11 +1,16 @@
-class PcmDownsampleProcessor extends AudioWorkletProcessor {
+class PcmCaptureProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.targetRate = 16000;
-    this.frameSize = 640; // 40ms @ 16kHz
+    this.targetRate = 24000;
+    this.frameSize = 960; // 40ms @ 24kHz
     this.outBuffer = new Int16Array(this.frameSize);
     this.outIndex = 0;
     this.phase = 0;
+
+    // Uyarlanabilir arka plan gürültü tabanı (otomatik gürültü azaltma)
+    this.noiseFloor = 0.008;
+    this.gateGain = 1.0;
+    this.hangoverFrames = 0;
   }
 
   process(inputs) {
@@ -15,6 +20,29 @@ class PcmDownsampleProcessor extends AudioWorkletProcessor {
     }
 
     const channel = input[0];
+
+    // Blok RMS hesapla ve arka plan gürültü kapısını yumuşak uygula
+    let blockSq = 0;
+    for (let i = 0; i < channel.length; i++) {
+      const s = channel[i];
+      blockSq += s * s;
+    }
+    const blockRms = Math.sqrt(blockSq / channel.length);
+
+    if (blockRms < this.noiseFloor * 1.45) {
+      this.noiseFloor = this.noiseFloor * 0.992 + blockRms * 0.008;
+      if (this.noiseFloor < 0.002) this.noiseFloor = 0.002;
+      if (this.noiseFloor > 0.035) this.noiseFloor = 0.035;
+    }
+
+    const speechThreshold = Math.max(0.007, this.noiseFloor * 2.1);
+    if (blockRms >= speechThreshold) {
+      this.hangoverFrames = 140; // ~400ms yumuşak kuyruk
+    } else if (this.hangoverFrames > 0) {
+      this.hangoverFrames--;
+    }
+
+    const targetGate = this.hangoverFrames > 0 ? 1.0 : 0.08;
     const ratio = sampleRate / this.targetRate;
 
     while (this.phase < channel.length) {
@@ -22,8 +50,12 @@ class PcmDownsampleProcessor extends AudioWorkletProcessor {
       const frac = this.phase - idx;
       const s0 = channel[idx] || 0;
       const s1 = idx + 1 < channel.length ? channel[idx + 1] : s0;
-      const sample = s0 + (s1 - s0) * frac;
-      const clamped = Math.max(-1, Math.min(1, sample));
+      const rawSample = s0 + (s1 - s0) * frac;
+
+      // Çıtırtısız yumuşak kazanç geçişi
+      this.gateGain += (targetGate - this.gateGain) * 0.012;
+      const gated = rawSample * this.gateGain;
+      const clamped = Math.max(-0.98, Math.min(0.98, gated));
       this.outBuffer[this.outIndex++] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
 
       if (this.outIndex >= this.frameSize) {
@@ -46,4 +78,4 @@ class PcmDownsampleProcessor extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor('pcm-downsample-processor', PcmDownsampleProcessor);
+registerProcessor('pcm-downsample-processor', PcmCaptureProcessor);

@@ -8,8 +8,10 @@ const BASE_ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.cloudflare.com:3478' },
 ];
 
-const RELAY_SAMPLE_RATE = 16000;
-const RELAY_FALLBACK_MS = 4500;
+const RELAY_SAMPLE_RATE = 24000;
+const RELAY_FRAME_SAMPLES = 960; // 40ms @ 24kHz
+const RELAY_FALLBACK_MS = 2500;
+const VAD_HANGOVER_MS = 700;
 
 type VoiceSignalIncoming =
   | { from: string; kind: 'offer'; sdp: { type: 'offer'; sdp: string } }
@@ -64,6 +66,7 @@ function buildAudioConstraints(deviceId?: string | null): MediaTrackConstraints 
     echoCancellation: true,
     noiseSuppression: true,
     autoGainControl: true,
+    channelCount: 1,
   };
   if (deviceId && deviceId !== 'default') {
     base.deviceId = { ideal: deviceId };
@@ -107,7 +110,13 @@ export function useVoiceChat({
   const isListenOnlyRef = useRef(false);
   const selfPeerIdRef = useRef<string | null>(null);
   const iceServersRef = useRef<RTCIceServer[]>(BASE_ICE_SERVERS);
+
+  // Ham mikrofon akışı & otomatik gürültü engellemeli işlenmiş akış
+  const rawLocalStreamRef = useRef<MediaStream | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
+  const micDspCleanupRef = useRef<(() => void) | null>(null);
+  const micInputNodeRef = useRef<AudioNode | null>(null);
+
   const selectedInputIdRef = useRef<string>('default');
   const localPeerMuteMapRef = useRef<Record<string, boolean>>({});
 
@@ -115,12 +124,17 @@ export function useVoiceChat({
   const remoteStreamsMapRef = useRef<Map<string, MediaStream>>(new Map());
 
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const loadedCaptureWorkletCtxRef = useRef<AudioContext | null>(null);
+  const loadedPlayerWorkletCtxRef = useRef<AudioContext | null>(null);
+  const playerWorkletNodeRef = useRef<AudioWorkletNode | null>(null);
+  const playerWorkletPromiseRef = useRef<Promise<AudioWorkletNode | null> | null>(null);
+
   const analysersRef = useRef<
     Map<string, { analyser: AnalyserNode; source: MediaStreamAudioSourceNode; data: Uint8Array<ArrayBuffer> }>
   >(new Map());
 
   const relayTargetsRef = useRef<string[]>([]);
-  const relayCaptureSourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
+  const relayCaptureSourceRef = useRef<AudioNode | null>(null);
   const relayWorkletNodeRef = useRef<AudioWorkletNode | null>(null);
   const relayScriptNodeRef = useRef<ScriptProcessorNode | null>(null);
   const relayMuteGainRef = useRef<GainNode | null>(null);
@@ -144,7 +158,11 @@ export function useVoiceChat({
           window.AudioContext ||
           (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (!AudioCtx) return null;
-        audioCtxRef.current = new AudioCtx();
+        audioCtxRef.current = new AudioCtx({ latencyHint: 'interactive' });
+        loadedCaptureWorkletCtxRef.current = null;
+        loadedPlayerWorkletCtxRef.current = null;
+        playerWorkletNodeRef.current = null;
+        playerWorkletPromiseRef.current = null;
       }
       if (audioCtxRef.current.state === 'suspended') {
         void audioCtxRef.current.resume().catch(() => {});
@@ -154,6 +172,43 @@ export function useVoiceChat({
       return null;
     }
   }, []);
+
+  const ensurePlayerWorklet = useCallback(async (): Promise<AudioWorkletNode | null> => {
+    const ctx = ensureAudioContext();
+    if (!ctx || !ctx.audioWorklet) return null;
+    if (playerWorkletNodeRef.current && loadedPlayerWorkletCtxRef.current === ctx) {
+      return playerWorkletNodeRef.current;
+    }
+    if (playerWorkletPromiseRef.current) {
+      return playerWorkletPromiseRef.current;
+    }
+
+    const promise = (async () => {
+      try {
+        if (loadedPlayerWorkletCtxRef.current !== ctx) {
+          const url = `${import.meta.env.BASE_URL}pcm-player-worklet.js`;
+          await ctx.audioWorklet.addModule(url);
+          loadedPlayerWorkletCtxRef.current = ctx;
+        }
+        if (audioCtxRef.current !== ctx || ctx.state === 'closed') return null;
+        const node = new AudioWorkletNode(ctx, 'pcm-player-processor', {
+          numberOfInputs: 0,
+          numberOfOutputs: 1,
+          outputChannelCount: [2],
+        });
+        node.connect(ctx.destination);
+        playerWorkletNodeRef.current = node;
+        return node;
+      } catch {
+        return null;
+      } finally {
+        playerWorkletPromiseRef.current = null;
+      }
+    })();
+
+    playerWorkletPromiseRef.current = promise;
+    return promise;
+  }, [ensureAudioContext]);
 
   const syncRemoteStreamsState = useCallback(() => {
     setRemoteStreams(
@@ -224,15 +279,78 @@ export function useVoiceChat({
         const source = ctx.createMediaStreamSource(stream);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.45;
+        analyser.smoothingTimeConstant = 0.5;
         source.connect(analyser);
         const data = new Uint8Array(analyser.frequencyBinCount);
         analysersRef.current.set(peerKey, { analyser, source, data });
       } catch {
-        // Konuşma seviyesi analizi başarısız olsa bile ses çalışmaya devam eder
+        // Yoksay
       }
     },
     [ensureAudioContext, unregisterAnalyser]
+  );
+
+  // Otomatik Mikrofon Gürültü Engelleme & Çıtırtı Önleyici DSP Zinciri
+  const buildProcessedMicStream = useCallback(
+    (rawStream: MediaStream): MediaStream => {
+      micDspCleanupRef.current?.();
+      micDspCleanupRef.current = null;
+      micInputNodeRef.current = null;
+
+      const ctx = ensureAudioContext();
+      if (!ctx || typeof ctx.createMediaStreamDestination !== 'function') {
+        return rawStream;
+      }
+
+      try {
+        const source = ctx.createMediaStreamSource(rawStream);
+
+        // 1) Alt frekans uğultu, nefes ve rüzgar kesici (High-Pass 95 Hz)
+        const highPass = ctx.createBiquadFilter();
+        highPass.type = 'highpass';
+        highPass.frequency.value = 95;
+        highPass.Q.value = 0.7;
+
+        // 2) Elektrik cızırtısı & aliasing kesici (Low-Pass 7.5 kHz)
+        const lowPass = ctx.createBiquadFilter();
+        lowPass.type = 'lowpass';
+        lowPass.frequency.value = 7500;
+        lowPass.Q.value = 0.7;
+
+        // 3) Kırpılma / ani ses patlaması önleyici yumuşak kompresör
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = -24;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 3.5;
+        compressor.attack.value = 0.004;
+        compressor.release.value = 0.16;
+
+        const dest = ctx.createMediaStreamDestination();
+
+        source.connect(highPass);
+        highPass.connect(lowPass);
+        lowPass.connect(compressor);
+        compressor.connect(dest);
+
+        micInputNodeRef.current = compressor;
+        micDspCleanupRef.current = () => {
+          try {
+            source.disconnect();
+            highPass.disconnect();
+            lowPass.disconnect();
+            compressor.disconnect();
+            dest.disconnect();
+          } catch {
+            // Yoksay
+          }
+        };
+
+        return dest.stream;
+      } catch {
+        return rawStream;
+      }
+    },
+    [ensureAudioContext]
   );
 
   const stopRelayCapture = useCallback(() => {
@@ -280,26 +398,31 @@ export function useVoiceChat({
       if (!inVoiceRef.current || isListenOnlyRef.current || isMutedRef.current) return;
       if (relayTargetsRef.current.length === 0 || !socket.connected) return;
       const now = performance.now();
-      if (rms > 0.0045) {
+      if (rms > 0.005) {
         lastVoiceActiveAtRef.current = now;
       }
-      if (now - lastVoiceActiveAtRef.current > 350) return;
+      if (now - lastVoiceActiveAtRef.current > VAD_HANGOVER_MS) return;
       socket.emit('voice:pcm', buffer);
     };
 
     try {
-      const source = ctx.createMediaStreamSource(stream);
+      const source = micInputNodeRef.current ?? ctx.createMediaStreamSource(stream);
       const silentGain = ctx.createGain();
       silentGain.gain.value = 0;
       silentGain.connect(ctx.destination);
 
-      relayCaptureSourceRef.current = source;
+      if (!micInputNodeRef.current) {
+        relayCaptureSourceRef.current = source;
+      }
       relayMuteGainRef.current = silentGain;
 
       if (ctx.audioWorklet) {
         try {
-          const workletUrl = `${import.meta.env.BASE_URL}pcm-worklet.js`;
-          await ctx.audioWorklet.addModule(workletUrl);
+          if (loadedCaptureWorkletCtxRef.current !== ctx) {
+            const workletUrl = `${import.meta.env.BASE_URL}pcm-worklet.js`;
+            await ctx.audioWorklet.addModule(workletUrl);
+            loadedCaptureWorkletCtxRef.current = ctx;
+          }
           if (!inVoiceRef.current || localStreamRef.current !== stream) return;
           const workletNode = new AudioWorkletNode(ctx, 'pcm-downsample-processor');
           workletNode.port.onmessage = (ev: MessageEvent<{ buffer: ArrayBuffer; rms: number }>) => {
@@ -319,7 +442,7 @@ export function useVoiceChat({
       const scriptNode = ctx.createScriptProcessor(2048, 1, 1);
       const ratio = ctx.sampleRate / RELAY_SAMPLE_RATE;
       let phase = 0;
-      const outBuf = new Int16Array(640);
+      const outBuf = new Int16Array(RELAY_FRAME_SAMPLES);
       let outIdx = 0;
 
       scriptNode.onaudioprocess = (ev) => {
@@ -329,16 +452,16 @@ export function useVoiceChat({
           const frac = phase - idx;
           const s0 = input[idx] ?? 0;
           const s1 = idx + 1 < input.length ? (input[idx + 1] ?? s0) : s0;
-          const sample = Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac));
+          const sample = Math.max(-0.98, Math.min(0.98, s0 + (s1 - s0) * frac));
           outBuf[outIdx++] = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
 
-          if (outIdx >= 640) {
+          if (outIdx >= RELAY_FRAME_SAMPLES) {
             let sumSq = 0;
-            for (let i = 0; i < 640; i++) {
+            for (let i = 0; i < RELAY_FRAME_SAMPLES; i++) {
               const n = outBuf[i]! / 32768;
               sumSq += n * n;
             }
-            const rms = Math.sqrt(sumSq / 640);
+            const rms = Math.sqrt(sumSq / RELAY_FRAME_SAMPLES);
             const copy = new Int16Array(outBuf);
             sendFrameIfActive(copy.buffer, rms);
             outIdx = 0;
@@ -406,6 +529,7 @@ export function useVoiceChat({
         }
         peersRef.current.delete(peerId);
       }
+      playerWorkletNodeRef.current?.port.postMessage({ type: 'remove', peerId });
       relayNextPlayTimeRef.current.delete(peerId);
       const t = relaySpeakingTimeoutRef.current.get(peerId);
       if (t) {
@@ -434,9 +558,29 @@ export function useVoiceChat({
         closePeerConnection(peerId);
       }
 
+      if (playerWorkletNodeRef.current) {
+        try {
+          playerWorkletNodeRef.current.port.postMessage({ type: 'clear' });
+          playerWorkletNodeRef.current.disconnect();
+        } catch {
+          // Yoksay
+        }
+        playerWorkletNodeRef.current = null;
+      }
+
+      micDspCleanupRef.current?.();
+      micDspCleanupRef.current = null;
+      micInputNodeRef.current = null;
+
+      if (rawLocalStreamRef.current) {
+        for (const track of rawLocalStreamRef.current.getTracks()) {
+          track.onended = null;
+          track.stop();
+        }
+        rawLocalStreamRef.current = null;
+      }
       if (localStreamRef.current) {
         for (const track of localStreamRef.current.getTracks()) {
-          track.onended = null;
           track.stop();
         }
         localStreamRef.current = null;
@@ -447,6 +591,8 @@ export function useVoiceChat({
         void audioCtxRef.current.close().catch(() => {});
         audioCtxRef.current = null;
       }
+      loadedCaptureWorkletCtxRef.current = null;
+      loadedPlayerWorkletCtxRef.current = null;
 
       setIosAudioSession('auto');
 
@@ -590,7 +736,7 @@ export function useVoiceChat({
                 }
               }
             }
-          }, 1500);
+          }, 1200);
         } else if (state === 'closed') {
           closePeerConnection(remotePeerId);
         }
@@ -613,11 +759,11 @@ export function useVoiceChat({
       if (!navigator.mediaDevices?.getUserMedia) return null;
 
       setIosAudioSession('auto');
-      let stream: MediaStream | null = null;
+      let rawStream: MediaStream | null = null;
       const targetId = preferredDeviceId ?? selectedInputIdRef.current;
 
       try {
-        stream = await Promise.race([
+        rawStream = await Promise.race([
           navigator.mediaDevices.getUserMedia({
             audio: buildAudioConstraints(targetId),
             video: false,
@@ -629,7 +775,7 @@ export function useVoiceChat({
       } catch {
         if (targetId && targetId !== 'default') {
           try {
-            stream = await navigator.mediaDevices.getUserMedia({
+            rawStream = await navigator.mediaDevices.getUserMedia({
               audio: buildAudioConstraints('default'),
               video: false,
             });
@@ -645,25 +791,33 @@ export function useVoiceChat({
 
       setIosAudioSession('play-and-record');
 
-      const oldStream = localStreamRef.current;
-      localStreamRef.current = stream;
+      const oldRaw = rawLocalStreamRef.current;
+      const oldProcessed = localStreamRef.current;
+      rawLocalStreamRef.current = rawStream;
 
-      const newTrack = stream.getAudioTracks()[0] ?? null;
-      if (newTrack) {
-        newTrack.enabled = !isMutedRef.current;
-        const actualDeviceId = newTrack.getSettings?.().deviceId;
+      const rawTrack = rawStream.getAudioTracks()[0] ?? null;
+      if (rawTrack) {
+        rawTrack.enabled = !isMutedRef.current;
+        const actualDeviceId = rawTrack.getSettings?.().deviceId;
         if (actualDeviceId) {
           selectedInputIdRef.current = actualDeviceId;
           setSelectedInputId(actualDeviceId);
         }
-
-        newTrack.onended = () => {
+        rawTrack.onended = () => {
           if (inVoiceRef.current && !isListenOnlyRef.current) {
             setTimeout(() => {
               void acquireAndHotSwapMicrophone(null);
             }, 350);
           }
         };
+      }
+
+      const processedStream = buildProcessedMicStream(rawStream);
+      localStreamRef.current = processedStream;
+
+      const newTrack = processedStream.getAudioTracks()[0] ?? rawTrack;
+      if (newTrack) {
+        newTrack.enabled = !isMutedRef.current;
 
         for (const entry of peersRef.current.values()) {
           const sender =
@@ -673,7 +827,7 @@ export function useVoiceChat({
           if (sender) {
             await sender.replaceTrack(newTrack).catch(() => {});
           } else {
-            entry.pc.addTrack(newTrack, stream);
+            entry.pc.addTrack(newTrack, processedStream);
           }
 
           for (const transceiver of entry.pc.getTransceivers()) {
@@ -684,25 +838,29 @@ export function useVoiceChat({
         }
       }
 
-      if (oldStream) {
-        for (const t of oldStream.getTracks()) {
+      if (oldRaw) {
+        for (const t of oldRaw.getTracks()) {
           t.onended = null;
           t.stop();
         }
       }
+      if (oldProcessed && oldProcessed !== oldRaw) {
+        for (const t of oldProcessed.getTracks()) {
+          t.stop();
+        }
+      }
 
-      registerAnalyser('__self__', stream);
+      registerAnalyser('__self__', processedStream);
       if (relayTargetsRef.current.length > 0 && !isMutedRef.current) {
         void startRelayCaptureIfNeeded();
       }
       await refreshAudioDevices();
       setAudioRefreshSignal((n) => n + 1);
-      return stream;
+      return processedStream;
     },
-    [registerAnalyser, startRelayCaptureIfNeeded, refreshAudioDevices]
+    [buildProcessedMicStream, registerAnalyser, startRelayCaptureIfNeeded, refreshAudioDevices]
   );
 
-  // Kulaklık takma/çıkarma (devicechange) & ekran uyandırma (visibilitychange) dinleyicileri
   useEffect(() => {
     if (typeof navigator === 'undefined' || !navigator.mediaDevices) return;
     void refreshAudioDevices();
@@ -759,7 +917,7 @@ export function useVoiceChat({
         const rms = Math.sqrt(sumSq / entry.data.length);
         const targetId = key === '__self__' ? selfPeerIdRef.current : key;
         if (targetId) {
-          next[targetId] = rms > 0.022;
+          next[targetId] = rms > 0.02;
         }
       }
       setSpeakingMap((prev) => ({ ...prev, ...next }));
@@ -849,7 +1007,7 @@ export function useVoiceChat({
       }
     };
 
-    const onRelayPcm = (payload: { from?: string; pcm?: ArrayBuffer | Uint8Array }) => {
+    const onRelayPcm = async (payload: { from?: string; pcm?: ArrayBuffer | Uint8Array }) => {
       if (!inVoiceRef.current || !payload?.from || !payload?.pcm) return;
       const from = payload.from;
       if (localPeerMuteMapRef.current[from]) return;
@@ -862,9 +1020,6 @@ export function useVoiceChat({
       ) {
         return;
       }
-
-      const ctx = ensureAudioContext();
-      if (!ctx) return;
 
       let bytes: Uint8Array;
       if (payload.pcm instanceof ArrayBuffer) {
@@ -879,18 +1034,17 @@ export function useVoiceChat({
       if (sampleCount === 0) return;
 
       const view = new DataView(bytes.buffer, bytes.byteOffset, sampleCount * 2);
-      const audioBuffer = ctx.createBuffer(1, sampleCount, RELAY_SAMPLE_RATE);
-      const out = audioBuffer.getChannelData(0);
+      const floats = new Float32Array(sampleCount);
       let sumSq = 0;
 
       for (let i = 0; i < sampleCount; i++) {
         const s = view.getInt16(i * 2, true) / 32768;
-        out[i] = s;
+        floats[i] = s;
         sumSq += s * s;
       }
 
       const rms = Math.sqrt(sumSq / sampleCount);
-      if (rms > 0.022) {
+      if (rms > 0.02) {
         setSpeakingMap((prev) => (prev[from] ? prev : { ...prev, [from]: true }));
         const prevTimer = relaySpeakingTimeoutRef.current.get(from);
         if (prevTimer) clearTimeout(prevTimer);
@@ -898,8 +1052,33 @@ export function useVoiceChat({
           from,
           setTimeout(() => {
             setSpeakingMap((prev) => (prev[from] ? { ...prev, [from]: false } : prev));
-          }, 260)
+          }, 300)
         );
+      }
+
+      const playerNode = await ensurePlayerWorklet();
+      if (playerNode) {
+        playerNode.port.postMessage(
+          { type: 'push', peerId: from, samples: floats.buffer },
+          [floats.buffer]
+        );
+        return;
+      }
+
+      // Eski tarayıcılar için yumuşak geçişli AudioBufferSource yedeği
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const audioBuffer = ctx.createBuffer(1, sampleCount, RELAY_SAMPLE_RATE);
+      audioBuffer.getChannelData(0).set(floats);
+
+      // Başlangıç/bitişte 3ms yumuşak rampa ile çıtırtıyı önle
+      const fadeSamples = Math.min(72, Math.floor(sampleCount / 4));
+      const ch = audioBuffer.getChannelData(0);
+      for (let i = 0; i < fadeSamples; i++) {
+        const g = i / fadeSamples;
+        ch[i] = ch[i]! * g;
+        ch[sampleCount - 1 - i] = ch[sampleCount - 1 - i]! * g;
       }
 
       const src = ctx.createBufferSource();
@@ -908,7 +1087,7 @@ export function useVoiceChat({
 
       const now = ctx.currentTime;
       const prevNext = relayNextPlayTimeRef.current.get(from) ?? 0;
-      const startAt = prevNext < now || prevNext > now + 0.35 ? now + 0.04 : prevNext;
+      const startAt = prevNext < now || prevNext > now + 0.35 ? now + 0.08 : prevNext;
       src.start(startAt);
       relayNextPlayTimeRef.current.set(from, startAt + audioBuffer.duration);
     };
@@ -926,7 +1105,15 @@ export function useVoiceChat({
       socket.off('voice:signal', onSignal);
       socket.off('voice:pcm', onRelayPcm);
     };
-  }, [socket, createPeerConnection, closePeerConnection, cleanupAllVoice, ensureAudioContext, onToast]);
+  }, [
+    socket,
+    createPeerConnection,
+    closePeerConnection,
+    cleanupAllVoice,
+    ensureAudioContext,
+    ensurePlayerWorklet,
+    onToast,
+  ]);
 
   useEffect(() => {
     if (!connected || !canAccessStage) {
@@ -965,6 +1152,7 @@ export function useVoiceChat({
       setIsJoining(true);
       try {
         ensureAudioContext();
+        void ensurePlayerWorklet();
         setIosAudioSession(listenOnly ? 'playback' : 'auto');
 
         if (!listenOnly) {
@@ -975,7 +1163,7 @@ export function useVoiceChat({
             return { ok: false, canListenOnly: true };
           }
           try {
-            const stream = await Promise.race([
+            const rawStream = await Promise.race([
               navigator.mediaDevices.getUserMedia({
                 audio: buildAudioConstraints(selectedInputIdRef.current),
                 video: false,
@@ -985,16 +1173,16 @@ export function useVoiceChat({
               ),
             ]);
             setIosAudioSession('play-and-record');
-            localStreamRef.current = stream;
+            rawLocalStreamRef.current = rawStream;
 
-            const track = stream.getAudioTracks()[0];
-            if (track) {
-              const actualId = track.getSettings?.().deviceId;
+            const rawTrack = rawStream.getAudioTracks()[0];
+            if (rawTrack) {
+              const actualId = rawTrack.getSettings?.().deviceId;
               if (actualId) {
                 selectedInputIdRef.current = actualId;
                 setSelectedInputId(actualId);
               }
-              track.onended = () => {
+              rawTrack.onended = () => {
                 if (inVoiceRef.current && !isListenOnlyRef.current) {
                   setTimeout(() => {
                     void acquireAndHotSwapMicrophone(null);
@@ -1003,7 +1191,9 @@ export function useVoiceChat({
               };
             }
 
-            registerAnalyser('__self__', stream);
+            const processedStream = buildProcessedMicStream(rawStream);
+            localStreamRef.current = processedStream;
+            registerAnalyser('__self__', processedStream);
             void refreshAudioDevices();
           } catch (err) {
             const isTimeout = err instanceof Error && err.message === 'MIC_TIMEOUT';
@@ -1105,6 +1295,8 @@ export function useVoiceChat({
     [
       socket,
       ensureAudioContext,
+      ensurePlayerWorklet,
+      buildProcessedMicStream,
       registerAnalyser,
       refreshAudioDevices,
       acquireAndHotSwapMicrophone,
@@ -1126,6 +1318,11 @@ export function useVoiceChat({
     isMutedRef.current = nextMuted;
     setIsMuted(nextMuted);
 
+    if (rawLocalStreamRef.current) {
+      for (const track of rawLocalStreamRef.current.getAudioTracks()) {
+        track.enabled = !nextMuted;
+      }
+    }
     if (localStreamRef.current) {
       for (const track of localStreamRef.current.getAudioTracks()) {
         track.enabled = !nextMuted;
@@ -1158,6 +1355,11 @@ export function useVoiceChat({
       setIsListenOnly(false);
       setIsMuted(false);
 
+      if (rawLocalStreamRef.current) {
+        for (const track of rawLocalStreamRef.current.getAudioTracks()) {
+          track.enabled = true;
+        }
+      }
       for (const track of stream.getAudioTracks()) {
         track.enabled = true;
       }
