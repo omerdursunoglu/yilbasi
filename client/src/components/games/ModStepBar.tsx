@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Infinity as InfinityIcon, MessageCircle, Pause, Play, Plus, SkipForward } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Flag, Infinity as InfinityIcon, MessageCircle, Pause, Play, Plus, SkipForward } from 'lucide-react';
 import type { ActionAck, GamePublicState, ModActionInput } from '@yilbasi/shared';
 import { soundEngine } from '../../lib/soundEngine.js';
 
@@ -287,6 +287,11 @@ function describeStep(game: GamePublicState): StepDescriptor {
 
 export function ModStepBar({ game, isPaused, onModAction }: ModStepBarProps) {
   const step = describeStep(game);
+  const [confirmEndGame, setConfirmEndGame] = useState(false);
+
+  useEffect(() => {
+    setConfirmEndGame(false);
+  }, [game.gameId, step.isFinished]);
 
   useEffect(() => {
     if (step.isFinished) return;
@@ -369,22 +374,63 @@ export function ModStepBar({ game, isPaused, onModAction }: ModStepBarProps) {
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={() => {
-          soundEngine.playChime();
-          void onModAction({ kind: 'next-step' });
-        }}
-        title="Kısayol: N"
-        className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold transition active:scale-95 ${
-          step.isManual
-            ? 'bg-[#C5DF3A] text-[#1A2603]'
-            : 'bg-[#C91868] text-white hover:bg-[#B0145A]'
-        }`}
-      >
-        <span>{step.nextLabel}</span>
-        <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
-      </button>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {confirmEndGame ? (
+          <div className="flex items-center gap-1.5 rounded-xl bg-[#FFF0F3] px-2.5 py-1 dark:bg-[#3B121E]">
+            <span className="text-[11px] font-extrabold text-[#9F1239] dark:text-[#FDA4AF]">
+              Bitirilsin mi?
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmEndGame(false);
+                soundEngine.playPop();
+                void onModAction({ kind: 'end-game' });
+              }}
+              className="min-h-[32px] rounded-lg bg-[#C81E3D] px-2.5 text-xs font-extrabold text-white transition hover:bg-[#A81631] active:scale-95"
+            >
+              Evet, Bitir
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmEndGame(false)}
+              className="min-h-[32px] rounded-lg bg-white/80 px-2.5 text-xs font-bold text-[#5F2F48] transition hover:bg-white dark:bg-[#200E19] dark:text-[#DAB5C9]"
+            >
+              İptal
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              setConfirmEndGame(true);
+            }}
+            title="Mevcut oyunu bitirip sonuç ekranına geç"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#FFF0F3] px-3 text-xs font-extrabold text-[#C81E3D] transition hover:bg-[#FFE0E6] active:scale-95 dark:bg-[#3B121E] dark:text-[#FDA4AF] dark:hover:bg-[#4F1828]"
+          >
+            <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Oyunu Bitir</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => {
+            soundEngine.playChime();
+            void onModAction({ kind: 'next-step' });
+          }}
+          title="Kısayol: N"
+          className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold transition active:scale-95 ${
+            step.isManual
+              ? 'bg-[#C5DF3A] text-[#1A2603]'
+              : 'bg-[#C91868] text-white hover:bg-[#B0145A]'
+          }`}
+        >
+          <span>{step.nextLabel}</span>
+          <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }
