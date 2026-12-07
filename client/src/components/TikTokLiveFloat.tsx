@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
+import mpegts from 'mpegts.js';
 import {
   Maximize2,
   Minimize2,
@@ -18,6 +19,7 @@ interface TikTokLiveResponse {
   isLive?: boolean;
   hlsUrl?: string | null;
   audioOnlyHlsUrl?: string | null;
+  flvUrl?: string | null;
   message?: string;
 }
 
@@ -67,6 +69,7 @@ export function TikTokLiveFloat({
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
+  const mpegtsRef = useRef<mpegts.Player | null>(null);
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -116,7 +119,7 @@ export function TikTokLiveFloat({
         const data = (await res.json()) as TikTokLiveResponse;
         if (cancelled) return;
         setStreamInfo(data);
-        if (!data.isLive || (!data.hlsUrl && !data.audioOnlyHlsUrl)) {
+        if (!data.isLive || (!data.hlsUrl && !data.audioOnlyHlsUrl && !data.flvUrl)) {
           setErrorMsg(data.message ?? 'Yayın şu an aktif değil.');
         }
       })
@@ -140,12 +143,17 @@ export function TikTokLiveFloat({
     const video = videoRef.current;
     if (!open || !video) return;
 
-    const streamUrl = streamInfo?.hlsUrl || streamInfo?.audioOnlyHlsUrl;
-    if (!streamInfo?.isLive || !streamUrl) return;
+    const hlsUrl = streamInfo?.hlsUrl || streamInfo?.audioOnlyHlsUrl;
+    const flvUrl = streamInfo?.flvUrl;
+    if (!streamInfo?.isLive || (!hlsUrl && !flvUrl)) return;
 
     if (hlsRef.current) {
       hlsRef.current.destroy();
       hlsRef.current = null;
+    }
+    if (mpegtsRef.current) {
+      mpegtsRef.current.destroy();
+      mpegtsRef.current = null;
     }
 
     const tryPlay = () => {
@@ -161,14 +169,14 @@ export function TikTokLiveFloat({
       }
     };
 
-    if (Hls.isSupported()) {
+    if (hlsUrl && Hls.isSupported()) {
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: true,
         backBufferLength: 10,
       });
       hlsRef.current = hls;
-      hls.loadSource(streamUrl);
+      hls.loadSource(hlsUrl);
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         tryPlay();
@@ -180,9 +188,22 @@ export function TikTokLiveFloat({
           hlsRef.current = null;
         }
       });
-    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = streamUrl;
+    } else if (hlsUrl && video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = hlsUrl;
       video.addEventListener('loadedmetadata', tryPlay, { once: true });
+    } else if (flvUrl && mpegts.isSupported()) {
+      const player = mpegts.createPlayer({
+        type: 'flv',
+        isLive: true,
+        url: flvUrl,
+      });
+      mpegtsRef.current = player;
+      player.attachMediaElement(video);
+      player.load();
+      tryPlay();
+      player.on(mpegts.Events.ERROR, () => {
+        setErrorMsg('Yayın akışı kesildi.');
+      });
     } else {
       setErrorMsg('Tarayıcı canlı yayını desteklemiyor.');
     }
@@ -191,6 +212,10 @@ export function TikTokLiveFloat({
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
+      }
+      if (mpegtsRef.current) {
+        mpegtsRef.current.destroy();
+        mpegtsRef.current = null;
       }
     };
     // muted değiştiğinde stream'i yeniden yükleme, ayrı effect ile yönet

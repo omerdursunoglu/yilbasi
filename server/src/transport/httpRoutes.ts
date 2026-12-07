@@ -315,6 +315,7 @@ export function registerHttpRoutes(
           liveRoom?: {
             status?: number;
             title?: string;
+            roomId?: string;
             streamData?: { pull_data?: { stream_data?: string } };
           };
         };
@@ -324,25 +325,63 @@ export function registerHttpRoutes(
       const liveRoom = json.data?.liveRoom;
       const isLive = liveRoom?.status === 2;
 
+      const nonEmpty = (val: unknown): string | null =>
+        typeof val === 'string' && val.trim().length > 0 ? val.trim() : null;
+
       let hlsUrl: string | null = null;
       let audioOnlyHlsUrl: string | null = null;
+      let flvUrl: string | null = null;
 
       const rawStreamData = liveRoom?.streamData?.pull_data?.stream_data;
       if (isLive && typeof rawStreamData === 'string') {
         try {
           const parsed = JSON.parse(rawStreamData) as {
-            data?: Record<string, { main?: { hls?: string } }>;
+            common?: { room_id?: string | number };
+            data?: Record<string, { main?: { hls?: string; flv?: string } }>;
           };
           const q = parsed.data ?? {};
-          hlsUrl =
-            q.sd1?.main?.hls ??
-            q.sd2?.main?.hls ??
-            q.ld?.main?.hls ??
-            q.hd?.main?.hls ??
-            q.origin?.main?.hls ??
-            Object.values(q).find((item) => item?.main?.hls)?.main?.hls ??
-            null;
-          audioOnlyHlsUrl = q.ao?.main?.hls ?? null;
+          const order = ['sd1', 'sd2', 'ld', 'hd', 'origin', ...Object.keys(q)];
+          for (const key of order) {
+            if (!hlsUrl) hlsUrl = nonEmpty(q[key]?.main?.hls);
+            if (!flvUrl) flvUrl = nonEmpty(q[key]?.main?.flv);
+          }
+          audioOnlyHlsUrl = nonEmpty(q.ao?.main?.hls);
+
+          const roomId = liveRoom?.roomId ?? (parsed.common?.room_id ? String(parsed.common.room_id) : null);
+          if (!hlsUrl && roomId) {
+            try {
+              const wcRes = await fetch(
+                `https://webcast.tiktok.com/webcast/room/info/?aid=1988&room_id=${encodeURIComponent(roomId)}`,
+                {
+                  headers: {
+                    'User-Agent':
+                      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                    Accept: 'application/json',
+                  },
+                  signal: AbortSignal.timeout(4000),
+                }
+              );
+              if (wcRes.ok) {
+                const wcJson = (await wcRes.json()) as {
+                  data?: {
+                    stream_url?: {
+                      hls_pull_url?: string;
+                      flv_pull_url?: Record<string, string>;
+                    };
+                  };
+                };
+                hlsUrl = nonEmpty(wcJson.data?.stream_url?.hls_pull_url);
+                if (!flvUrl && wcJson.data?.stream_url?.flv_pull_url) {
+                  for (const val of Object.values(wcJson.data.stream_url.flv_pull_url)) {
+                    flvUrl = nonEmpty(val);
+                    if (flvUrl) break;
+                  }
+                }
+              }
+            } catch {
+              // Webcast fallback opsiyonel
+            }
+          }
         } catch {
           hlsUrl = null;
         }
@@ -355,9 +394,10 @@ export function registerHttpRoutes(
         nickname: user?.nickname ?? uniqueId,
         avatar: user?.avatarThumb ?? null,
         title: liveRoom?.title ?? '',
-        isLive: Boolean(isLive && (hlsUrl || audioOnlyHlsUrl)),
+        isLive: Boolean(isLive && (hlsUrl || audioOnlyHlsUrl || flvUrl)),
         hlsUrl,
         audioOnlyHlsUrl,
+        flvUrl,
       };
 
       tiktokLiveCache.set(uniqueId, {
