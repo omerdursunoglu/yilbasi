@@ -13,6 +13,18 @@ import { PersistenceStore } from '../persistence/sqlite.js';
 
 export const MOD_COOKIE_NAME = 'yilbasi_mod_token';
 
+function getModCookieOptions(req: FastifyRequest, config: AppConfig) {
+  const isHttps =
+    config.nodeEnv === 'production' &&
+    (req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https');
+  return {
+    path: '/',
+    httpOnly: true,
+    sameSite: (isHttps ? 'none' : 'lax') as 'none' | 'lax',
+    secure: isHttps,
+  };
+}
+
 function isPrivateOrLoopbackIp(ip: string): boolean {
   const clean = ip.replace(/^::ffff:/, '');
   return (
@@ -169,14 +181,8 @@ export function registerHttpRoutes(
     const token = signModeratorToken(sessionId, ipHash, config.jwtSecret);
     store.logAudit(sessionId, 'mod-login-success', `ipHash=${ipHash}`);
 
-    const isHttps =
-      config.nodeEnv === 'production' &&
-      (req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https');
     reply.setCookie(MOD_COOKIE_NAME, token, {
-      path: '/',
-      httpOnly: true,
-      sameSite: isHttps ? 'none' : 'lax',
-      secure: isHttps,
+      ...getModCookieOptions(req, config),
       maxAge: 12 * 60 * 60,
     });
 
@@ -187,8 +193,8 @@ export function registerHttpRoutes(
     });
   });
 
-  app.post('/api/mod/logout', async (_req, reply) => {
-    reply.clearCookie(MOD_COOKIE_NAME, { path: '/' });
+  app.post('/api/mod/logout', async (req, reply) => {
+    reply.clearCookie(MOD_COOKIE_NAME, getModCookieOptions(req, config));
     return { ok: true };
   });
 

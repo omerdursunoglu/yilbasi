@@ -68,9 +68,15 @@ export function App() {
   const canAccessStage = stageEntered && (isMod || (isJoined && Boolean(roomState?.roomActive)));
 
   useEffect(() => {
-    if (isMod && !stageEntered) {
-      markStageEntered();
-      setStageEntered(true);
+    if (!isMod || stageEntered) return;
+    try {
+      const hasSessionModToken = Boolean(sessionStorage.getItem('yilbasi2027_mod_token'));
+      if (hasSessionModToken) {
+        markStageEntered();
+        setStageEntered(true);
+      }
+    } catch {
+      // sessionStorage erişilemiyorsa otomatik giriş yapma
     }
   }, [isMod, stageEntered, markStageEntered]);
 

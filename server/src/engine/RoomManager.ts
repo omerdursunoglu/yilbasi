@@ -459,25 +459,27 @@ export class RoomManager {
       }
     }
 
-    // 2) Bot koruması (Honeypot + minimum etkileşim süresi)
-    const botCheck = verifyJoinBotGuard(
-      {
-        honeypot: input.honeypot,
-        formOpenedAt: input.formOpenedAt,
-        isReconnect: false,
-      },
-      now,
-      {
-        botGuardEnabled: this.securitySettings.botGuardEnabled,
-        minFormFillMs: this.securitySettings.minFormFillMs,
+    // 2) Bot koruması (Honeypot + minimum etkileşim süresi) - Moderatör muaf
+    if (!meta.isModAuthenticated) {
+      const botCheck = verifyJoinBotGuard(
+        {
+          honeypot: input.honeypot,
+          formOpenedAt: input.formOpenedAt,
+          isReconnect: false,
+        },
+        now,
+        {
+          botGuardEnabled: this.securitySettings.botGuardEnabled,
+          minFormFillMs: this.securitySettings.minFormFillMs,
+        }
+      );
+      if (!botCheck.ok) {
+        return {
+          ok: false,
+          code: 'BOT_GUARD',
+          message: botCheck.reason ?? 'Doğrulama başarısız.',
+        };
       }
-    );
-    if (!botCheck.ok) {
-      return {
-        ok: false,
-        code: 'BOT_GUARD',
-        message: botCheck.reason ?? 'Doğrulama başarısız.',
-      };
     }
 
     // 2.5) Aktif oyun odası yoksa sıradan kullanıcı giremez (Moderatör her zaman girebilir)
@@ -852,6 +854,13 @@ export class RoomManager {
       now?: number;
     } = {}
   ): ActionAck {
+    if (!this.roomActive) {
+      return {
+        ok: false,
+        code: 'NO_ACTIVE_ROOM',
+        message: 'Önce yeni bir oyun odası kurmalısınız.',
+      };
+    }
     const now = options.now ?? Date.now();
     const meta = GAME_CATALOG[gameId];
     const eligiblePlayers = Array.from(this.players.values()).filter((p) => !p.isAfk);

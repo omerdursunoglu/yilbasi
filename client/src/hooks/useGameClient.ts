@@ -616,7 +616,7 @@ export function useGameClient() {
       if (socket.connected) {
         await new Promise<void>((resolve) => {
           const timer = setTimeout(resolve, 600);
-          socket.emit('player:leave', {}, () => {
+          socket.emit('mod:logout', {}, () => {
             clearTimeout(timer);
             resolve();
           });

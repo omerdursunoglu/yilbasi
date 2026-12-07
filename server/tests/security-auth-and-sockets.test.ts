@@ -1087,5 +1087,20 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     });
     expect(rejoinAfterClose.ok).toBe(false);
     expect(rejoinAfterClose.code).toBe('NO_ACTIVE_ROOM');
+
+    // 6) Mod mod:logout ile çıkış yaptığında mod yetkisi ve oyuncu oturumu sıfırlanır
+    const logoutAck = await new Promise<ActionAck>((resolve) => {
+      eceSocket.emit('mod:logout', {}, resolve);
+    });
+    expect(logoutAck.ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 30));
+    expect((lastEceState as RoomPublicState | null)?.mod).toBeUndefined();
+    expect((lastEceState as RoomPublicState | null)?.me).toBeNull();
+
+    const modAfterLogout = await new Promise<ActionAck>((resolve) => {
+      eceSocket.emit('mod:action', { kind: 'create-room', entryPin: '9999' }, resolve);
+    });
+    expect(modAfterLogout.ok).toBe(false);
+    expect(modAfterLogout.code).toBe('UNAUTHORIZED');
   });
 });

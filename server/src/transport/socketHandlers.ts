@@ -448,6 +448,21 @@ export function attachSocketHandlers(
       ack?.({ ok: true });
     });
 
+    socket.on('mod:logout', (_payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, undefined, ack)) return;
+      removeVoicePeer(socket.id);
+      const prevPlayerId = session.playerId;
+      session.modSessionId = null;
+      session.modExpiresAt = null;
+      session.playerId = null;
+      session.waitingId = null;
+      if (prevPlayerId) {
+        room.leavePlayer(prevPlayerId);
+      }
+      sendStateToSocket(socket, session);
+      ack?.({ ok: true });
+    });
+
     socket.on('player:join', (payload: unknown, ack?: (res: ActionAck) => void) => {
       if (!guardEvent(socket, session, payload, ack)) return;
       const parsed = PlayerJoinSchema.safeParse(payload);
@@ -506,7 +521,7 @@ export function attachSocketHandlers(
         parsed.data.reconnectToken,
         parsed.data.deviceId,
         session.ipHash,
-        Boolean(session.modSessionId)
+        isSessionActiveMod(session)
       );
 
       if (res.ok && res.playerId) {
