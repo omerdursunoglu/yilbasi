@@ -128,6 +128,7 @@ interface PersistedRoomSnapshot {
   bestN: BestNSetting;
   gameSettings?: Partial<AllGameSettings>;
   securitySettings?: Partial<SecuritySettings>;
+  customModeratorPin?: string | null;
   celebrationTriggeredAt: number | null;
   celebrationAutoTriggered: boolean;
   players: Array<Omit<PlayerRecord, 'isConnected'>>;
@@ -164,6 +165,7 @@ export class RoomManager {
   private bestN: BestNSetting = 3;
   private gameSettings: AllGameSettings = cloneDefaultGameSettings();
   private securitySettings: SecuritySettings = cloneDefaultSecuritySettings();
+  private customModeratorPin: string | null = null;
   private panicNotice: string | null = null;
   private celebrationTriggeredAt: number | null = null;
   private celebrationAutoTriggered = false;
@@ -212,6 +214,10 @@ export class RoomManager {
     return mergeWithDefaultSecuritySettings(this.securitySettings);
   }
 
+  getEffectiveModeratorPin(envPin: string): string {
+    return this.customModeratorPin ?? envPin;
+  }
+
   initializeMaxConnectionsFromEnv(maxPerIp: number): void {
     const snap = this.store.loadLatestSnapshot();
     if (!snap) {
@@ -257,6 +263,10 @@ export class RoomManager {
       this.bestN = parsed.bestN ?? 3;
       this.gameSettings = mergeWithDefaultGameSettings(parsed.gameSettings);
       this.securitySettings = mergeWithDefaultSecuritySettings(parsed.securitySettings);
+      this.customModeratorPin =
+        typeof parsed.customModeratorPin === 'string' && parsed.customModeratorPin.length >= 4
+          ? parsed.customModeratorPin
+          : null;
       this.celebrationTriggeredAt = parsed.celebrationTriggeredAt ?? null;
       this.celebrationAutoTriggered = Boolean(parsed.celebrationAutoTriggered);
       this.completedGames = Array.isArray(parsed.completedGames) ? parsed.completedGames : [];
@@ -285,6 +295,7 @@ export class RoomManager {
       bestN: this.bestN,
       gameSettings: this.gameSettings,
       securitySettings: this.securitySettings,
+      customModeratorPin: this.customModeratorPin,
       celebrationTriggeredAt: this.celebrationTriggeredAt,
       celebrationAutoTriggered: this.celebrationAutoTriggered,
       players: Array.from(this.players.values()).map(({ isConnected: _c, ...rest }) => rest),
@@ -1134,6 +1145,17 @@ export class RoomManager {
         this.saveSnapshot('reset-security-settings', now);
         this.broadcaster.onStateChanged();
         return { ok: true, message: 'Güvenlik ayarları varsayılana sıfırlandı.' };
+      }
+
+      case 'change-moderator-pin': {
+        const trimmed = action.newPin.trim();
+        if (trimmed.length < 4) {
+          return { ok: false, message: 'PIN en az 4 karakter olmalıdır.' };
+        }
+        this.customModeratorPin = trimmed;
+        this.store.logAudit(modSessionId, 'change-moderator-pin', `length=${trimmed.length}`, now);
+        this.saveSnapshot('change-moderator-pin', now);
+        return { ok: true, message: 'Moderatör giriş PIN kodu güncellendi.' };
       }
 
       case 'common-mind:merge-groups':

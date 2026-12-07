@@ -116,6 +116,7 @@ function formatTimeShort(ts: number): string {
 export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPanelProps) {
   const mod = roomState.mod;
   const [newWord, setNewWord] = useState('');
+  const [newPin, setNewPin] = useState('');
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [confirmResetSec, setConfirmResetSec] = useState(false);
   const [showAuditLogs, setShowAuditLogs] = useState(false);
@@ -153,6 +154,15 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
     patchSecurity({
       customBlockedWords: sec.customBlockedWords.filter((w) => w !== word),
     });
+  };
+
+  const handleChangePin = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = newPin.trim();
+    if (trimmed.length < 4) return;
+    soundEngine.playChime();
+    void onModAction({ kind: 'change-moderator-pin', newPin: trimmed });
+    setNewPin('');
   };
 
   return (
@@ -597,6 +607,33 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
               <span>Kilitli IP&apos;lerin PIN Kilidini Kaldır ({mod.bruteForceLockedCount})</span>
             </button>
           )}
+
+          <form
+            onSubmit={handleChangePin}
+            className="flex flex-wrap items-center gap-2 rounded-xl border border-[#C91868]/12 bg-white p-2.5"
+          >
+            <label htmlFor="sec-change-pin" className="sr-only">
+              Yeni Moderatör PIN Kodu
+            </label>
+            <input
+              id="sec-change-pin"
+              type="text"
+              minLength={4}
+              maxLength={64}
+              value={newPin}
+              onChange={(e) => setNewPin(e.target.value)}
+              placeholder="Yeni Mod PIN (min 4 karakter, örn: 1234)"
+              className="min-h-[44px] min-w-[180px] flex-1 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65]"
+            />
+            <button
+              type="submit"
+              disabled={newPin.trim().length < 4}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#C91868] px-3.5 text-xs font-extrabold text-white transition hover:bg-[#AD1258] disabled:opacity-50"
+            >
+              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>PIN Güncelle</span>
+            </button>
+          </form>
         </section>
       </div>
 

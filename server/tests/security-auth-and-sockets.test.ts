@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { io as ioClient, type Socket } from 'socket.io-client';
 import type { ActionAck, RoomPublicState } from '@yilbasi/shared';
+import { loadEnvConfig } from '../src/config/env.js';
 import { createServerApp } from '../src/index.js';
 import { signModeratorToken, verifyModeratorPin, verifyModeratorToken } from '../src/security/auth.js';
 
@@ -503,5 +504,39 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     });
     expect(blockedWordJoin.ok).toBe(false);
     expect(blockedWordJoin.code).toBe('INVALID_NICKNAME');
+  });
+
+  it('Production modunda 4 haneli PIN (1234) kabul edilir ve panelden PIN güncellenebilir', async () => {
+    const prodCfg = loadEnvConfig({
+      NODE_ENV: 'production',
+      MODERATOR_PIN: '1234',
+      JWT_SECRET: 'super-strong-production-jwt-secret-key-32-chars',
+    });
+    expect(prodCfg.moderatorPin).toBe('1234');
+    expect(prodCfg.trustProxy).toBe(true);
+
+    const { baseUrl } = await bootTestServer();
+    const loginRes = await fetch(`${baseUrl}/api/mod/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: 'TestPin2027!Strong' }),
+    });
+    const { token } = (await loginRes.json()) as { token: string };
+    const modSocket = await connectSocket(baseUrl, { modToken: token });
+    cleanups.push(async () => {
+      modSocket.disconnect();
+    });
+
+    const changeAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit('mod:action', { kind: 'change-moderator-pin', newPin: '1234' }, resolve);
+    });
+    expect(changeAck.ok).toBe(true);
+
+    const newLoginRes = await fetch(`${baseUrl}/api/mod/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: '1234' }),
+    });
+    expect(newLoginRes.status).toBe(200);
   });
 });

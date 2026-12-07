@@ -36,9 +36,10 @@ export function registerHttpRoutes(
     store: PersistenceStore;
     bruteForceGuard: ModBruteForceGuard;
     getSecuritySettings: () => SecuritySettings;
+    getEffectiveModeratorPin: () => string;
   }
 ): void {
-  const { config, store, bruteForceGuard, getSecuritySettings } = deps;
+  const { config, store, bruteForceGuard, getSecuritySettings, getEffectiveModeratorPin } = deps;
   const httpLimiter = new SlidingWindowLimiter(30, 10_000);
 
   app.get('/api/health', async () => {
@@ -99,7 +100,7 @@ export function registerHttpRoutes(
       });
     }
 
-    const valid = verifyModeratorPin(parsed.data.pin, config.moderatorPin);
+    const valid = verifyModeratorPin(parsed.data.pin, getEffectiveModeratorPin());
     if (!valid) {
       if (sec.bruteForceEnabled) {
         const failure = bruteForceGuard.recordFailure(ipHash);
@@ -131,11 +132,14 @@ export function registerHttpRoutes(
     const token = signModeratorToken(sessionId, ipHash, config.jwtSecret);
     store.logAudit(sessionId, 'mod-login-success', `ipHash=${ipHash}`);
 
+    const isHttps =
+      config.nodeEnv === 'production' &&
+      (req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https');
     reply.setCookie(MOD_COOKIE_NAME, token, {
       path: '/',
       httpOnly: true,
-      sameSite: 'lax',
-      secure: config.nodeEnv === 'production' && req.protocol === 'https',
+      sameSite: isHttps ? 'none' : 'lax',
+      secure: isHttps,
       maxAge: 12 * 60 * 60,
     });
 

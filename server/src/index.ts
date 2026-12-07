@@ -121,6 +121,7 @@ export async function createServerApp(overrideConfig?: Partial<AppConfig>) {
     store,
     bruteForceGuard,
     getSecuritySettings: () => room.getSecuritySettings(),
+    getEffectiveModeratorPin: () => room.getEffectiveModeratorPin(config.moderatorPin),
   });
 
   // Production build'de client/dist statik dosyalarını sun

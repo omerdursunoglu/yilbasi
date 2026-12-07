@@ -265,6 +265,10 @@ export const ModActionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('reset-security-settings'),
   }),
   z.strictObject({
+    kind: z.literal('change-moderator-pin'),
+    newPin: z.string().min(4).max(128),
+  }),
+  z.strictObject({
     kind: z.literal('common-mind:merge-groups'),
     roundId: z.string().min(1).max(80),
     sourceGroupId: z.string().min(1).max(80),

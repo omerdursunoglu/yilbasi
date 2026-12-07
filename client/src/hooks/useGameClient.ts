@@ -449,9 +449,9 @@ export function useGameClient() {
         const socket = socketRef.current;
         if (socket) {
           socket.auth = { modToken: data.token };
-          if (!socket.connected) {
-            socket.connect();
-          }
+          // Önceki yasaklı veya yarım kalmış bağlantıyı tamamen sıfırla ve yeni modToken ile el sıkış
+          socket.disconnect();
+          socket.connect();
           await new Promise<void>((resolve) => {
             if (socket.connected) {
               socket.emit('mod:auth', { token: data.token }, () => resolve());
@@ -464,7 +464,7 @@ export function useGameClient() {
               setTimeout(() => {
                 socket.off('connect', onConn);
                 resolve();
-              }, 2500);
+              }, 3000);
             }
           });
         }
