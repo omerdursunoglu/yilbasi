@@ -221,6 +221,7 @@ export interface PlayerPublic {
   id: string;
   nickname: string;
   avatarColor: string;
+  avatarUrl?: string;
   isConnected: boolean;
   isAfk: boolean;
   isModeratorPlayer: boolean;
@@ -236,6 +237,7 @@ export interface LeaderboardEntry {
   playerId: string;
   nickname: string;
   avatarColor: string;
+  avatarUrl?: string;
   score: number;
   isConnected: boolean;
   isAfk: boolean;
@@ -245,10 +247,12 @@ export interface LeaderboardEntry {
 }
 
 export interface PodiumSummary {
-  gameId: GameId;
+  mode?: 'game' | 'final';
+  gameId: GameId | 'overall';
   gameTitle: string;
   finishedAt: number;
   top3: LeaderboardEntry[];
+  rankings?: LeaderboardEntry[];
   f1PointsAwarded: Array<{
     playerId: string;
     nickname: string;
@@ -596,6 +600,7 @@ export interface RoomPublicState {
   me: {
     playerId: string;
     nickname: string;
+    avatarUrl?: string;
     isAfk: boolean;
     isWaitingApproval: boolean;
     isModeratorPlayer: boolean;
@@ -625,6 +630,7 @@ export interface ChatMessagePublic {
   senderId: string;
   nickname: string;
   avatarColor: string;
+  avatarUrl?: string;
   isModerator: boolean;
   text: string;
   createdAt: number;
@@ -635,6 +641,7 @@ export interface VoicePeerPublic {
   playerId: string | null;
   nickname: string;
   avatarColor: string;
+  avatarUrl?: string;
   isModerator: boolean;
   isMuted: boolean;
   isListenOnly: boolean;

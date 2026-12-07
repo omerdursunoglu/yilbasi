@@ -1,8 +1,11 @@
+import { useEffect, useState } from 'react';
 import { Crown } from 'lucide-react';
+import { resolveAvatarUrl } from '../../lib/avatarUpload.js';
 
 interface VipAvatarBadgeProps {
   nickname: string;
   avatarColor?: string;
+  avatarUrl?: string;
   isModeratorPlayer?: boolean;
   isMe?: boolean;
   isAfk?: boolean;
@@ -41,15 +44,24 @@ function getToneIndex(name: string): number {
 
 export function VipAvatarBadge({
   nickname,
+  avatarUrl,
   isModeratorPlayer,
   isMe,
   isAfk,
   isConnected = true,
   size = 'md',
 }: VipAvatarBadgeProps) {
+  const [imgError, setImgError] = useState(false);
+  const resolvedUrl = resolveAvatarUrl(avatarUrl);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [resolvedUrl]);
+
   const tone =
     (isModeratorPlayer ? VIP_TONES[0] : VIP_TONES[getToneIndex(nickname)]) ?? VIP_TONES[0]!;
   const initials = getInitials(nickname);
+  const showImage = Boolean(resolvedUrl) && !imgError;
 
   const sizeClasses =
     size === 'sm'
@@ -61,7 +73,7 @@ export function VipAvatarBadge({
   return (
     <div className="relative inline-flex shrink-0 items-center">
       <div
-        className={`flex items-center justify-center font-display font-extrabold tracking-tight transition ${sizeClasses} ${
+        className={`flex items-center justify-center overflow-hidden font-display font-extrabold tracking-tight transition ${sizeClasses} ${
           !isConnected ? 'opacity-40 grayscale' : isAfk ? 'opacity-60' : ''
         } ${isMe ? 'ring-2 ring-[#C91868] ring-offset-2 ring-offset-white dark:ring-[#FF6BB0] dark:ring-offset-[#200E19]' : ''}`}
         style={{
@@ -69,7 +81,16 @@ export function VipAvatarBadge({
           color: tone.text,
         }}
       >
-        <span>{initials}</span>
+        {showImage ? (
+          <img
+            src={resolvedUrl}
+            alt={nickname}
+            className="h-full w-full object-cover"
+            onError={() => setImgError(true)}
+          />
+        ) : (
+          <span>{initials}</span>
+        )}
       </div>
 
       {isModeratorPlayer && (

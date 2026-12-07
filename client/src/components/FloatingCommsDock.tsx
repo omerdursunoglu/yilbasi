@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ActionAck, ChatMessagePublic, ModActionInput, VoicePeerPublic } from '@yilbasi/shared';
+import { resolveAvatarUrl } from '../lib/avatarUpload.js';
 import type {
   AudioDeviceOption,
   PeerTransportKind,
@@ -317,11 +318,19 @@ export function FloatingCommsDock({
                       >
                         <div className="mb-0.5 flex items-center gap-1.5 text-[10px] font-extrabold">
                           {!isMine && (
-                            <span
-                              className="inline-block h-2 w-2 shrink-0 rounded-full"
-                              style={{ backgroundColor: msg.avatarColor }}
-                              aria-hidden="true"
-                            />
+                            msg.avatarUrl ? (
+                              <img
+                                src={resolveAvatarUrl(msg.avatarUrl)}
+                                alt={msg.nickname}
+                                className="h-3.5 w-3.5 shrink-0 rounded-full object-cover"
+                              />
+                            ) : (
+                              <span
+                                className="inline-block h-2 w-2 shrink-0 rounded-full"
+                                style={{ backgroundColor: msg.avatarColor }}
+                                aria-hidden="true"
+                              />
+                            )
                           )}
                           <span className={isMine ? 'text-white/90' : 'text-[#5F2F48] dark:text-[#DAB5C9]'}>
                             {isMine ? 'Sen' : msg.nickname}
@@ -643,12 +652,20 @@ export function FloatingCommsDock({
                       >
                         <div className="flex min-w-0 items-center gap-2">
                           <span
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white ${
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-extrabold text-white ${
                               isSpeaking ? 'ring-2 ring-[#8CA80C] ring-offset-1 dark:ring-offset-[#2B3709]' : ''
                             }`}
                             style={{ backgroundColor: peer.avatarColor }}
                           >
-                            {peer.nickname.slice(0, 1).toUpperCase()}
+                            {peer.avatarUrl ? (
+                              <img
+                                src={resolveAvatarUrl(peer.avatarUrl)}
+                                alt={peer.nickname}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              peer.nickname.slice(0, 1).toUpperCase()
+                            )}
                           </span>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1 text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]">

@@ -9,6 +9,7 @@ import {
   PlayerJoinSchema,
   PlayerReconnectSchema,
   PlayerReturnFromAfkSchema,
+  PlayerUpdateAvatarSchema,
   VoiceJoinSchema,
   VoiceModeSchema,
   VoiceModKickSchema,
@@ -575,6 +576,21 @@ export function attachSocketHandlers(
       ack?.(res);
     });
 
+    socket.on('player:update-avatar', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      if (!session.playerId) {
+        ack?.({ ok: false, code: 'NOT_JOINED', message: 'Önce rumuz ile giriş yapmalısınız.' });
+        return;
+      }
+      const parsed = PlayerUpdateAvatarSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA', message: 'Geçersiz profil fotoğrafı verisi.' });
+        return;
+      }
+      const res = room.updatePlayerAvatar(session.playerId, parsed.data.avatarId);
+      ack?.(res);
+    });
+
     socket.on('game:action', (payload: unknown, ack?: (res: ActionAck) => void) => {
       if (!guardEvent(socket, session, payload, ack)) return;
       if (!session.playerId) {
@@ -711,6 +727,7 @@ export function attachSocketHandlers(
           playerId: player ? player.id : null,
           nickname: player ? player.nickname : 'Ece',
           avatarColor: player ? player.avatarColor : '#C91868',
+          avatarUrl: player?.avatarUrl,
           isModerator: Boolean(isMod || player?.isModeratorPlayer),
           isMuted: parsed.data.listenOnly ? true : parsed.data.muted,
           isListenOnly: parsed.data.listenOnly,

@@ -61,6 +61,7 @@ import {
   midnightPanicModule,
   type MidnightPanicInternalState,
 } from '../games/midnightPanic.js';
+import type { AvatarStore } from '../persistence/avatarStore.js';
 import { PersistenceStore } from '../persistence/sqlite.js';
 import { signReconnectToken, verifyReconnectToken } from '../security/auth.js';
 import { verifyJoinBotGuard } from '../security/rateLimit.js';
@@ -99,6 +100,7 @@ export interface PlayerRecord {
   nickname: string;
   normalizedNickname: string;
   avatarColor: string;
+  avatarUrl?: string;
   ipHash: string;
   deviceId: string;
   isConnected: boolean;
@@ -114,6 +116,7 @@ interface WaitingRecord {
   id: string;
   nickname: string;
   normalizedNickname: string;
+  avatarUrl?: string;
   ipHash: string;
   deviceId: string;
   requestedAt: number;
@@ -161,6 +164,7 @@ export class RoomManager {
   private readonly store: PersistenceStore;
   private readonly jwtSecret: string;
   private readonly broadcaster: RoomBroadcaster;
+  private readonly avatarStore?: AvatarStore;
 
   private roomEpoch: string;
   private roomActive = false;
@@ -197,11 +201,13 @@ export class RoomManager {
   constructor(
     store: PersistenceStore,
     jwtSecret: string,
-    broadcaster: RoomBroadcaster = { onStateChanged: () => {} }
+    broadcaster: RoomBroadcaster = { onStateChanged: () => {} },
+    avatarStore?: AvatarStore
   ) {
     this.store = store;
     this.jwtSecret = jwtSecret;
     this.broadcaster = broadcaster;
+    this.avatarStore = avatarStore;
     this.roomEpoch = crypto.randomUUID().slice(0, 12);
 
     this.restoreFromLatestSnapshot();
@@ -387,6 +393,7 @@ export class RoomManager {
       senderId: player ? player.id : `mod:${sender.modSessionId ?? 'ece'}`,
       nickname: player ? player.nickname : 'Ece (Yayıncı)',
       avatarColor: player ? player.avatarColor : '#C91868',
+      avatarUrl: player?.avatarUrl,
       isModerator: Boolean(sender.isMod || player?.isModeratorPlayer),
       text: validation.sanitized,
       createdAt: now,
@@ -539,6 +546,10 @@ export class RoomManager {
           p.ipHash = meta.ipHash;
           p.deviceId = input.deviceId;
           p.isModeratorPlayer = true;
+          if (input.avatarId) {
+            const resolved = this.avatarStore?.resolveUrl(input.avatarId);
+            if (resolved) p.avatarUrl = resolved;
+          }
           const reconnectToken = signReconnectToken(p.id, this.roomEpoch, this.jwtSecret);
           this.saveSnapshot('mod-player-rejoined', now);
           this.broadcaster.onStateChanged();
@@ -567,6 +578,8 @@ export class RoomManager {
       }
     }
 
+    const avatarUrl = input.avatarId ? this.avatarStore?.resolveUrl(input.avatarId) : undefined;
+
     // 5) Bekleme odası açıksa (Moderatör hariç) onay kuyruğuna al
     if (this.waitingRoomEnabled && !meta.isModAuthenticated) {
       const waitingId = `wait-${crypto.randomUUID().slice(0, 10)}`;
@@ -574,6 +587,7 @@ export class RoomManager {
         id: waitingId,
         nickname: sanitizedNick,
         normalizedNickname: normalizedNick,
+        avatarUrl,
         ipHash: meta.ipHash,
         deviceId: input.deviceId,
         requestedAt: now,
@@ -592,6 +606,7 @@ export class RoomManager {
     const player = this.createPlayerRecord({
       nickname: sanitizedNick,
       normalizedNickname: normalizedNick,
+      avatarUrl,
       ipHash: meta.ipHash,
       deviceId: input.deviceId,
       isModeratorPlayer: meta.isModAuthenticated,
@@ -719,6 +734,29 @@ export class RoomManager {
     return { ok: true };
   }
 
+  updatePlayerAvatar(playerId: string, avatarId: string | null): ActionAck {
+    const player = this.players.get(playerId);
+    if (!player) {
+      return { ok: false, code: 'NOT_FOUND', message: 'Oyuncu bulunamadı.' };
+    }
+    if (avatarId === null) {
+      player.avatarUrl = undefined;
+    } else {
+      const resolved = this.avatarStore?.resolveUrl(avatarId);
+      if (!resolved) {
+        return {
+          ok: false,
+          code: 'NOT_FOUND',
+          message: 'Yüklenen fotoğraf bulunamadı, lütfen tekrar yükleyin.',
+        };
+      }
+      player.avatarUrl = resolved;
+    }
+    this.saveSnapshot('player-avatar-updated', Date.now());
+    this.broadcaster.onStateChanged();
+    return { ok: true };
+  }
+
   returnFromAfk(playerId: string): ActionAck {
     const player = this.players.get(playerId);
     if (!player) {
@@ -733,6 +771,7 @@ export class RoomManager {
   private createPlayerRecord(input: {
     nickname: string;
     normalizedNickname: string;
+    avatarUrl?: string;
     ipHash: string;
     deviceId: string;
     isModeratorPlayer: boolean;
@@ -745,6 +784,7 @@ export class RoomManager {
       nickname: input.nickname,
       normalizedNickname: input.normalizedNickname,
       avatarColor: color,
+      avatarUrl: input.avatarUrl,
       ipHash: input.ipHash,
       deviceId: input.deviceId,
       isConnected: true,
@@ -1000,7 +1040,7 @@ export class RoomManager {
         this.store.logAudit(modSessionId, 'create-room', `pin_len=${nextPin.length}`, now);
         this.saveSnapshot('create-room', now);
         this.broadcaster.onStateChanged();
-        return { ok: true, message: `Yeni oyun odası kuruldu! Giriş PIN'i: ${this.entryPin}` };
+        return { ok: true, message: `Parti başlatıldı! Giriş PIN'i: ${this.entryPin}` };
       }
 
       case 'close-room': {
@@ -1121,6 +1161,40 @@ export class RoomManager {
         return { ok: true };
       }
 
+      case 'show-final-podium': {
+        if (!this.roomActive) {
+          return { ok: false, message: 'Önce partiyi başlatmalısın.' };
+        }
+        if (this.roomPhase === 'in-game' && this.activeGame) {
+          return { ok: false, message: 'Önce aktif oyunu bitirmelisin.' };
+        }
+        const overallLeaderboard = this.buildOverallLeaderboard();
+        this.activeGame = null;
+        this.pendingModeration.length = 0;
+        this.panicNotice = null;
+        this.isPaused = false;
+        this.pausedAt = null;
+        this.podium = {
+          mode: 'final',
+          gameId: 'overall',
+          gameTitle: 'Nihai Genel Sıralama',
+          finishedAt: now,
+          top3: overallLeaderboard.slice(0, 3),
+          rankings: overallLeaderboard,
+          f1PointsAwarded: [],
+        };
+        this.roomPhase = 'podium';
+        this.store.logAudit(
+          modSessionId,
+          'show-final-podium',
+          `players=${overallLeaderboard.length}`,
+          now
+        );
+        this.saveSnapshot('show-final-podium', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true, message: 'Nihai sıralama herkese gösteriliyor!' };
+      }
+
       case 'panic-clear': {
         // ACİL PANİK BUTONU: tüm kullanıcı metinlerini anında temizle ve güvenli ekrana çek
         if (this.activeGame) {
@@ -1186,6 +1260,7 @@ export class RoomManager {
           const player = this.createPlayerRecord({
             nickname: waiting.nickname,
             normalizedNickname: waiting.normalizedNickname,
+            avatarUrl: waiting.avatarUrl,
             ipHash: waiting.ipHash,
             deviceId: waiting.deviceId,
             isModeratorPlayer: waiting.isModeratorPlayer,
@@ -1521,10 +1596,12 @@ export class RoomManager {
 
     const gameLeaderboard = this.buildCurrentGameLeaderboard();
     this.podium = {
+      mode: 'game',
       gameId,
       gameTitle: gameMeta.title,
       finishedAt: now,
       top3: gameLeaderboard.slice(0, 3),
+      rankings: gameLeaderboard,
       f1PointsAwarded: placements.map((pl) => ({
         playerId: pl.playerId,
         nickname: this.getPlayerNickname(pl.playerId),
@@ -1544,6 +1621,7 @@ export class RoomManager {
       playerId: p.id,
       nickname: p.nickname,
       avatarColor: p.avatarColor,
+      avatarUrl: p.avatarUrl,
       score: p.currentGameScore,
       isConnected: p.isConnected,
       isAfk: p.isAfk,
@@ -1559,6 +1637,7 @@ export class RoomManager {
         playerId: p.id,
         nickname: p.nickname,
         avatarColor: p.avatarColor,
+        avatarUrl: p.avatarUrl,
         score: summary.overallPoints,
         isConnected: p.isConnected,
         isAfk: p.isAfk,
@@ -1584,6 +1663,7 @@ export class RoomManager {
           id: p.id,
           nickname: p.nickname,
           avatarColor: p.avatarColor,
+          avatarUrl: p.avatarUrl,
           isConnected: p.isConnected,
           isAfk: p.isAfk,
           isModeratorPlayer: viewer.isMod ? p.isModeratorPlayer : false,
@@ -1635,6 +1715,7 @@ export class RoomManager {
       ? {
           ...this.podium,
           top3: this.podium.top3.map(maskEntryMod),
+          rankings: this.podium.rankings?.map(maskEntryMod),
         }
       : null;
 
@@ -1662,6 +1743,7 @@ export class RoomManager {
         ? {
             playerId: mePlayer.id,
             nickname: mePlayer.nickname,
+            avatarUrl: mePlayer.avatarUrl,
             isAfk: mePlayer.isAfk,
             isWaitingApproval: false,
             isModeratorPlayer: viewer.isMod ? mePlayer.isModeratorPlayer : false,
@@ -1670,6 +1752,7 @@ export class RoomManager {
           ? {
               playerId: meWaiting.id,
               nickname: meWaiting.nickname,
+              avatarUrl: meWaiting.avatarUrl,
               isAfk: false,
               isWaitingApproval: true,
               isModeratorPlayer: false,

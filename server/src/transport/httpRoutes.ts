@@ -9,6 +9,7 @@ import {
   verifyModeratorToken,
 } from '../security/auth.js';
 import { ModBruteForceGuard, SlidingWindowLimiter } from '../security/rateLimit.js';
+import type { AvatarStore } from '../persistence/avatarStore.js';
 import { PersistenceStore } from '../persistence/sqlite.js';
 
 export const MOD_COOKIE_NAME = 'yilbasi_mod_token';
@@ -73,12 +74,13 @@ export function registerHttpRoutes(
   deps: {
     config: AppConfig;
     store: PersistenceStore;
+    avatarStore: AvatarStore;
     bruteForceGuard: ModBruteForceGuard;
     getSecuritySettings: () => SecuritySettings;
     getEffectiveModeratorPin: () => string;
   }
 ): void {
-  const { config, store, bruteForceGuard, getSecuritySettings, getEffectiveModeratorPin } = deps;
+  const { config, store, avatarStore, bruteForceGuard, getSecuritySettings, getEffectiveModeratorPin } = deps;
   const httpLimiter = new SlidingWindowLimiter(30, 10_000);
 
   app.get('/api/health', async () => {
@@ -205,5 +207,60 @@ export function registerHttpRoutes(
       return reply.status(401).send({ ok: false, authenticated: false });
     }
     return { ok: true, authenticated: true, sessionId: modSession.sid };
+  });
+
+  app.post('/api/avatar', { bodyLimit: 131_072 }, async (req, reply) => {
+    const ip = extractClientIp(req, {
+      trustProxy: config.trustProxy,
+      isProd: config.nodeEnv === 'production',
+    });
+    const ipHash = hashIp(ip, config.jwtSecret);
+
+    if (!httpLimiter.allow(`avatar-upload:${ipHash}`)) {
+      return reply.status(429).send({
+        ok: false,
+        code: 'RATE_LIMITED',
+        message: 'Çok sık fotoğraf yükleme denemesi. Lütfen biraz bekleyin.',
+      });
+    }
+
+    const body = req.body as { dataUrl?: unknown } | null;
+    if (!body || typeof body.dataUrl !== 'string') {
+      return reply.status(400).send({
+        ok: false,
+        code: 'INVALID_PAYLOAD',
+        message: 'Geçersiz görsel isteği.',
+      });
+    }
+
+    const saved = avatarStore.saveFromDataUrl(body.dataUrl);
+    if (!saved.ok) {
+      return reply.status(400).send({
+        ok: false,
+        code: 'INVALID_IMAGE',
+        message: saved.message,
+      });
+    }
+
+    return reply.send({
+      ok: true,
+      avatarId: saved.entry.id,
+      avatarUrl: `/api/avatar/${saved.entry.id}`,
+    });
+  });
+
+  app.get('/api/avatar/:id', async (req, reply) => {
+    const { id } = req.params as { id?: string };
+    if (!id) {
+      return reply.status(404).send({ ok: false });
+    }
+    const entry = avatarStore.get(id);
+    if (!entry) {
+      return reply.status(404).send({ ok: false });
+    }
+    return reply
+      .type(entry.mime)
+      .header('Cache-Control', 'public, max-age=86400')
+      .send(entry.data);
   });
 }

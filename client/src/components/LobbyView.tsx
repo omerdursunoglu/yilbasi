@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Dices, KeyRound, LogOut, Play, Plus, Power, SlidersHorizontal, X } from 'lucide-react';
+import { Check, Copy, Dices, KeyRound, LogOut, Play, Plus, Power, SlidersHorizontal, Trophy, X } from 'lucide-react';
 import {
   GAME_CATALOG,
   GAME_IDS,
@@ -105,7 +105,7 @@ export function LobbyView({
             {isMod
               ? roomState.roomActive
                 ? 'Oyunu seç ve tek dokunuşla sahneyi başlat.'
-                : 'Önce yeni bir oyun kur ve giriş PIN kodunu oluştur.'
+                : 'Önce bir parti başlat ve giriş PIN kodunu oluştur.'
               : 'Sıradaki oyun birazdan başlayacak.'}
           </p>
         </div>
@@ -138,10 +138,10 @@ export function LobbyView({
             </div>
             <div>
               <h2 className="font-display text-lg font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
-                Yeni Oyun Kur &amp; PIN Oluştur
+                Parti Başlat &amp; PIN Oluştur
               </h2>
               <p className="text-xs font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
-                Oyun kurulana kadar diğer kullanıcılar odaya giremez.
+                Parti başlatılana kadar diğer kullanıcılar odaya giremez.
               </p>
             </div>
           </div>
@@ -169,7 +169,7 @@ export function LobbyView({
               className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#C91868] px-5 text-xs font-extrabold text-white transition hover:bg-[#B0145A] active:scale-95"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Yeni Oyun Kur</span>
+              <span>Parti Başlat</span>
             </button>
           </div>
         </div>
@@ -210,6 +210,17 @@ export function LobbyView({
             <button
               type="button"
               onClick={() => {
+                soundEngine.playCelebration();
+                void onModAction({ kind: 'show-final-podium' });
+              }}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#C91868] px-3 text-xs font-extrabold text-white transition hover:bg-[#B0145A]"
+            >
+              <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Nihai Rankı Göster</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 soundEngine.playPop();
                 void onModAction({ kind: 'close-room' });
               }}
@@ -222,8 +233,10 @@ export function LobbyView({
         </div>
       )}
 
-      {/* 6 Oyun Seçici */}
-      <div role="tablist" aria-label="Parti oyunları" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {/* 6 Oyun Seçici & Seçili Oyun Alanı (Parti başlatılınca görünür) */}
+      {roomState.roomActive && (
+        <>
+          <div role="tablist" aria-label="Parti oyunları" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {GAME_IDS.map((gid) => {
           const g = GAME_CATALOG[gid];
           const theme = STAGE_GAME_THEME[gid];
@@ -349,7 +362,9 @@ export function LobbyView({
             />
           </div>
         )}
-      </div>
+          </div>
+        </>
+      )}
 
       {/* Odadaki Oyuncular */}
       <div className="mt-6 border-t border-[#C91868]/10 pt-5 dark:border-[#FF6BB0]/15">
@@ -373,6 +388,7 @@ export function LobbyView({
               >
                 <VipAvatarBadge
                   nickname={p.nickname}
+                  avatarUrl={p.avatarUrl}
                   isModeratorPlayer={p.isModeratorPlayer}
                   isMe={isMe}
                   isAfk={p.isAfk}

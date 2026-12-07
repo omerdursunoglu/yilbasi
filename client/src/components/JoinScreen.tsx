@@ -1,9 +1,11 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, Clock, KeyRound, Lock } from 'lucide-react';
+import { AlertCircle, ArrowRight, Camera, Clock, KeyRound, Lock, Trash2 } from 'lucide-react';
 import type { ActionAck, RoomPublicState } from '@yilbasi/shared';
+import { compressAndUploadAvatar } from '../lib/avatarUpload.js';
 import { soundEngine } from '../lib/soundEngine.js';
 import type { SavedPlayerSession } from '../hooks/useGameClient.js';
+import { VipAvatarBadge } from './ui/VipAvatarBadge.js';
 
 interface JoinScreenProps {
   roomState: RoomPublicState | null;
@@ -12,6 +14,7 @@ interface JoinScreenProps {
   onJoin: (input: {
     nickname: string;
     entryPin?: string;
+    avatarId?: string;
     honeypot: string;
     formOpenedAt: number;
   }) => Promise<ActionAck>;
@@ -29,19 +32,47 @@ export function JoinScreen({
 }: JoinScreenProps) {
   const [nickname, setNickname] = useState('');
   const [entryPin, setEntryPin] = useState('');
+  const [avatarId, setAvatarId] = useState<string | undefined>(undefined);
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | undefined>(undefined);
+  const [avatarUploading, setAvatarUploading] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const openedAtRef = useRef<number>(Date.now());
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isWaiting = Boolean(roomState?.me?.isWaitingApproval);
   const roomActive = Boolean(roomState?.roomActive);
   const needsEntryPin = Boolean(roomState?.entryPinRequired) && !roomState?.mod?.authenticated;
   const showPinField = needsEntryPin || !roomActive;
 
+  const handleAvatarChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setError(null);
+    setAvatarUploading(true);
+    try {
+      const uploaded = await compressAndUploadAvatar(file);
+      setAvatarId(uploaded.avatarId);
+      setAvatarPreviewUrl(uploaded.previewUrl);
+      soundEngine.playPop();
+    } catch (err) {
+      soundEngine.playWrong();
+      setError(err instanceof Error ? err.message : 'Fotoğraf yüklenemedi.');
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (avatarUploading) {
+      setError('Fotoğrafınız yükleniyor, lütfen bir saniye bekleyin.');
+      return;
+    }
     const trimmed = nickname.trim();
     if (trimmed.length < 2) {
       soundEngine.playWrong();
@@ -59,6 +90,7 @@ export function JoinScreen({
     const res = await onJoin({
       nickname: trimmed,
       entryPin: trimmedPin,
+      avatarId,
       honeypot,
       formOpenedAt: openedAtRef.current,
     });
@@ -197,6 +229,63 @@ export function JoinScreen({
               </div>
 
               <div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarChange}
+                  className="hidden"
+                  aria-label="Profil fotoğrafı seç"
+                />
+                <div className="mb-4 flex items-center gap-3.5 rounded-2xl bg-[#FDF2F7] p-3 dark:bg-[#2B1422]">
+                  <VipAvatarBadge
+                    nickname={nickname.trim() || 'TP'}
+                    avatarUrl={avatarPreviewUrl}
+                    size="lg"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+                      Profil Fotoğrafı{' '}
+                      <span className="font-bold text-[#7D4B65] dark:text-[#B488A0]">
+                        (İsteğe Bağlı)
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] font-semibold text-[#7D4B65] dark:text-[#B488A0]">
+                      Sahnede ve skor tablosunda görünür.
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={avatarUploading || submitting}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#C91868] shadow-xs transition hover:bg-[#FCE6F0] disabled:opacity-60 dark:bg-[#3B1A2D] dark:text-[#FF6BB0] dark:hover:bg-[#4B2239]"
+                      >
+                        <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {avatarUploading
+                            ? 'Yükleniyor...'
+                            : avatarPreviewUrl
+                              ? 'Fotoğrafı Değiştir'
+                              : 'Fotoğraf Yükle'}
+                        </span>
+                      </button>
+                      {avatarPreviewUrl && !avatarUploading && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAvatarId(undefined);
+                            setAvatarPreviewUrl(undefined);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-[#7D4B65] transition hover:bg-white/70 hover:text-[#9F1239] dark:text-[#B488A0] dark:hover:bg-[#3B1A2D] dark:hover:text-[#FDA4AF]"
+                        >
+                          <Trash2 className="h-3 w-3" aria-hidden="true" />
+                          <span>Kaldır</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
                 <div className="mb-1.5 flex items-center justify-between">
                   <label
                     htmlFor="nickname-input"

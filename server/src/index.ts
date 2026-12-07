@@ -10,6 +10,7 @@ import fastifyStatic from '@fastify/static';
 import { Server as SocketIOServer } from 'socket.io';
 import { loadEnvConfig, type AppConfig } from './config/env.js';
 import { RoomManager } from './engine/RoomManager.js';
+import { AvatarStore } from './persistence/avatarStore.js';
 import { PersistenceStore } from './persistence/sqlite.js';
 import { registerSecurityHeaders } from './security/headers.js';
 import { IpConnectionTracker, ModBruteForceGuard } from './security/rateLimit.js';
@@ -80,6 +81,7 @@ export async function createServerApp(
   registerSecurityHeaders(app, isDev);
 
   const store = new PersistenceStore(config.sqlitePath);
+  const avatarStore = new AvatarStore();
   const bruteForceGuard = new ModBruteForceGuard(5, 15 * 60 * 1000);
   const ipTracker = new IpConnectionTracker(config.maxConnectionsPerIp);
 
@@ -103,7 +105,7 @@ export async function createServerApp(
     onPlayerBanned: (playerId, ipHash, deviceId, scope, reason, expiresAt) => {
       broadcasterProxy?.disconnectBanned(playerId, ipHash, deviceId, scope, reason, expiresAt);
     },
-  });
+  }, avatarStore);
 
   if (overrideConfig?.maxConnectionsPerIp !== undefined) {
     room.initializeMaxConnectionsFromEnv(config.maxConnectionsPerIp);
@@ -143,6 +145,7 @@ export async function createServerApp(
   registerHttpRoutes(app, {
     config,
     store,
+    avatarStore,
     bruteForceGuard,
     getSecuritySettings: () => room.getSecuritySettings(),
     getEffectiveModeratorPin: () => room.getEffectiveModeratorPin(config.moderatorPin),

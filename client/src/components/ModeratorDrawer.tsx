@@ -405,6 +405,19 @@ export function ModeratorDrawer({
                     <Home className="h-4 w-4" aria-hidden="true" /> Lobi
                   </button>
                 )}
+
+                {roomState.roomActive && roomState.roomPhase !== 'in-game' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playCelebration();
+                      void onModAction({ kind: 'show-final-podium' });
+                    }}
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-[#C5DF3A] px-3 text-xs font-extrabold text-[#1A2603] hover:bg-[#B7D329]"
+                  >
+                    <Trophy className="h-4 w-4" aria-hidden="true" /> Nihai Rank
+                  </button>
+                )}
               </div>
             </div>
 
@@ -537,6 +550,7 @@ export function ModeratorDrawer({
                     >
                       <VipAvatarBadge
                         nickname={p.nickname}
+                        avatarUrl={p.avatarUrl}
                         isModeratorPlayer={p.isModeratorPlayer}
                         isAfk={p.isAfk}
                         isConnected={p.isConnected}

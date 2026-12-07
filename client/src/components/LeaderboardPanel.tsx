@@ -56,6 +56,7 @@ function PodiumStep({
       <div className="mt-1">
         <VipAvatarBadge
           nickname={entry.nickname}
+          avatarUrl={entry.avatarUrl}
           isModeratorPlayer={entry.isModeratorPlayer}
           isMe={isMe}
           size={position === 1 ? 'md' : 'sm'}
@@ -232,6 +233,7 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
 
                       <VipAvatarBadge
                         nickname={entry.nickname}
+                        avatarUrl={entry.avatarUrl}
                         isModeratorPlayer={entry.isModeratorPlayer}
                         isMe={isMe}
                         size="sm"

@@ -1103,4 +1103,85 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     expect(modAfterLogout.ok).toBe(false);
     expect(modAfterLogout.code).toBe('UNAUTHORIZED');
   });
+
+  it('Kullanıcı kendi profil fotoğrafını yükleyip odaya katılabilir ve güncelleyebilir', async () => {
+    const { baseUrl } = await bootTestServer();
+
+    // 1) Geçersiz görsel reddedilir
+    const badRes = await fetch(`${baseUrl}/api/avatar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dataUrl: 'data:text/plain;base64,SGVsbG8=' }),
+    });
+    expect(badRes.status).toBe(400);
+
+    // 2) Sahte magic-byte içeren sahte PNG reddedilir
+    const fakePng = await fetch(`${baseUrl}/api/avatar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        dataUrl: `data:image/png;base64,${Buffer.from('not-a-real-png-header').toString('base64')}`,
+      }),
+    });
+    expect(fakePng.status).toBe(400);
+
+    // 3) Geçerli minimal PNG yüklenir ve GET /api/avatar/:id ile servis edilir
+    const minimalPng = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    ]);
+    const okRes = await fetch(`${baseUrl}/api/avatar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        dataUrl: `data:image/png;base64,${minimalPng.toString('base64')}`,
+      }),
+    });
+    expect(okRes.status).toBe(200);
+    const uploaded = (await okRes.json()) as { ok: boolean; avatarId: string; avatarUrl: string };
+    expect(uploaded.ok).toBe(true);
+    expect(uploaded.avatarUrl).toBe(`/api/avatar/${uploaded.avatarId}`);
+
+    const getRes = await fetch(`${baseUrl}${uploaded.avatarUrl}`);
+    expect(getRes.status).toBe(200);
+    expect(getRes.headers.get('content-type')).toContain('image/png');
+
+    // 4) Oyuncu avatarId ile katılır ve room:state içinde avatarUrl yayınlanır
+    const socket = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      socket.disconnect();
+    });
+
+    let lastState: RoomPublicState | null = null;
+    socket.on('room:state', (st: RoomPublicState) => {
+      lastState = st;
+    });
+
+    const joinAck = await new Promise<ActionAck>((resolve) => {
+      socket.emit(
+        'player:join',
+        {
+          nickname: 'FotoluOyuncu',
+          deviceId: 'device-avatar-1234',
+          avatarId: uploaded.avatarId,
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(joinAck.ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 30));
+
+    expect((lastState as RoomPublicState | null)?.me?.avatarUrl).toBe(uploaded.avatarUrl);
+    expect((lastState as RoomPublicState | null)?.players[0]?.avatarUrl).toBe(uploaded.avatarUrl);
+
+    // 5) Oyuncu avatarını kaldırabilir
+    const clearAck = await new Promise<ActionAck>((resolve) => {
+      socket.emit('player:update-avatar', { avatarId: null }, resolve);
+    });
+    expect(clearAck.ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 30));
+    expect((lastState as RoomPublicState | null)?.me?.avatarUrl).toBeUndefined();
+  });
 });

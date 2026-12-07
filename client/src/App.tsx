@@ -330,6 +330,8 @@ export function App() {
                     {roomState.roomPhase === 'podium' && roomState.podium && (
                       <PodiumView
                         podium={roomState.podium}
+                        myPlayerId={roomState.me?.playerId ?? null}
+                        bestN={roomState.bestN}
                         isMod={isMod}
                         onModAction={sendModAction}
                       />

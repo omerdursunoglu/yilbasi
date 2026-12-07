@@ -367,6 +367,7 @@ export function useGameClient() {
     async (input: {
       nickname: string;
       entryPin?: string;
+      avatarId?: string;
       honeypot: string;
       formOpenedAt: number;
     }): Promise<ActionAck> => {
@@ -381,6 +382,7 @@ export function useGameClient() {
           {
             nickname: input.nickname,
             ...(input.entryPin ? { entryPin: input.entryPin } : {}),
+            ...(input.avatarId ? { avatarId: input.avatarId } : {}),
             deviceId: deviceIdRef.current,
             honeypot: input.honeypot,
             formOpenedAt: input.formOpenedAt,

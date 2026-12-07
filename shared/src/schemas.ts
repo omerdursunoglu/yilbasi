@@ -17,13 +17,20 @@ export const ModLoginHttpSchema = z.strictObject({
   pin: z.string().min(4).max(128),
 });
 
+export const AvatarIdSchema = z.string().regex(/^[a-zA-Z0-9_-]{8,40}$/);
+
 export const PlayerJoinSchema = z.strictObject({
   nickname: z.string().min(2).max(24),
   entryPin: z.string().max(64).optional().default(''),
   deviceId: z.string().min(8).max(80),
+  avatarId: AvatarIdSchema.optional(),
   honeypot: z.string().max(128).optional().default(''),
   formOpenedAt: z.number().int().nonnegative().optional(),
   reconnectToken: z.string().max(512).optional(),
+});
+
+export const PlayerUpdateAvatarSchema = z.strictObject({
+  avatarId: AvatarIdSchema.nullable(),
 });
 
 export const PlayerReconnectSchema = z.strictObject({
@@ -207,6 +214,9 @@ export const ModActionSchema = z.discriminatedUnion('kind', [
   }),
   z.strictObject({
     kind: z.literal('back-to-lobby'),
+  }),
+  z.strictObject({
+    kind: z.literal('show-final-podium'),
   }),
   z.strictObject({
     kind: z.literal('panic-clear'),
