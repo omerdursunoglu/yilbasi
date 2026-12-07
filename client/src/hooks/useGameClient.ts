@@ -224,7 +224,12 @@ export function useGameClient() {
       setBanState(null);
       const currentModToken = readStoredString('session', STORAGE_MOD_TOKEN);
       if (currentModToken) {
-        socket.emit('mod:auth', { token: currentModToken });
+        socket.emit('mod:auth', { token: currentModToken }, (ack?: ActionAck) => {
+          if (ack?.ok && ack.reconnectToken) {
+            writeStoredString('local', STORAGE_RECONNECT_TOKEN, ack.reconnectToken);
+            setSavedSession(null);
+          }
+        });
       }
       if (hasEnteredStageRef.current) {
         attemptReconnectOnDrop();
@@ -577,12 +582,19 @@ export function useGameClient() {
           socket.disconnect();
           socket.connect();
           await new Promise<void>((resolve) => {
+            const handleModAuthAck = (ack?: ActionAck) => {
+              if (ack?.ok && ack.reconnectToken) {
+                writeStoredString('local', STORAGE_RECONNECT_TOKEN, ack.reconnectToken);
+                setSavedSession(null);
+              }
+              resolve();
+            };
             if (socket.connected) {
-              socket.emit('mod:auth', { token: data.token }, () => resolve());
+              socket.emit('mod:auth', { token: data.token }, handleModAuthAck);
             } else {
               const onConn = () => {
                 socket.off('connect', onConn);
-                socket.emit('mod:auth', { token: data.token }, () => resolve());
+                socket.emit('mod:auth', { token: data.token }, handleModAuthAck);
               };
               socket.on('connect', onConn);
               setTimeout(() => {

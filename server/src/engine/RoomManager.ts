@@ -426,6 +426,73 @@ export class RoomManager {
     }
   }
 
+  hasPlayer(playerId: string): boolean {
+    return this.players.has(playerId);
+  }
+
+  /**
+   * Moderatör oturumu açıldığında veya yenilendiğinde moderatörün her zaman
+   * aktif bir oyuncu kaydına sahip olmasını sağlar.
+   */
+  ensureModeratorPlayer(meta: {
+    ipHash: string;
+    deviceId?: string | null;
+    now?: number;
+  }): { playerId: string; nickname: string; reconnectToken: string } {
+    const now = meta.now ?? Date.now();
+    for (const p of this.players.values()) {
+      if (p.isModeratorPlayer) {
+        p.isConnected = true;
+        p.ipHash = meta.ipHash;
+        if (meta.deviceId) {
+          p.deviceId = meta.deviceId;
+        }
+        const reconnectToken = signReconnectToken(p.id, this.roomEpoch, this.jwtSecret);
+        this.broadcaster.onStateChanged();
+        return {
+          playerId: p.id,
+          nickname: p.nickname,
+          reconnectToken,
+        };
+      }
+    }
+
+    const candidates = ['Ece', 'Ece (Mod)', 'Moderatör'];
+    let chosenNick = candidates[0]!;
+    const isTaken = (nick: string) => {
+      const norm = nick.toLocaleLowerCase('tr-TR');
+      return Array.from(this.players.values()).some((p) => p.normalizedNickname === norm);
+    };
+
+    const freeCandidate = candidates.find((c) => !isTaken(c));
+    if (freeCandidate) {
+      chosenNick = freeCandidate;
+    } else {
+      let idx = 2;
+      while (isTaken(`Moderatör ${idx}`)) {
+        idx += 1;
+      }
+      chosenNick = `Moderatör ${idx}`;
+    }
+
+    const player = this.createPlayerRecord({
+      nickname: chosenNick,
+      normalizedNickname: chosenNick.toLocaleLowerCase('tr-TR'),
+      ipHash: meta.ipHash,
+      deviceId: meta.deviceId || `mod-${crypto.randomUUID().slice(0, 8)}`,
+      isModeratorPlayer: true,
+      now,
+    });
+    const reconnectToken = signReconnectToken(player.id, this.roomEpoch, this.jwtSecret);
+    this.saveSnapshot('mod-player-ensured', now);
+    this.broadcaster.onStateChanged();
+    return {
+      playerId: player.id,
+      nickname: player.nickname,
+      reconnectToken,
+    };
+  }
+
   joinOrReconnectPlayer(
     input: PlayerJoinInput,
     meta: { ipHash: string; isModAuthenticated: boolean; now?: number }

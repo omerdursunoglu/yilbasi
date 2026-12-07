@@ -1184,4 +1184,101 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     await new Promise((r) => setTimeout(r, 30));
     expect((lastState as RoomPublicState | null)?.me?.avatarUrl).toBeUndefined();
   });
+
+  it('Moderatör bir kere giriş yaptıktan sonra player:join olmadan veya oda kapatılıp yenilense bile NOT_JOINED hatası almaz', async () => {
+    const { baseUrl } = await bootTestServer();
+
+    const loginRes = await fetch(`${baseUrl}/api/mod/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: 'TestPin2027!Strong' }),
+    });
+    expect(loginRes.status).toBe(200);
+    const { token: modToken } = (await loginRes.json()) as { token: string };
+
+    const modSocket = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      modSocket.disconnect();
+    });
+
+    let lastState: RoomPublicState | null = null;
+    modSocket.on('room:state', (st: RoomPublicState) => {
+      lastState = st;
+    });
+
+    // 1) Sadece mod:auth ile giriş yapan moderatör otomatik oyuncu kaydına sahip olur
+    const authAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit('mod:auth', { token: modToken }, resolve);
+    });
+    expect(authAck.ok).toBe(true);
+    expect(authAck.playerId).toBeTruthy();
+    expect(authAck.reconnectToken).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 30));
+    expect((lastState as RoomPublicState | null)?.me?.playerId).toBe(authAck.playerId);
+
+    // 2) Oda açıp oyun başlattığında game:action NOT_JOINED hatası vermez
+    const startGameAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit('mod:start-game', { gameId: 'manifest-arena' }, resolve);
+    });
+    expect(startGameAck.ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 30));
+    const roundId1 = (lastState as RoomPublicState | null)?.activeGame?.roundId;
+    expect(roundId1).toBeTruthy();
+
+    const actionAck1 = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit(
+        'game:action',
+        { kind: 'manifest-arena:answer', roundId: roundId1, optionIndex: 0 },
+        resolve
+      );
+    });
+    expect(actionAck1.ok).toBe(true);
+
+    // 3) Oda kapatılıp (roomEpoch değişse bile) eski reconnectToken ile bağlanan moderatör oturumu kurtarılır
+    const closeAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit('mod:action', { kind: 'close-room' }, resolve);
+    });
+    expect(closeAck.ok).toBe(true);
+
+    const modSocket2 = await connectSocket(baseUrl, { modToken });
+    cleanups.push(async () => {
+      modSocket2.disconnect();
+    });
+    let lastState2: RoomPublicState | null = null;
+    modSocket2.on('room:state', (st: RoomPublicState) => {
+      lastState2 = st;
+    });
+
+    const staleReconAck = await new Promise<ActionAck>((resolve) => {
+      modSocket2.emit(
+        'player:reconnect',
+        { reconnectToken: authAck.reconnectToken, deviceId: 'mod-device-reconnect' },
+        resolve
+      );
+    });
+    expect(staleReconAck.ok).toBe(true);
+    expect(staleReconAck.playerId).toBe(authAck.playerId);
+
+    const createAck = await new Promise<ActionAck>((resolve) => {
+      modSocket2.emit('mod:action', { kind: 'create-room', entryPin: '2027' }, resolve);
+    });
+    expect(createAck.ok).toBe(true);
+
+    const startGameAck2 = await new Promise<ActionAck>((resolve) => {
+      modSocket2.emit('mod:start-game', { gameId: 'manifest-arena' }, resolve);
+    });
+    expect(startGameAck2.ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 30));
+    const roundId2 = (lastState2 as RoomPublicState | null)?.activeGame?.roundId;
+    expect(roundId2).toBeTruthy();
+
+    const actionAck2 = await new Promise<ActionAck>((resolve) => {
+      modSocket2.emit(
+        'game:action',
+        { kind: 'manifest-arena:answer', roundId: roundId2, optionIndex: 1 },
+        resolve
+      );
+    });
+    expect(actionAck2.ok).toBe(true);
+  });
 });

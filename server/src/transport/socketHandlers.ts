@@ -410,11 +410,30 @@ export function attachSocketHandlers(
     return true;
   }
 
+  function ensureModSessionPlayer(session: SocketSessionData): {
+    playerId: string;
+    nickname: string;
+    reconnectToken: string;
+  } | null {
+    if (!isSessionActiveMod(session)) return null;
+    const ensured = room.ensureModeratorPlayer({
+      ipHash: session.ipHash,
+      deviceId: session.deviceId,
+    });
+    session.playerId = ensured.playerId;
+    session.waitingId = null;
+    return ensured;
+  }
+
   io.on('connection', (socket) => {
     const session = sessions.get(socket.id);
     if (!session) {
       socket.disconnect(true);
       return;
+    }
+
+    if (isSessionActiveMod(session) && !session.playerId) {
+      ensureModSessionPlayer(session);
     }
 
     sendStateToSocket(socket, session);
@@ -441,12 +460,19 @@ export function attachSocketHandlers(
       session.modSessionId = modPayload.sid;
       session.modExpiresAt = modPayload.exp;
       session.bucket.resetWarnings();
-      if (session.playerId) {
+      let ensured: { playerId: string; nickname: string; reconnectToken: string } | null = null;
+      if (session.playerId && room.hasPlayer(session.playerId)) {
         room.setPlayerModerator(session.playerId, true);
+      } else {
+        ensured = ensureModSessionPlayer(session);
       }
       sendStateToSocket(socket, session);
       sendCommsSyncToSocket(socket, session);
-      ack?.({ ok: true });
+      ack?.({
+        ok: true,
+        ...(session.playerId ? { playerId: session.playerId } : {}),
+        ...(ensured ? { nickname: ensured.nickname, reconnectToken: ensured.reconnectToken } : {}),
+      });
     });
 
     socket.on('mod:logout', (_payload: unknown, ack?: (res: ActionAck) => void) => {
@@ -518,7 +544,7 @@ export function attachSocketHandlers(
       }
 
       session.deviceId = parsed.data.deviceId;
-      const res = room.reconnectByToken(
+      let res = room.reconnectByToken(
         parsed.data.reconnectToken,
         parsed.data.deviceId,
         session.ipHash,
@@ -528,6 +554,16 @@ export function attachSocketHandlers(
       if (res.ok && res.playerId) {
         session.playerId = res.playerId;
         session.waitingId = null;
+      } else if (!res.ok && isSessionActiveMod(session)) {
+        const ensured = ensureModSessionPlayer(session);
+        if (ensured) {
+          res = {
+            ok: true,
+            playerId: ensured.playerId,
+            nickname: ensured.nickname,
+            reconnectToken: ensured.reconnectToken,
+          };
+        }
       }
 
       sendStateToSocket(socket, session);
@@ -567,6 +603,10 @@ export function attachSocketHandlers(
 
     socket.on('player:return-from-afk', (payload: unknown, ack?: (res: ActionAck) => void) => {
       if (!guardEvent(socket, session, payload, ack)) return;
+      if ((!session.playerId || !room.hasPlayer(session.playerId)) && isSessionActiveMod(session)) {
+        ensureModSessionPlayer(session);
+        sendStateToSocket(socket, session);
+      }
       const parsed = PlayerReturnFromAfkSchema.safeParse(payload);
       if (!parsed.success || !session.playerId) {
         ack?.({ ok: false, code: 'INVALID_REQUEST', message: 'Geçersiz istek.' });
@@ -578,6 +618,10 @@ export function attachSocketHandlers(
 
     socket.on('player:update-avatar', (payload: unknown, ack?: (res: ActionAck) => void) => {
       if (!guardEvent(socket, session, payload, ack)) return;
+      if ((!session.playerId || !room.hasPlayer(session.playerId)) && isSessionActiveMod(session)) {
+        ensureModSessionPlayer(session);
+        sendStateToSocket(socket, session);
+      }
       if (!session.playerId) {
         ack?.({ ok: false, code: 'NOT_JOINED', message: 'Önce rumuz ile giriş yapmalısınız.' });
         return;
@@ -593,6 +637,10 @@ export function attachSocketHandlers(
 
     socket.on('game:action', (payload: unknown, ack?: (res: ActionAck) => void) => {
       if (!guardEvent(socket, session, payload, ack)) return;
+      if ((!session.playerId || !room.hasPlayer(session.playerId)) && isSessionActiveMod(session)) {
+        ensureModSessionPlayer(session);
+        sendStateToSocket(socket, session);
+      }
       if (!session.playerId) {
         ack?.({ ok: false, code: 'NOT_JOINED', message: 'Önce rumuz ile giriş yapmalısınız.' });
         return;
