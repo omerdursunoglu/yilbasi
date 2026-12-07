@@ -65,7 +65,7 @@ export function TopBar({
   const targetMs = roomState?.countdownTargetMs ?? Date.parse('2027-01-01T00:00:00+03:00');
   const cd = getCountdownBreakdown(serverNow, targetMs);
   const isMod = Boolean(roomState?.mod?.authenticated);
-  const waitingCount = roomState?.mod?.waitingQueue.length ?? 0;
+  const waitingCount = roomState?.mod?.waitingQueue?.length ?? 0;
   const isFinal5Sec = !cd.isNewYear && cd.totalRemainingMs <= 5000 && cd.totalRemainingMs > 0;
   const lastBeepSecRef = useRef<number | null>(null);
 

@@ -27,8 +27,8 @@ function describeStep(game: GamePublicState): StepDescriptor {
             : isLast
               ? 'Oyunu Bitir & Podyum'
               : 'Sonraki Soruya Geç',
-        isManual: game.endsAt === null,
-        canMakeManual: game.endsAt !== null,
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
         isFinished: game.phase === 'finished',
       };
     }
@@ -44,8 +44,8 @@ function describeStep(game: GamePublicState): StepDescriptor {
               : isLast
                 ? 'Oyunu Bitir & Podyum'
                 : 'Sonraki Manifeste Geç',
-        isManual: game.endsAt === null,
-        canMakeManual: game.endsAt !== null,
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
         isFinished: game.phase === 'finished',
       };
     }
@@ -60,8 +60,8 @@ function describeStep(game: GamePublicState): StepDescriptor {
               : isLast
                 ? 'Oyunu Bitir & Podyum'
                 : 'Sonraki Tura Geç',
-        isManual: game.endsAt === null,
-        canMakeManual: game.endsAt !== null,
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
         isFinished: game.phase === 'finished',
       };
     }
@@ -76,8 +76,8 @@ function describeStep(game: GamePublicState): StepDescriptor {
               : isLast
                 ? 'Oyunu Bitir & Podyum'
                 : 'Sonraki Tura Geç',
-        isManual: game.endsAt === null,
-        canMakeManual: game.endsAt !== null,
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
         isFinished: game.phase === 'finished',
       };
     }
@@ -90,8 +90,8 @@ function describeStep(game: GamePublicState): StepDescriptor {
             : isLast
               ? 'Oyunu Bitir & Podyum'
               : 'Sonraki Soruya Geç',
-        isManual: game.endsAt === null,
-        canMakeManual: game.endsAt !== null,
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
         isFinished: game.phase === 'finished',
       };
     }
@@ -105,8 +105,8 @@ function describeStep(game: GamePublicState): StepDescriptor {
             : isLast
               ? 'Oyunu Bitir & Podyum'
               : 'Sonraki Tura Geç',
-        isManual: isRoundOver && game.roundOverEndsAt === null,
-        canMakeManual: isRoundOver && game.roundOverEndsAt !== null,
+        isManual: isRoundOver && game.roundOverEndsAt == null,
+        canMakeManual: isRoundOver && game.roundOverEndsAt != null,
         isFinished: game.phase === 'finished',
       };
     }

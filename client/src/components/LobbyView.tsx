@@ -4,6 +4,7 @@ import { AlertCircle, Check, Copy, Disc3, Play, SlidersHorizontal, Users, X } fr
 import {
   GAME_CATALOG,
   GAME_IDS,
+  mergeWithDefaultGameSettings,
   type AllGameSettings,
   type GameId,
   type ModActionInput,
@@ -28,7 +29,8 @@ function formatSec(sec: number): string {
   return sec === 0 ? 'Mod Geçişli' : `${sec} sn`;
 }
 
-function summarizeGameSettings(gameId: GameId, all: AllGameSettings): string {
+function summarizeGameSettings(gameId: GameId, rawAll?: AllGameSettings): string {
+  const all = mergeWithDefaultGameSettings(rawAll);
   switch (gameId) {
     case 'manifest-arena': {
       const s = all['manifest-arena'];
@@ -72,6 +74,7 @@ export function LobbyView({
   const featuredGame = GAME_CATALOG[featuredGameId];
   const featuredTheme = STAGE_GAME_THEME[featuredGameId];
   const deckGames = GAME_IDS.filter((gid) => gid !== featuredGameId);
+  const safeGameSettings = mergeWithDefaultGameSettings(roomState.gameSettings);
 
   const visiblePlayers = showAllPlayers ? roomState.players : roomState.players.slice(0, 8);
   const hiddenPlayersCount = Math.max(0, roomState.players.length - visiblePlayers.length);
@@ -152,7 +155,7 @@ export function LobbyView({
             </div>
 
             <span className="font-scoreboard rounded-xl border border-[#C91868]/20 bg-[#FFF9FC] px-3 py-1 text-[11px] font-bold text-[#5F2F48]">
-              {summarizeGameSettings(featuredGameId, roomState.gameSettings)}
+              {summarizeGameSettings(featuredGameId, safeGameSettings)}
             </span>
           </div>
 
@@ -235,7 +238,7 @@ export function LobbyView({
                 </div>
                 <GameSettingsPanel
                   gameId={featuredGameId}
-                  allSettings={roomState.gameSettings}
+                  allSettings={safeGameSettings}
                   onModAction={onModAction}
                 />
               </div>

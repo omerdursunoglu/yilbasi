@@ -19,6 +19,7 @@ import {
   BEST_N_VALUES,
   GAME_CATALOG,
   GAME_IDS,
+  mergeWithDefaultGameSettings,
   type BestNSetting,
   type GameId,
   type ManifestArenaCategory,
@@ -75,8 +76,9 @@ export function ModeratorDrawer({
 
   if (!roomState.mod?.authenticated || !open) return null;
 
-  const arenaCategory = roomState.gameSettings['manifest-arena'].category;
-  const waitingCount = roomState.mod.waitingQueue.length;
+  const safeGameSettings = mergeWithDefaultGameSettings(roomState.gameSettings);
+  const arenaCategory = safeGameSettings['manifest-arena'].category;
+  const waitingCount = roomState.mod.waitingQueue?.length ?? 0;
 
   return (
     <div
@@ -357,7 +359,7 @@ export function ModeratorDrawer({
             {settingsOpen && (
               <GameSettingsPanel
                 gameId={selectedGame}
-                allSettings={roomState.gameSettings}
+                allSettings={safeGameSettings}
                 isActiveGame={roomState.activeGame?.gameId === selectedGame}
                 onModAction={onModAction}
               />

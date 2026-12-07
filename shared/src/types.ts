@@ -202,6 +202,21 @@ export function cloneDefaultGameSettings(): AllGameSettings {
   };
 }
 
+export function mergeWithDefaultGameSettings(
+  raw?: Partial<AllGameSettings> | null
+): AllGameSettings {
+  const base = cloneDefaultGameSettings();
+  if (!raw) return base;
+  return {
+    'manifest-arena': { ...base['manifest-arena'], ...(raw['manifest-arena'] ?? {}) },
+    'who-manifested': { ...base['who-manifested'], ...(raw['who-manifested'] ?? {}) },
+    'common-mind': { ...base['common-mind'], ...(raw['common-mind'] ?? {}) },
+    'emoji-cipher': { ...base['emoji-cipher'], ...(raw['emoji-cipher'] ?? {}) },
+    'who-among-us': { ...base['who-among-us'], ...(raw['who-among-us'] ?? {}) },
+    'midnight-panic': { ...base['midnight-panic'], ...(raw['midnight-panic'] ?? {}) },
+  };
+}
+
 export interface PlayerPublic {
   id: string;
   nickname: string;

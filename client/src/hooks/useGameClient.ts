@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import type {
-  ActionAck,
-  GameActionInput,
-  GameId,
-  ManifestArenaCategory,
-  ModActionInput,
-  RateLimitWarningPayload,
-  RoomPublicState,
+import {
+  mergeWithDefaultGameSettings,
+  type ActionAck,
+  type GameActionInput,
+  type GameId,
+  type GamePublicState,
+  type ManifestArenaCategory,
+  type ModActionInput,
+  type RateLimitWarningPayload,
+  type RoomPublicState,
 } from '@yilbasi/shared';
 
 const STORAGE_DEVICE_ID = 'yilbasi2027_device_id';
@@ -48,6 +50,42 @@ function writeStoredString(storage: 'local' | 'session', key: string, value: str
   } catch {
     // Storage devre dışıysa sessizce devam et
   }
+}
+
+function normalizeActiveGame(game: GamePublicState | null | undefined): GamePublicState | null {
+  if (!game) return null;
+  if (game.gameId === 'midnight-panic') {
+    return {
+      ...game,
+      roundOverEndsAt: game.roundOverEndsAt ?? null,
+    };
+  }
+  return {
+    ...game,
+    endsAt: game.endsAt ?? null,
+  };
+}
+
+function normalizeRoomState(state: RoomPublicState): RoomPublicState {
+  return {
+    ...state,
+    gameSettings: mergeWithDefaultGameSettings(state.gameSettings),
+    players: Array.isArray(state.players) ? state.players : [],
+    currentGameLeaderboard: Array.isArray(state.currentGameLeaderboard)
+      ? state.currentGameLeaderboard
+      : [],
+    overallLeaderboard: Array.isArray(state.overallLeaderboard)
+      ? state.overallLeaderboard
+      : [],
+    activeGame: normalizeActiveGame(state.activeGame),
+    mod: state.mod
+      ? {
+          ...state.mod,
+          waitingQueue: Array.isArray(state.mod.waitingQueue) ? state.mod.waitingQueue : [],
+          pendingQueue: Array.isArray(state.mod.pendingQueue) ? state.mod.pendingQueue : [],
+        }
+      : undefined,
+  };
 }
 
 export interface ToastMessage {
@@ -127,9 +165,10 @@ export function useGameClient() {
     });
 
     socket.on('room:state', (state: RoomPublicState) => {
-      clockOffsetRef.current = state.serverTime - Date.now();
-      setServerNow(state.serverTime);
-      setRoomState(state);
+      const normalized = normalizeRoomState(state);
+      clockOffsetRef.current = normalized.serverTime - Date.now();
+      setServerNow(normalized.serverTime);
+      setRoomState(normalized);
     });
 
     socket.on('player:admitted', (payload: { playerId: string; reconnectToken: string }) => {

@@ -19,12 +19,12 @@ export function RoundTimerBar({
 }: RoundTimerBarProps) {
   const lastBeepSecRef = useRef<number | null>(null);
 
-  const remaining = endsAt === null ? 0 : Math.max(0, endsAt - serverNow);
-  const secondsLeft = endsAt === null ? 0 : Math.ceil(remaining / 1000);
-  const urgent = endsAt !== null && secondsLeft <= 5 && secondsLeft > 0;
+  const remaining = endsAt == null ? 0 : Math.max(0, endsAt - serverNow);
+  const secondsLeft = endsAt == null ? 0 : Math.ceil(remaining / 1000);
+  const urgent = endsAt != null && secondsLeft <= 5 && secondsLeft > 0;
 
   useEffect(() => {
-    if (endsAt === null || isPaused || !urgent) {
+    if (endsAt == null || isPaused || !urgent) {
       lastBeepSecRef.current = null;
       return;
     }
@@ -34,7 +34,7 @@ export function RoundTimerBar({
     }
   }, [endsAt, isPaused, urgent, secondsLeft]);
 
-  if (endsAt === null) {
+  if (endsAt == null) {
     return (
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2 text-xs font-extrabold">

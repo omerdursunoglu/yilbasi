@@ -65,7 +65,7 @@ export function ModPendingQueue({
               <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#5F2F48]">
                 <span className="text-[#C91868]">{item.nickname}</span>
                 <span>•</span>
-                <span>{GAME_CATALOG[item.gameId].title}</span>
+                <span>{GAME_CATALOG[item.gameId]?.title ?? item.gameId}</span>
               </div>
               <p className="mt-1 break-words text-sm font-bold text-[#240B18]">{item.text}</p>
             </div>
