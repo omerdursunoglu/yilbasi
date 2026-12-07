@@ -223,7 +223,6 @@ export function LobbyView({
                     <button
                       type="button"
                       onClick={() => {
-                        soundEngine.playCelebration();
                         setRoomControlsOpen(false);
                         void onModAction({ kind: 'show-final-podium' });
                       }}

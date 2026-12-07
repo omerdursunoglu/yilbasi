@@ -296,7 +296,6 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
             <button
               type="button"
               onClick={() => {
-                soundEngine.playCelebration();
                 void onModAction({ kind: 'show-final-podium' });
               }}
               className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-[#C5DF3A] px-6 text-sm font-extrabold text-[#1A2603] transition hover:bg-[#B7D329] active:scale-95"

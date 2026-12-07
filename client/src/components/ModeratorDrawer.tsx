@@ -536,7 +536,6 @@ export function ModeratorDrawer({
                         <button
                           type="button"
                           onClick={() => {
-                            soundEngine.playCelebration();
                             void onModAction({ kind: 'show-final-podium' });
                           }}
                           className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-[#C5DF3A] px-3 text-xs font-extrabold text-[#1A2603] transition hover:bg-[#B7D329]"
@@ -594,7 +593,6 @@ export function ModeratorDrawer({
                     <button
                       type="button"
                       onClick={() => {
-                        soundEngine.playCelebration();
                         void onModAction({ kind: 'test-celebration' });
                       }}
                       className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-white px-3.5 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]"
