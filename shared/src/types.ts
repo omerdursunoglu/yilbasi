@@ -25,7 +25,7 @@ export interface GameModuleMeta {
 export const GAME_CATALOG: Record<GameId, GameModuleMeta> = {
   'manifest-arena': {
     id: 'manifest-arena',
-    title: 'Manifest Arenası',
+    title: 'Bilgi Arenası',
     subtitle: 'Hızlı Bilgi & Pop Kültür',
     description: '4 şıklı hızlı turlar. Doğru bilen + hızlı olan ekstra puan kapar!',
     minPlayers: 1,
@@ -34,8 +34,8 @@ export const GAME_CATALOG: Record<GameId, GameModuleMeta> = {
   },
   'who-manifested': {
     id: 'who-manifested',
-    title: 'Bunu Kim Manifestledi?',
-    subtitle: 'Anonim 2027 Tahmini',
+    title: 'Bu Dilek Kimin?',
+    subtitle: 'Anonim Yeni Yıl Tahmini',
     description: 'Herkes 2027 dileğini yazar; sonra kimin yazdığını tahmin ederiz. Yakalanmayan gizem bonusu alır!',
     minPlayers: 2,
     badge: 'Sosyal',
@@ -509,5 +509,6 @@ export interface ActionAck {
   message?: string;
   reconnectToken?: string;
   playerId?: string;
+  nickname?: string;
   waitingApproval?: boolean;
 }

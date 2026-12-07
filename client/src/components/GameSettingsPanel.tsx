@@ -326,7 +326,7 @@ export function GameSettingsPanel({
                 className="min-h-[44px] w-full rounded-xl border-2 border-[#C91868]/20 bg-[#FFF9FC] px-2.5 text-xs font-bold text-[#240B18]"
               >
                 <option value="mixed">Karışık</option>
-                <option value="music-pop">Manifest Müzik &amp; Pop Kültür</option>
+                <option value="music-pop">Müzik &amp; Pop Kültür</option>
                 <option value="gundem-2026">2026 Gündem &amp; Yılbaşı</option>
               </select>
             </div>
@@ -383,7 +383,7 @@ export function GameSettingsPanel({
           <div className="grid gap-2.5 md:grid-cols-2">
             <DurationField
               id="wm-collect-sec"
-              label="Manifest Yazma Süresi"
+              label="Dilek Yazma Süresi"
               hint="Herkesin 2027 dileğini yazması için süre"
               valueSec={s.collectDurationSec}
               minSec={10}
@@ -395,7 +395,7 @@ export function GameSettingsPanel({
             <DurationField
               id="wm-guess-sec"
               label="Kim Yazdı Tahmin Süresi"
-              hint="Her manifest için oy verme süresi"
+              hint="Her dilek için oy verme süresi"
               valueSec={s.guessDurationSec}
               minSec={10}
               maxSec={300}

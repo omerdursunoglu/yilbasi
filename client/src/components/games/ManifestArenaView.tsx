@@ -37,7 +37,7 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#C91868]">
             <Zap className="h-4 w-4" aria-hidden="true" />
-            <span>Manifest Arenası • {state.question.categoryLabel}</span>
+            <span>Bilgi Arenası • {state.question.categoryLabel}</span>
           </div>
           <span className="font-scoreboard rounded-xl bg-[#FDF0F6] px-2.5 py-1 text-xs font-extrabold text-[#5F2F48]">
             Soru {state.roundNumber} / {state.totalRounds}

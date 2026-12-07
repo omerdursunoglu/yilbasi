@@ -408,6 +408,7 @@ export class RoomManager {
     return {
       ok: true,
       playerId: player.id,
+      nickname: player.nickname,
       reconnectToken,
     };
   }
@@ -444,8 +445,61 @@ export class RoomManager {
     return {
       ok: true,
       playerId: player.id,
+      nickname: player.nickname,
       reconnectToken,
     };
+  }
+
+  peekReconnectSession(
+    reconnectToken: string,
+    deviceId: string,
+    ipHash: string
+  ): ActionAck {
+    const ban = this.store.isBanned(ipHash, deviceId);
+    if (ban) {
+      return { ok: false, code: 'BANNED', message: 'Odaya erişiminiz engellenmiştir.' };
+    }
+
+    const payload = verifyReconnectToken(reconnectToken, this.roomEpoch, this.jwtSecret);
+    if (!payload) {
+      return { ok: false, code: 'INVALID_TOKEN' };
+    }
+
+    const player = this.players.get(payload.pid);
+    if (!player) {
+      return { ok: false, code: 'NOT_FOUND' };
+    }
+
+    return {
+      ok: true,
+      playerId: player.id,
+      nickname: player.nickname,
+    };
+  }
+
+  leavePlayer(playerId: string): ActionAck {
+    const player = this.players.get(playerId);
+    if (!player) {
+      return { ok: true };
+    }
+
+    const hasCompletedRecord = this.completedGames.some((g) =>
+      g.results.some((r) => r.playerId === playerId)
+    );
+    const hasCurrentActivity =
+      this.roomPhase === 'in-game' ||
+      player.participatedCurrentGame ||
+      player.currentGameScore > 0;
+
+    if (!hasCompletedRecord && !hasCurrentActivity) {
+      this.players.delete(playerId);
+      this.saveSnapshot('player-left');
+    } else {
+      player.isConnected = false;
+    }
+
+    this.broadcaster.onStateChanged();
+    return { ok: true };
   }
 
   returnFromAfk(playerId: string): ActionAck {

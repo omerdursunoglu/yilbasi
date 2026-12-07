@@ -298,6 +298,34 @@ export function attachSocketHandlers(
       ack?.(res);
     });
 
+    socket.on('player:peek-session', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      const parsed = PlayerReconnectSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA' });
+        return;
+      }
+
+      const res = room.peekReconnectSession(
+        parsed.data.reconnectToken,
+        parsed.data.deviceId,
+        session.ipHash
+      );
+      ack?.(res);
+    });
+
+    socket.on('player:leave', (_payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, undefined, ack)) return;
+      const prevPlayerId = session.playerId;
+      session.playerId = null;
+      session.waitingId = null;
+      if (prevPlayerId) {
+        room.leavePlayer(prevPlayerId);
+      }
+      sendStateToSocket(socket, session);
+      ack?.({ ok: true });
+    });
+
     socket.on('player:return-from-afk', (payload: unknown, ack?: (res: ActionAck) => void) => {
       if (!guardEvent(socket, session, payload, ack)) return;
       const parsed = PlayerReturnFromAfkSchema.safeParse(payload);

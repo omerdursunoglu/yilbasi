@@ -95,15 +95,22 @@ export interface ToastMessage {
   text: string;
 }
 
+export interface SavedPlayerSession {
+  nickname: string;
+  reconnectToken: string;
+}
+
 export function useGameClient() {
   const [roomState, setRoomState] = useState<RoomPublicState | null>(null);
   const [connected, setConnected] = useState(false);
   const [bannedReason, setBannedReason] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [savedSession, setSavedSession] = useState<SavedPlayerSession | null>(null);
   const [serverNow, setServerNow] = useState(() => Date.now());
   const clockOffsetRef = useRef(0);
   const socketRef = useRef<Socket | null>(null);
   const deviceIdRef = useRef<string>(getOrCreateDeviceId());
+  const hasEnteredStageRef = useRef(false);
   const prevStateMetaRef = useRef<{
     roomPhase: RoomPublicState['roomPhase'];
     activeRoundId: string | null;
@@ -132,7 +139,8 @@ export function useGameClient() {
     });
     socketRef.current = socket;
 
-    const attemptAutoReconnect = () => {
+    const attemptReconnectOnDrop = () => {
+      if (!hasEnteredStageRef.current) return;
       const recon = readStoredString('local', STORAGE_RECONNECT_TOKEN);
       if (!recon) return;
       socket.emit(
@@ -141,9 +149,37 @@ export function useGameClient() {
         (ack: ActionAck) => {
           if (!ack.ok && (ack.code === 'INVALID_TOKEN' || ack.code === 'NOT_FOUND')) {
             writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+            setSavedSession(null);
+            hasEnteredStageRef.current = false;
           }
           if (!ack.ok && ack.code === 'BANNED') {
             setBannedReason(ack.message ?? 'Bu odadan uzaklaştırıldınız.');
+          }
+        }
+      );
+    };
+
+    const checkSavedSession = () => {
+      if (hasEnteredStageRef.current) return;
+      const recon = readStoredString('local', STORAGE_RECONNECT_TOKEN);
+      if (!recon) {
+        setSavedSession(null);
+        return;
+      }
+      socket.emit(
+        'player:peek-session',
+        { reconnectToken: recon, deviceId: deviceIdRef.current },
+        (ack: ActionAck) => {
+          if (ack.ok && ack.nickname) {
+            setSavedSession({ nickname: ack.nickname, reconnectToken: recon });
+          } else {
+            if (ack.code === 'INVALID_TOKEN' || ack.code === 'NOT_FOUND') {
+              writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+            }
+            setSavedSession(null);
+            if (ack.code === 'BANNED') {
+              setBannedReason(ack.message ?? 'Bu odadan uzaklaştırıldınız.');
+            }
           }
         }
       );
@@ -155,7 +191,11 @@ export function useGameClient() {
       if (currentModToken) {
         socket.emit('mod:auth', { token: currentModToken });
       }
-      attemptAutoReconnect();
+      if (hasEnteredStageRef.current) {
+        attemptReconnectOnDrop();
+      } else {
+        checkSavedSession();
+      }
     });
 
     socket.on('disconnect', () => {
@@ -207,12 +247,16 @@ export function useGameClient() {
 
     socket.on('player:admitted', (payload: { playerId: string; reconnectToken: string }) => {
       writeStoredString('local', STORAGE_RECONNECT_TOKEN, payload.reconnectToken);
+      hasEnteredStageRef.current = true;
+      setSavedSession(null);
       soundEngine.playAdmitted();
       showToast('success', 'Odaya kabul edildin! İyi eğlenceler 🎉');
     });
 
     socket.on('player:banned', (payload: { reason?: string }) => {
       writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+      setSavedSession(null);
+      hasEnteredStageRef.current = false;
       setBannedReason(payload.reason ?? 'Odadan uzaklaştırıldınız.');
     });
 
@@ -239,8 +283,6 @@ export function useGameClient() {
         return { ok: false, message: 'Sunucuya bağlanılıyor, lütfen tekrar deneyin.' };
       }
 
-      const recon = readStoredString('local', STORAGE_RECONNECT_TOKEN) ?? undefined;
-
       return new Promise((resolve) => {
         socket.emit(
           'player:join',
@@ -249,11 +291,14 @@ export function useGameClient() {
             deviceId: deviceIdRef.current,
             honeypot: input.honeypot,
             formOpenedAt: input.formOpenedAt,
-            reconnectToken: recon,
           },
           (ack: ActionAck) => {
             if (ack.ok && ack.reconnectToken) {
               writeStoredString('local', STORAGE_RECONNECT_TOKEN, ack.reconnectToken);
+              setSavedSession(null);
+            }
+            if (ack.ok && !ack.waitingApproval) {
+              hasEnteredStageRef.current = true;
             }
             if (!ack.ok && ack.message) {
               showToast('error', ack.message);
@@ -265,6 +310,64 @@ export function useGameClient() {
     },
     [showToast]
   );
+
+  const resumeSavedSession = useCallback(async (): Promise<ActionAck> => {
+    const socket = socketRef.current;
+    if (!socket || !socket.connected) {
+      return { ok: false, message: 'Sunucuya bağlanılıyor, lütfen tekrar deneyin.' };
+    }
+    const recon = savedSession?.reconnectToken ?? readStoredString('local', STORAGE_RECONNECT_TOKEN);
+    if (!recon) {
+      setSavedSession(null);
+      return { ok: false, message: 'Kayıtlı oturum bulunamadı.' };
+    }
+
+    return new Promise((resolve) => {
+      socket.emit(
+        'player:reconnect',
+        { reconnectToken: recon, deviceId: deviceIdRef.current },
+        (ack: ActionAck) => {
+          if (ack.ok) {
+            hasEnteredStageRef.current = true;
+            setSavedSession(null);
+            showToast('success', `${ack.nickname ?? 'Oyuncu'} olarak sahneye dönüldü!`);
+          } else {
+            if (ack.code === 'INVALID_TOKEN' || ack.code === 'NOT_FOUND') {
+              writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+              setSavedSession(null);
+            }
+            if (ack.code === 'BANNED') {
+              setBannedReason(ack.message ?? 'Bu odadan uzaklaştırıldınız.');
+            } else if (ack.message) {
+              showToast('error', ack.message);
+            }
+          }
+          resolve(ack);
+        }
+      );
+    });
+  }, [savedSession, showToast]);
+
+  const discardSavedSession = useCallback(() => {
+    writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+    setSavedSession(null);
+  }, []);
+
+  const markStageEntered = useCallback(() => {
+    hasEnteredStageRef.current = true;
+  }, []);
+
+  const leaveRoom = useCallback(async () => {
+    hasEnteredStageRef.current = false;
+    writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+    setSavedSession(null);
+    const socket = socketRef.current;
+    if (socket && socket.connected) {
+      await new Promise<void>((resolve) => {
+        socket.emit('player:leave', {}, () => resolve());
+      });
+    }
+  }, []);
 
   const returnFromAfk = useCallback(async (): Promise<ActionAck> => {
     const socket = socketRef.current;
@@ -314,6 +417,7 @@ export function useGameClient() {
         }
 
         writeStoredString('session', STORAGE_MOD_TOKEN, data.token);
+        hasEnteredStageRef.current = true;
         const socket = socketRef.current;
         if (socket) {
           socket.auth = { modToken: data.token };
@@ -374,8 +478,13 @@ export function useGameClient() {
     connected,
     bannedReason,
     toast,
+    savedSession,
     serverNow,
     joinRoom,
+    resumeSavedSession,
+    discardSavedSession,
+    leaveRoom,
+    markStageEntered,
     returnFromAfk,
     sendGameAction,
     loginModerator,

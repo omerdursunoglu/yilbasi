@@ -95,7 +95,7 @@ export function CelebrationOverlay({
           MUTLU YILLAR 2027
         </h2>
         <p className="mt-3 text-sm font-semibold leading-relaxed text-[#5F2F48]">
-          Tüm manifestlerin gerçeğe dönüştüğü, toz pembe rüyalar gibi şans ve neşe dolu bir 2027 olsun.
+          Tüm dileklerinin gerçeğe dönüştüğü, sağlık, şans ve neşe dolu harika bir 2027 olsun!
         </p>
 
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">

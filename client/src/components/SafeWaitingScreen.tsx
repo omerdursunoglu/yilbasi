@@ -18,7 +18,7 @@ export function SafeWaitingScreen({ notice, isMod, onModAction }: SafeWaitingScr
         Yeni Yıl Bekleme Ekranı
       </h2>
       <p className="mt-2.5 max-w-md text-sm font-semibold leading-relaxed text-[#5F2F48]">
-        {notice ?? '2027 Toz Pembe enerjisiyle bir sonraki sahne oyunu hazırlanıyor.'}
+        {notice ?? 'Yeni yıl enerjisiyle bir sonraki sahne oyunu hazırlanıyor.'}
       </p>
 
       {isMod && onModAction ? (

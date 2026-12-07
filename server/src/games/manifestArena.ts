@@ -106,7 +106,7 @@ export const manifestArenaModule: GameModule<ManifestArenaInternalState> = {
   },
 
   handleModAction() {
-    return { accepted: false, message: 'Bu aksiyon Manifest Arenası için geçerli değil.' };
+    return { accepted: false, message: 'Bu aksiyon Bilgi Arenası için geçerli değil.' };
   },
 
   onTick(ctx, state) {

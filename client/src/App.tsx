@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Ban, PauseCircle, WifiOff } from 'lucide-react';
 import type { GameId } from '@yilbasi/shared';
@@ -29,8 +29,13 @@ export function App() {
     connected,
     bannedReason,
     toast,
+    savedSession,
     serverNow,
     joinRoom,
+    resumeSavedSession,
+    discardSavedSession,
+    leaveRoom,
+    markStageEntered,
     returnFromAfk,
     sendGameAction,
     loginModerator,
@@ -39,6 +44,7 @@ export function App() {
     sendModAction,
   } = useGameClient();
 
+  const [stageEntered, setStageEntered] = useState(false);
   const [modModalOpen, setModModalOpen] = useState(false);
   const [modDrawerOpen, setModDrawerOpen] = useState(false);
   const [cameraSafeMode, setCameraSafeMode] = useState(false);
@@ -46,8 +52,68 @@ export function App() {
   const [dismissedCelebrationAt, setDismissedCelebrationAt] = useState<number | null>(null);
 
   const isMod = Boolean(roomState?.mod?.authenticated);
-  const isJoined = Boolean(roomState?.me && !roomState.me.isWaitingApproval);
-  const canAccessStage = isJoined || isMod;
+  const isWaitingApproval = Boolean(roomState?.me?.isWaitingApproval);
+  const isJoined = Boolean(roomState?.me && !isWaitingApproval);
+  const canAccessStage = stageEntered && (isJoined || isMod);
+
+  const prevWaitingRef = useRef(false);
+  useEffect(() => {
+    if (prevWaitingRef.current && isJoined) {
+      setStageEntered(true);
+    }
+    prevWaitingRef.current = isWaitingApproval;
+  }, [isWaitingApproval, isJoined]);
+
+  const handleOpenModEntry = () => {
+    if (isMod && !stageEntered) {
+      markStageEntered();
+      setStageEntered(true);
+      return;
+    }
+    setModModalOpen(true);
+  };
+
+  const handleJoinRoom = async (input: {
+    nickname: string;
+    honeypot: string;
+    formOpenedAt: number;
+  }) => {
+    const res = await joinRoom(input);
+    if (res.ok && !res.waitingApproval) {
+      setStageEntered(true);
+    }
+    return res;
+  };
+
+  const handleResumeSavedSession = async () => {
+    const res = await resumeSavedSession();
+    if (res.ok) {
+      setStageEntered(true);
+    }
+    return res;
+  };
+
+  const handleLoginModerator = async (pin: string) => {
+    const res = await loginModerator(pin);
+    if (res.ok) {
+      setStageEntered(true);
+    }
+    return res;
+  };
+
+  const handleLogoutModerator = async () => {
+    await logoutModerator();
+    setModDrawerOpen(false);
+    if (!isJoined) {
+      setStageEntered(false);
+    }
+  };
+
+  const handleLeaveRoom = async () => {
+    await leaveRoom();
+    setModDrawerOpen(false);
+    setStageEntered(false);
+  };
 
   const activeCelebrationAt =
     roomState?.celebrationTriggeredAt &&
@@ -89,8 +155,8 @@ export function App() {
         <TopBar
           roomState={roomState}
           connected={connected}
-          serverNow={serverNow}
-          onOpenModLogin={() => setModModalOpen(true)}
+          showModControls={canAccessStage && isMod}
+          onOpenModLogin={handleOpenModEntry}
           onToggleModDrawer={() => setModDrawerOpen((v) => !v)}
           modDrawerOpen={modDrawerOpen}
           cameraSafeMode={cameraSafeMode}
@@ -98,7 +164,7 @@ export function App() {
           onModAction={sendModAction}
         />
 
-        {roomState && isMod && (
+        {roomState && canAccessStage && isMod && (
           <ModeratorDrawer
             open={modDrawerOpen}
             roomState={roomState}
@@ -107,7 +173,7 @@ export function App() {
             onClose={() => setModDrawerOpen(false)}
             onStartGame={startGame}
             onModAction={sendModAction}
-            onLogout={logoutModerator}
+            onLogout={handleLogoutModerator}
           />
         )}
 
@@ -152,8 +218,11 @@ export function App() {
             <JoinScreen
               roomState={roomState}
               connected={connected}
-              onJoin={joinRoom}
-              onOpenModLogin={() => setModModalOpen(true)}
+              savedSession={savedSession}
+              onJoin={handleJoinRoom}
+              onResumeSession={handleResumeSavedSession}
+              onDiscardSavedSession={discardSavedSession}
+              onOpenModLogin={handleOpenModEntry}
             />
           ) : (
             roomState && (
@@ -194,6 +263,7 @@ export function App() {
                         onSelectFeaturedGame={setFeaturedGameId}
                         onStartGame={startGame}
                         onModAction={sendModAction}
+                        onLeaveRoom={handleLeaveRoom}
                       />
                     )}
 
@@ -304,7 +374,7 @@ export function App() {
         <ModLoginModal
           open={modModalOpen}
           onClose={() => setModModalOpen(false)}
-          onLogin={loginModerator}
+          onLogin={handleLoginModerator}
         />
 
         <CelebrationOverlay

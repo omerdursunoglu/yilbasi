@@ -2,25 +2,25 @@
   {
     "id": "ma-1",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
-    "prompt": "Manifest ritüellerinde 'en güçlü şans, mucize ve evrenle uyum' sayılan melek sayısı hangisidir?",
-    "options": ["404", "777", "101", "999"],
-    "correctIndex": 1,
-    "explanation": "777, manifest kültüründe şans, bolluk ve dileklerin hizalanmasıyla özdeşleşen ikonik sayıdır."
+    "categoryLabel": "Müzik & Pop Kültür",
+    "prompt": "Türkiye'de 90'lar pop müziğinin unutulmaz isimlerinden Mustafa Sandal'ın çıkış albümünün adı nedir?",
+    "options": ["Suç Bende", "Gölgede Aynı", "Detay", "Araba"],
+    "correctIndex": 0,
+    "explanation": "Mustafa Sandal 1994 yılında çıkardığı 'Suç Bende' albümüyle büyük bir çıkış yakaladı."
   },
   {
     "id": "ma-2",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
-    "prompt": "Manifest yaparken aynı dileği sabah 3, öğlen 6, akşam 9 kez yazma tekniği hangi sayılarla anılır?",
-    "options": ["369 Metodu", "123 Kuralı", "555 Döngüsü", "247 Tekniği"],
-    "correctIndex": 0,
-    "explanation": "Nikola Tesla'nın 3-6-9 yaklaşımından esinlenen 369 metodu manifest defterlerinin favorisidir."
+    "categoryLabel": "Müzik & Pop Kültür",
+    "prompt": "Müzik dünyasının en prestijli ödüllerinden Grammy Ödülleri'ni simgeleyen altın heykelcik hangi objedir?",
+    "options": ["Mikrofon", "Gramofon", "Plak", "Nota anahtarı"],
+    "correctIndex": 1,
+    "explanation": "Grammy Ödülleri adını ve heykelciğinin tasarımını klasik gramofondan alır."
   },
   {
     "id": "ma-3",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "categoryLabel": "Müzik & Pop Kültür",
     "prompt": "Bir pop yıldızının hayran kitlesine verilen adlardan hangisi Taylor Swift hayranlarını tanımlar?",
     "options": ["Arianators", "Swifties", "Blinks", "Army"],
     "correctIndex": 1,
@@ -29,7 +29,7 @@
   {
     "id": "ma-4",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "categoryLabel": "Müzik & Pop Kültür",
     "prompt": "TikTok ve Spotify listelerinde gece yarısı dinlenen 'Gece Yarısı' temalı ikonik Sezen Aksu klasiği hangisidir?",
     "options": ["Gülümse", "Tükeneceğiz", "İkinci Bahar", "Büklüm Büklüm"],
     "correctIndex": 0,
@@ -38,16 +38,16 @@
   {
     "id": "ma-5",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
-    "prompt": "Manifest kültüründe dileklerin gerçekleşmiş gibi şimdiki zamanla yazıldığı panoya ne ad verilir?",
-    "options": ["Mood Chart", "Vision Board", "Story Deck", "Dream Log"],
+    "categoryLabel": "Müzik & Pop Kültür",
+    "prompt": "Oscar tarihinde 'En İyi Film' ödülünü kazanan ilk İngilizce dışı yapım hangisidir?",
+    "options": ["Roma", "Parazit (Parasite)", "Amélie", "Hayat Güzeldir"],
     "correctIndex": 1,
-    "explanation": "Vision Board (Görsel Pano), yılbaşı gecesi hedefleri somutlaştırmak için hazırlanır."
+    "explanation": "Güney Kore yapımı 'Parazit', 2020 yılında En İyi Film Oscar'ını kazanarak tarih yazdı."
   },
   {
     "id": "ma-6",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "categoryLabel": "Müzik & Pop Kültür",
     "prompt": "Eurovision Şarkı Yarışması'nı Türkiye'ye 2003 yılında kazandıran şarkı hangisidir?",
     "options": ["Dinle", "Everyway That I Can", "Düm Tek Tek", "Deli"],
     "correctIndex": 1,
@@ -56,7 +56,7 @@
   {
     "id": "ma-7",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "categoryLabel": "Müzik & Pop Kültür",
     "prompt": "Dijital müzik ve kısa video çağında bir şarkının aniden viral olarak listeleri altüst etmesine ne denir?",
     "options": ["Shadowban", "Sleeper Hit", "Clickbait", "Buffer"],
     "correctIndex": 1,
@@ -65,7 +65,7 @@
   {
     "id": "ma-8",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "categoryLabel": "Müzik & Pop Kültür",
     "prompt": "Pop kültürde 'Delulu is the solulu' sözü mizahi olarak neyi anlatır?",
     "options": [
       "Sessiz kalmanın gücünü",
@@ -79,7 +79,7 @@
   {
     "id": "ma-9",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "categoryLabel": "Müzik & Pop Kültür",
     "prompt": "Tarkan'ın dünyaca ünlü 'Şımarık' şarkısının nakaratında yer alan imza ses efekti hangisidir?",
     "options": ["Alkış sesi", "Öpücük sesi", "Islık sesi", "Parmak şıklatma"],
     "correctIndex": 1,
@@ -88,16 +88,16 @@
   {
     "id": "ma-10",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "categoryLabel": "Müzik & Pop Kültür",
     "prompt": "Astrolojide 'Kötü enerjiden korunma ve nazar' denince akla ilk gelen geleneksel sembol hangisidir?",
     "options": ["Kum saati", "Nazar boncuğu", "Pusula", "Çapa"],
     "correctIndex": 1,
-    "explanation": "Mavi nazar boncuğu hem emoji klavyelerinde hem manifest aksesuarlarında vazgeçilmezdir."
+    "explanation": "Mavi nazar boncuğu hem günlük aksesuarlarda hem emoji klavyelerinde en sevilen sembollerdendir."
   },
   {
     "id": "ma-11",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "categoryLabel": "Müzik & Pop Kültür",
     "prompt": "Bir şarkının sadece nakarat kısmının 15 saniyelik videolara göre tasarlanmasına müzik dünyasında ne ad verilir?",
     "options": ["TikTok Hook", "Acoustic Bridge", "Vinyl Cut", "Outro"],
     "correctIndex": 0,
@@ -106,7 +106,7 @@
   {
     "id": "ma-12",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "categoryLabel": "Müzik & Pop Kültür",
     "prompt": "Pop kültürde yılın en çok dinlenen şarkı özetini çıkaran platform geleneği hangisidir?",
     "options": ["Spotify Wrapped", "Apple Replay Box", "YouTube Rewind", "Hepsi benzer özet sunar"],
     "correctIndex": 0,
@@ -115,7 +115,7 @@
   {
     "id": "ma-13",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "categoryLabel": "Müzik & Pop Kültür",
     "prompt": "Duman grubunun konserlerde seyircinin tek bir ağızdan söylediği efsane şarkısı hangisidir?",
     "options": ["Seni Kendime Sakladım", "Kuzu Kuzu", "Yalnızlık Senfonisi", "Gülpembe"],
     "correctIndex": 0,
@@ -124,8 +124,8 @@
   {
     "id": "ma-14",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
-    "prompt": "Manifest ritüellerinde yeni başlangıçlar için '11:11' saati görüldüğünde geleneksel olarak ne yapılır?",
+    "categoryLabel": "Müzik & Pop Kültür",
+    "prompt": "Popüler internet kültüründe saat '11:11' olduğunda geleneksel olarak ne yapılır?",
     "options": ["Alarm kapatılır", "Dilek tutulur", "Su içilir", "Kamera açılır"],
     "correctIndex": 1,
     "explanation": "11:11 saatini yakalayınca içten bir dilek tutmak klasik bir internet geleneğidir."
@@ -133,7 +133,7 @@
   {
     "id": "ma-15",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "categoryLabel": "Müzik & Pop Kültür",
     "prompt": "Barış Manço'nun yeni yıl ve gelecek nesillere umut mesajıyla özdeşleşen unutulmaz eseri hangisidir?",
     "options": ["Bugün Bayram", "Sarı Çizmeli Mehmet Ağa", "2023", "Gibi Gibi"],
     "correctIndex": 2,
@@ -284,7 +284,7 @@
   {
     "id": "ma-29",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
+    "categoryLabel": "Müzik & Pop Kültür",
     "prompt": "Bir parçanın temposunu (dakikadaki vuruş sayısını) ölçen müzik terimi hangisidir?",
     "options": ["RGB", "BPM", "FPS", "DPI"],
     "correctIndex": 1,
@@ -302,16 +302,11 @@
   {
     "id": "ma-31",
     "category": "music-pop",
-    "categoryLabel": "Manifest Müzik & Pop Kültür",
-    "prompt": "Manifest defterine yazılan 'Evrenden onaylı' bir cümlenin altın kuralı hangisidir?",
-    "options": [
-      "Gelecek zamanla korkarak yazmak",
-      "Sanki şimdiden olmuş gibi olumlu ve net yazmak",
-      "Sadece salı günleri yazmak",
-      "Kurşun kalemi kırmak"
-    ],
+    "categoryLabel": "Müzik & Pop Kültür",
+    "prompt": "Bir şarkının nakaratından önce gerilimi yükselten ve dinleyiciyi coşturan bölüme ne ad verilir?",
+    "options": ["Outro", "Pre-Chorus (Ön Nakarat)", "Fade Out", "Acapella"],
     "correctIndex": 1,
-    "explanation": "Olumlu ve şimdiki zaman kipiyle yazmak manifest pratiğinin temel kuralıdır."
+    "explanation": "Ön nakarat (Pre-Chorus), dinleyiciyi şarkının en enerjik kısmına yani nakarata hazırlar."
   },
   {
     "id": "ma-32",

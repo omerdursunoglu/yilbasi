@@ -12,7 +12,7 @@
   { "id": "ec-11", "categoryLabel": "Film", "title": "Harry Potter", "aliases": ["harry poter"], "hint": "Büyücülük okulu ve şimşek izi" },
   { "id": "ec-12", "categoryLabel": "Şarkı", "title": "Ateşe Düştüm", "aliases": ["atese dustum", "mert demir"], "hint": "Mert Demir hit şarkısı" },
   { "id": "ec-13", "categoryLabel": "Dizi", "title": "Avrupa Yakası", "aliases": ["avrupa yakasi", "burhan altintop"], "hint": "Nişantaşı ve dergi ofisi" },
-  { "id": "ec-14", "categoryLabel": "2026 / Manifest", "title": "Vision Board", "aliases": ["vizyon panosu", "hayal panosu", "manifest panosu"], "hint": "Hayallerin yapıştırıldığı pano" },
+  { "id": "ec-14", "categoryLabel": "Film", "title": "Neşeli Günler", "aliases": ["neseli gunler"], "hint": "Turşucu aile ve limon-sirke tartışması" },
   { "id": "ec-15", "categoryLabel": "Film", "title": "Yüzüklerin Efendisi", "aliases": ["yuzuklerin efendisi", "lord of the rings"], "hint": "Tek yüzük ve yanardağ" },
   { "id": "ec-16", "categoryLabel": "Şarkı", "title": "Yalnızlık Senfonisi", "aliases": ["yalnizlik senfonisi"], "hint": "Klasik pop başyapıtı" },
   { "id": "ec-17", "categoryLabel": "Dizi", "title": "Gibi", "aliases": ["gibi dizisi", "yilmaz ilkkan"], "hint": "Yılmaz, İlkkan ve Ersoy" },

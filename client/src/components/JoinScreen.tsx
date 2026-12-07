@@ -1,18 +1,30 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, Clock, Crown, Heart, Lock, ShieldCheck, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, Clock, Crown, Lock, PartyPopper, ShieldCheck, Sparkles } from 'lucide-react';
 import type { ActionAck, RoomPublicState } from '@yilbasi/shared';
 import { BorderBeam } from './ui/BorderBeam.js';
 import { soundEngine } from '../lib/soundEngine.js';
+import type { SavedPlayerSession } from '../hooks/useGameClient.js';
 
 interface JoinScreenProps {
   roomState: RoomPublicState | null;
   connected: boolean;
+  savedSession: SavedPlayerSession | null;
   onJoin: (input: { nickname: string; honeypot: string; formOpenedAt: number }) => Promise<ActionAck>;
+  onResumeSession: () => Promise<ActionAck>;
+  onDiscardSavedSession: () => void;
   onOpenModLogin: () => void;
 }
 
-export function JoinScreen({ roomState, connected, onJoin, onOpenModLogin }: JoinScreenProps) {
+export function JoinScreen({
+  roomState,
+  connected,
+  savedSession,
+  onJoin,
+  onResumeSession,
+  onDiscardSavedSession,
+  onOpenModLogin,
+}: JoinScreenProps) {
   const [nickname, setNickname] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -20,7 +32,6 @@ export function JoinScreen({ roomState, connected, onJoin, onOpenModLogin }: Joi
   const openedAtRef = useRef<number>(Date.now());
 
   const isWaiting = Boolean(roomState?.me?.isWaitingApproval);
-  const stageImgSrc = `${import.meta.env.BASE_URL}toz-pembe-stage.jpg`;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -64,7 +75,7 @@ export function JoinScreen({ roomState, connected, onJoin, onOpenModLogin }: Joi
             Sahne Arkasında Bekliyorsun
           </h1>
           <p className="mt-2 text-sm font-semibold text-[#5F2F48]">
-            Toz Pembe Biletin:{' '}
+            Parti Biletin:{' '}
             <strong className="text-[#C91868]">{roomState?.me?.nickname}</strong>
           </p>
           <p className="mt-3 text-sm leading-relaxed text-[#5F2F48]">
@@ -85,36 +96,69 @@ export function JoinScreen({ roomState, connected, onJoin, onOpenModLogin }: Joi
       >
         <BorderBeam colorFrom="#EC5298" colorTo="#C5DF3A" durationSec={8} />
 
-        {/* Toz Pembe Dreamhouse Sahne Fotoğrafı Vitrini */}
-        <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[#C91868]/15 bg-[#F7CFE1]">
-          <img
-            src={stageImgSrc}
-            alt="Manifest Toz Pembe sahnesi"
-            className="h-full w-full object-cover object-center"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#240B18]/78 via-[#240B18]/18 to-transparent"
-          />
-          <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#C5DF3A] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#1A2603] shadow">
+        {/* Yılbaşı Partisi Sahne Başlık Kartı */}
+        <div className="relative overflow-hidden border-b border-[#C91868]/15 bg-gradient-to-br from-[#FCE4F0] via-[#FFF6FA] to-[#EDF6C5] px-6 py-7 sm:px-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#C5DF3A] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#1A2603] shadow-xs">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>2027 Yılbaşı Özel</span>
+              <span>Yılbaşı Özel</span>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF9FC]/92 px-3 py-1 text-[11px] font-extrabold text-[#C91868] shadow">
-              <Heart className="h-3 w-3 fill-[#EC5298]" aria-hidden="true" />
-              <span>Toz Pembe</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF9FC]/95 px-3 py-1 text-[11px] font-extrabold text-[#C91868] shadow-xs">
+              <PartyPopper className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>6 Canlı Parti Oyunu</span>
             </span>
           </div>
+
+          <h1 className="font-display mt-4 text-3xl font-extrabold leading-tight tracking-tight text-[#240B18] sm:text-4xl">
+            ECE&apos;nin <span className="text-[#C91868]">YILBAŞI PARTİSİ</span>
+          </h1>
+          <p className="mt-2 text-sm font-semibold leading-relaxed text-[#5F2F48]">
+            Ece&apos;nin canlı yılbaşı partisine katıl, 6 farklı eğlenceli oyunda arkadaşlarınla yarış ve zirveye adını yazdır.
+          </p>
         </div>
 
         <div className="p-6 sm:p-7">
-          <h1 className="font-display text-2xl font-extrabold leading-tight text-[#240B18] sm:text-3xl">
-            Manifest Toz Pembe Partisi
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[#5F2F48]">
-            Ece&apos;nin canlı yılbaşı yayınına katıl, 6 farklı parti oyununda zirveye adını yazdır.
-          </p>
+          {savedSession && (
+            <div className="mb-5 rounded-2xl border border-[#C91868]/25 bg-[#FDF0F6] p-4">
+              <p className="text-xs font-extrabold text-[#5F2F48]">
+                Kayıtlı oturum bulundu:{' '}
+                <strong className="text-[#C91868]">{savedSession.nickname}</strong>
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={submitting || !connected}
+                  onClick={() => {
+                    void (async () => {
+                      soundEngine.playPop();
+                      setSubmitting(true);
+                      const res = await onResumeSession();
+                      setSubmitting(false);
+                      if (res.ok) {
+                        soundEngine.playAdmitted();
+                      } else if (res.message) {
+                        soundEngine.playWrong();
+                        setError(res.message);
+                      }
+                    })();
+                  }}
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#C5DF3A] px-4 text-xs font-extrabold text-[#1A2603] shadow-xs transition hover:brightness-95 active:scale-95 disabled:opacity-60"
+                >
+                  {savedSession.nickname} ile Devam Et
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playPop();
+                    onDiscardSavedSession();
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#C91868]/20 bg-white px-3.5 text-xs font-bold text-[#5F2F48] hover:text-[#240B18]"
+                >
+                  Farklı Rumuz
+                </button>
+              </div>
+            </div>
+          )}
 
           {roomState?.roomLocked && !roomState?.mod?.authenticated && (
             <div className="mt-4 flex items-center gap-2.5 rounded-2xl border border-[#B45309]/35 bg-[#FFF8EB] p-3.5 text-xs font-bold text-[#78350F]">
@@ -169,7 +213,7 @@ export function JoinScreen({ roomState, connected, onJoin, onOpenModLogin }: Joi
                 autoComplete="nickname"
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? 'nickname-error' : 'nickname-hint'}
-                placeholder="Örn: TozPembeEce"
+                placeholder="Örn: YıldızOyuncu"
                 value={nickname}
                 onChange={(e) => {
                   setNickname(e.target.value);

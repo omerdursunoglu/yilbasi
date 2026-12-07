@@ -158,7 +158,7 @@ if (isMainModule) {
     .then(async ({ app, config, shutdown }) => {
       await app.listen({ port: config.port, host: config.host });
       console.log(
-        `✨ Yılbaşı 2027 & Manifest sunucusu hazır: http://${config.host}:${config.port}`
+        `✨ ECE'nin YILBAŞI PARTİSİ sunucusu hazır: http://${config.host}:${config.port}`
       );
       const nets = os.networkInterfaces();
       for (const list of Object.values(nets)) {

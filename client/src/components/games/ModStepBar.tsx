@@ -43,7 +43,7 @@ function describeStep(game: GamePublicState): StepDescriptor {
               ? 'Sahibini Aç'
               : isLast
                 ? 'Oyunu Bitir & Podyum'
-                : 'Sonraki Manifeste Geç',
+                : 'Sonraki Dileğe Geç',
         isManual: game.endsAt == null,
         canMakeManual: game.endsAt != null,
         isFinished: game.phase === 'finished',

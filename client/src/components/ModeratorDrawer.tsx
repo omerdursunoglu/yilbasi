@@ -246,7 +246,7 @@ export function ModeratorDrawer({
                     className="min-h-[44px] w-full rounded-xl border-2 border-[#C91868]/20 bg-white px-3 text-sm font-bold text-[#240B18] focus:border-[#C91868]"
                   >
                     <option value="mixed">Karışık</option>
-                    <option value="music-pop">Manifest Müzik &amp; Pop Kültür</option>
+                    <option value="music-pop">Müzik &amp; Pop Kültür</option>
                     <option value="gundem-2026">2026 Gündem &amp; Yılbaşı</option>
                   </select>
                 </div>

@@ -64,7 +64,7 @@ export function WhoManifestedView({
     const trimmed = text.trim();
     if (trimmed.length < 2) {
       soundEngine.playWrong();
-      setError('Manifestin en az 2 karakter olmalıdır.');
+      setError('Dileğin en az 2 karakter olmalıdır.');
       return;
     }
     soundEngine.playPop();
@@ -97,11 +97,11 @@ export function WhoManifestedView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#9F1254]">
             <Sparkles className="h-4 w-4 text-[#C91868]" aria-hidden="true" />
-            <span>Bunu Kim Manifestledi?</span>
+            <span>Bu Dilek Kimin?</span>
           </div>
           {state.currentManifest && (
             <span className="font-scoreboard rounded-xl bg-[#FDF0F6] px-2.5 py-1 text-xs font-extrabold text-[#5F2F48]">
-              Manifest {state.currentManifest.index} / {state.currentManifest.total}
+              Dilek {state.currentManifest.index} / {state.currentManifest.total}
             </span>
           )}
         </div>
@@ -126,7 +126,7 @@ export function WhoManifestedView({
           {state.myManifestStatus === 'none' ? (
             <form onSubmit={handleSubmitManifest} noValidate className="space-y-3">
               <div className="flex items-center justify-between text-xs font-extrabold text-[#5F2F48]">
-                <label htmlFor="manifest-textarea">Anonim 2027 Manifestin</label>
+                <label htmlFor="manifest-textarea">Anonim 2027 Dileğin</label>
                 <span className="font-scoreboard text-[11px] text-[#7D4B65]">
                   {text.length}/160
                 </span>
@@ -143,7 +143,7 @@ export function WhoManifestedView({
                   setText(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="2027 manifestini anonim olarak buraya yaz..."
+                placeholder="2027 dileğini anonim olarak buraya yaz..."
                 className="w-full rounded-2xl border-2 border-[#C91868]/20 bg-white p-4 text-base font-semibold text-[#240B18] placeholder:text-[#7D4B65]/75 focus:border-[#C91868]"
               />
               {error && (
@@ -161,17 +161,17 @@ export function WhoManifestedView({
                 disabled={submitting || isAfk || isPaused}
                 className="min-h-[52px] w-full rounded-2xl bg-[#C91868] px-5 text-sm font-extrabold uppercase tracking-wider text-white shadow-sm transition hover:bg-[#AD1258] active:scale-[0.98] disabled:opacity-45"
               >
-                {submitting ? 'Gönderiliyor...' : 'Anonim Manifesti Gönder'}
+                {submitting ? 'Gönderiliyor...' : 'Anonim Dileği Gönder'}
               </button>
             </form>
           ) : (
             <div className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-5 text-center">
               <div className="text-sm font-extrabold text-[#C91868]">
                 {state.myManifestStatus === 'pending-mod' &&
-                  'Manifestin Ece’nin Güvenli Mod onayında...'}
-                {state.myManifestStatus === 'approved' && 'Manifestin onaylandı ve havuza girdi.'}
+                  'Dileğin Ece’nin Güvenli Mod onayında...'}
+                {state.myManifestStatus === 'approved' && 'Dileğin onaylandı ve havuza girdi.'}
                 {state.myManifestStatus === 'rejected' &&
-                  'Bu manifest moderatör tarafından reddedildi.'}
+                  'Bu içerik moderatör tarafından reddedildi.'}
               </div>
               {state.myManifestText && (
                 <p className="mt-2.5 text-base font-bold italic text-[#240B18]">
@@ -192,7 +192,7 @@ export function WhoManifestedView({
         <div className="space-y-5">
           <div className="rounded-2xl border-2 border-[#C91868]/25 bg-[#FDF0F6] p-6 text-center">
             <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#C91868]">
-              Anonim 2027 Manifesti
+              Anonim 2027 Dileği
             </span>
             <p className="font-display mt-3 text-2xl font-extrabold leading-snug text-[#240B18] sm:text-3xl">
               &ldquo;{state.currentManifest.text}&rdquo;

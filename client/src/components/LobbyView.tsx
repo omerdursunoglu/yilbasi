@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, Check, Copy, Disc3, Play, SlidersHorizontal, Users, X } from 'lucide-react';
+import { AlertCircle, Check, Copy, Disc3, LogOut, Play, SlidersHorizontal, Users, X } from 'lucide-react';
 import {
   GAME_CATALOG,
   GAME_IDS,
@@ -23,6 +23,7 @@ interface LobbyViewProps {
   onSelectFeaturedGame: (gameId: GameId) => void;
   onStartGame: (gameId: GameId) => Promise<unknown>;
   onModAction: (action: ModActionInput) => Promise<unknown>;
+  onLeaveRoom?: () => Promise<void>;
 }
 
 function formatSec(sec: number): string {
@@ -65,6 +66,7 @@ export function LobbyView({
   onSelectFeaturedGame,
   onStartGame,
   onModAction,
+  onLeaveRoom,
 }: LobbyViewProps) {
   const isMod = Boolean(roomState.mod?.authenticated);
   const [editingGameId, setEditingGameId] = useState<GameId | null>(null);
@@ -351,7 +353,7 @@ export function LobbyView({
             <p className="mt-1 max-w-xl text-sm font-semibold text-[#5F2F48]">
               {isMod
                 ? 'Yukarıdan oyunu seçip tek dokunuşla yayını başlatabilirsin.'
-                : 'Ece birazdan gecenin sıradaki oyununu başlatacak. Toz Pembe biletin aktif.'}
+                : 'Ece birazdan gecenin sıradaki oyununu başlatacak. Parti biletin aktif.'}
             </p>
           </div>
 
@@ -389,6 +391,22 @@ export function LobbyView({
                 {roomState.players.length}
               </span>
             </div>
+
+            {onLeaveRoom && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  void onLeaveRoom();
+                }}
+                aria-label="Odadan Çık"
+                title="Giriş ekranına dön / farklı rumuzla gir"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#C91868]/20 bg-white px-3.5 text-xs font-extrabold text-[#5F2F48] transition hover:border-[#C81E3D]/45 hover:text-[#C81E3D] active:scale-95"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>Çıkış</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -422,7 +440,7 @@ export function LobbyView({
                         ? 'Sen'
                         : p.isAfk
                           ? 'İzleyici'
-                          : 'Toz Pembe VIP'}
+                          : 'Parti VIP'}
                   </span>
                 </div>
               </div>
