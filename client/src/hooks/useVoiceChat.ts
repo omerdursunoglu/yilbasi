@@ -1,17 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import type { ActionAck, VoicePeerPublic } from '@yilbasi/shared';
+import {
+  applyAudioSenderBitrate,
+  applyLowLatencyPlayout,
+  tuneOpusSdp,
+} from '../lib/voiceAudioUtils.js';
 
 const BASE_ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun2.l.google.com:19302' },
   { urls: 'stun:stun.cloudflare.com:3478' },
+  { urls: 'stun:global.stun.twilio.com:3478' },
 ];
 
 const RELAY_SAMPLE_RATE = 24000;
-const RELAY_FRAME_SAMPLES = 960; // 40ms @ 24kHz
-const RELAY_FALLBACK_MS = 2500;
-const VAD_HANGOVER_MS = 700;
+const RELAY_FRAME_SAMPLES = 480; // 20ms @ 24kHz
+const RELAY_FALLBACK_MS = 4500;
+const VAD_HANGOVER_MS = 500;
 
 type VoiceSignalIncoming =
   | { from: string; kind: 'offer'; sdp: { type: 'offer'; sdp: string } }
@@ -62,11 +69,13 @@ function setIosAudioSession(
 }
 
 function buildAudioConstraints(deviceId?: string | null): MediaTrackConstraints {
-  const base: MediaTrackConstraints = {
+  const base: MediaTrackConstraints & { voiceIsolation?: boolean } = {
     echoCancellation: true,
     noiseSuppression: true,
     autoGainControl: true,
+    voiceIsolation: true,
     channelCount: 1,
+    sampleRate: { ideal: 48000 },
   };
   if (deviceId && deviceId !== 'default') {
     base.deviceId = { ideal: deviceId };
@@ -99,6 +108,8 @@ export function useVoiceChat({
   const [localPeerMuteMap, setLocalPeerMuteMap] = useState<Record<string, boolean>>({});
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [peerTransportMap, setPeerTransportMap] = useState<Record<string, PeerTransportKind>>({});
+  const [activeSpeaker, setActiveSpeaker] = useState<{ peerId: string; nickname: string } | null>(null);
+  const [floorWarning, setFloorWarning] = useState<string | null>(null);
   const [audioInputs, setAudioInputs] = useState<AudioDeviceOption[]>([]);
   const [audioOutputs, setAudioOutputs] = useState<AudioDeviceOption[]>([]);
   const [selectedInputId, setSelectedInputId] = useState<string>('default');
@@ -118,7 +129,12 @@ export function useVoiceChat({
   const micInputNodeRef = useRef<AudioNode | null>(null);
 
   const selectedInputIdRef = useRef<string>('default');
+  const selectedOutputIdRef = useRef<string>('default');
   const localPeerMuteMapRef = useRef<Record<string, boolean>>({});
+  const autoRejoinRef = useRef<{ listenOnly: boolean } | null>(null);
+  const activeSpeakerRef = useRef<{ peerId: string; nickname: string } | null>(null);
+  const pttHeldRef = useRef(false);
+  const floorWarningTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const peersRef = useRef<Map<string, PeerConnEntry>>(new Map());
   const remoteStreamsMapRef = useRef<Map<string, MediaStream>>(new Map());
@@ -166,6 +182,16 @@ export function useVoiceChat({
       }
       if (audioCtxRef.current.state === 'suspended') {
         void audioCtxRef.current.resume().catch(() => {});
+      }
+      const ctxWithSink = audioCtxRef.current as AudioContext & {
+        setSinkId?: (sinkId: string) => Promise<void>;
+      };
+      if (
+        typeof ctxWithSink.setSinkId === 'function' &&
+        selectedOutputIdRef.current &&
+        selectedOutputIdRef.current !== 'default'
+      ) {
+        void ctxWithSink.setSinkId(selectedOutputIdRef.current).catch(() => {});
       }
       return audioCtxRef.current;
     } catch {
@@ -290,68 +316,13 @@ export function useVoiceChat({
     [ensureAudioContext, unregisterAnalyser]
   );
 
-  // Otomatik Mikrofon Gürültü Engelleme & Çıtırtı Önleyici DSP Zinciri
-  const buildProcessedMicStream = useCallback(
-    (rawStream: MediaStream): MediaStream => {
-      micDspCleanupRef.current?.();
-      micDspCleanupRef.current = null;
-      micInputNodeRef.current = null;
-
-      const ctx = ensureAudioContext();
-      if (!ctx || typeof ctx.createMediaStreamDestination !== 'function') {
-        return rawStream;
-      }
-
-      try {
-        const source = ctx.createMediaStreamSource(rawStream);
-
-        // 1) Alt frekans uğultu, nefes ve rüzgar kesici (High-Pass 95 Hz)
-        const highPass = ctx.createBiquadFilter();
-        highPass.type = 'highpass';
-        highPass.frequency.value = 95;
-        highPass.Q.value = 0.7;
-
-        // 2) Elektrik cızırtısı & aliasing kesici (Low-Pass 7.5 kHz)
-        const lowPass = ctx.createBiquadFilter();
-        lowPass.type = 'lowpass';
-        lowPass.frequency.value = 7500;
-        lowPass.Q.value = 0.7;
-
-        // 3) Kırpılma / ani ses patlaması önleyici yumuşak kompresör
-        const compressor = ctx.createDynamicsCompressor();
-        compressor.threshold.value = -24;
-        compressor.knee.value = 18;
-        compressor.ratio.value = 3.5;
-        compressor.attack.value = 0.004;
-        compressor.release.value = 0.16;
-
-        const dest = ctx.createMediaStreamDestination();
-
-        source.connect(highPass);
-        highPass.connect(lowPass);
-        lowPass.connect(compressor);
-        compressor.connect(dest);
-
-        micInputNodeRef.current = compressor;
-        micDspCleanupRef.current = () => {
-          try {
-            source.disconnect();
-            highPass.disconnect();
-            lowPass.disconnect();
-            compressor.disconnect();
-            dest.disconnect();
-          } catch {
-            // Yoksay
-          }
-        };
-
-        return dest.stream;
-      } catch {
-        return rawStream;
-      }
-    },
-    [ensureAudioContext]
-  );
+  // WebRTC'ye ham (donanım AEC/NS/AGC'li) 48kHz akışı doğrudan ver; WebAudio ara tamponu gecikme ve yankı bozulması yaratır.
+  const buildProcessedMicStream = useCallback((rawStream: MediaStream): MediaStream => {
+    micDspCleanupRef.current?.();
+    micDspCleanupRef.current = null;
+    micInputNodeRef.current = null;
+    return rawStream;
+  }, []);
 
   const stopRelayCapture = useCallback(() => {
     try {
@@ -596,11 +567,19 @@ export function useVoiceChat({
       isMutedRef.current = false;
       isListenOnlyRef.current = false;
       selfPeerIdRef.current = null;
+      pttHeldRef.current = false;
+      activeSpeakerRef.current = null;
+      if (floorWarningTimerRef.current) {
+        clearTimeout(floorWarningTimerRef.current);
+        floorWarningTimerRef.current = null;
+      }
 
       setInVoice(false);
       setIsMuted(false);
       setIsListenOnly(false);
       setSelfPeerId(null);
+      setActiveSpeaker(null);
+      setFloorWarning(null);
       lastSpokeAtRef.current.clear();
       setSpeakingMap({});
       setPeerTransportMap({});
@@ -610,7 +589,7 @@ export function useVoiceChat({
   );
 
   const createPeerConnection = useCallback(
-    (remotePeerId: string): PeerConnEntry => {
+    (remotePeerId: string, options?: { deferNegotiation?: boolean }): PeerConnEntry => {
       const existing = peersRef.current.get(remotePeerId);
       if (existing && existing.pc.signalingState !== 'closed' && existing.pc.connectionState !== 'closed') {
         return existing;
@@ -619,7 +598,10 @@ export function useVoiceChat({
         closePeerConnection(remotePeerId);
       }
 
-      const pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
+      const pc = new RTCPeerConnection({
+        iceServers: iceServersRef.current,
+        iceCandidatePoolSize: 4,
+      });
       const entry: PeerConnEntry = {
         pc,
         makingOffer: false,
@@ -631,6 +613,8 @@ export function useVoiceChat({
         iceRestartAttempted: false,
       };
       peersRef.current.set(remotePeerId, entry);
+
+      let suppressInitialNegotiation = Boolean(options?.deferNegotiation);
 
       entry.fallbackTimer = setTimeout(() => {
         const cur = peersRef.current.get(remotePeerId);
@@ -645,13 +629,18 @@ export function useVoiceChat({
       const localStream = localStreamRef.current;
       if (localStream && !isListenOnlyRef.current) {
         for (const track of localStream.getAudioTracks()) {
-          pc.addTrack(track, localStream);
+          const sender = pc.addTrack(track, localStream);
+          void applyAudioSenderBitrate(sender, 64000);
         }
       } else {
         pc.addTransceiver('audio', { direction: 'recvonly' });
       }
 
       pc.onnegotiationneeded = async () => {
+        if (suppressInitialNegotiation) {
+          suppressInitialNegotiation = false;
+          return;
+        }
         if (!socket || !socket.connected || !inVoiceRef.current) return;
         if (entry.makingOffer || pc.signalingState !== 'stable') return;
         try {
@@ -661,7 +650,7 @@ export function useVoiceChat({
             socket.emit('voice:signal', {
               kind: 'offer',
               to: remotePeerId,
-              sdp: { type: 'offer', sdp: pc.localDescription.sdp },
+              sdp: { type: 'offer', sdp: tuneOpusSdp(pc.localDescription.sdp) },
             });
           }
         } catch {
@@ -687,11 +676,13 @@ export function useVoiceChat({
       };
 
       pc.ontrack = (event) => {
+        applyLowLatencyPlayout(event.receiver);
         const stream = event.streams[0] ?? new MediaStream([event.track]);
         remoteStreamsMapRef.current.set(remotePeerId, stream);
         syncRemoteStreamsState();
         registerAnalyser(remotePeerId, stream);
         event.track.onunmute = () => {
+          applyLowLatencyPlayout(event.receiver);
           setAudioRefreshSignal((n) => n + 1);
         };
       };
@@ -823,8 +814,10 @@ export function useVoiceChat({
 
           if (sender) {
             await sender.replaceTrack(newTrack).catch(() => {});
+            void applyAudioSenderBitrate(sender, 64000);
           } else {
-            entry.pc.addTrack(newTrack, processedStream);
+            const added = entry.pc.addTrack(newTrack, processedStream);
+            void applyAudioSenderBitrate(added, 64000);
           }
 
           for (const transceiver of entry.pc.getTransceivers()) {
@@ -1001,6 +994,7 @@ export function useVoiceChat({
     };
 
     const onKicked = (payload: { reason?: string }) => {
+      autoRejoinRef.current = null;
       cleanupAllVoice(false);
       onToast('warning', payload?.reason ?? 'Sesli sohbetten çıkarıldınız.');
     };
@@ -1039,7 +1033,7 @@ export function useVoiceChat({
               socket.emit('voice:signal', {
                 kind: 'answer',
                 to: from,
-                sdp: { type: 'answer', sdp: pc.localDescription.sdp },
+                sdp: { type: 'answer', sdp: tuneOpusSdp(pc.localDescription.sdp) },
               });
             }
           }
@@ -1137,11 +1131,37 @@ export function useVoiceChat({
       relayNextPlayTimeRef.current.set(from, startAt + audioBuffer.duration);
     };
 
+    const onSpeaker = (payload: { speaker?: { peerId: string; nickname: string } | null }) => {
+      const nextSpeaker = payload?.speaker ?? null;
+      activeSpeakerRef.current = nextSpeaker;
+      setActiveSpeaker(nextSpeaker);
+
+      if (nextSpeaker && nextSpeaker.peerId === selfPeerIdRef.current) {
+        setFloorWarning(null);
+      } else if (!isMutedRef.current && nextSpeaker?.peerId !== selfPeerIdRef.current) {
+        pttHeldRef.current = false;
+        isMutedRef.current = true;
+        setIsMuted(true);
+        if (rawLocalStreamRef.current) {
+          for (const track of rawLocalStreamRef.current.getAudioTracks()) {
+            track.enabled = false;
+          }
+        }
+        if (localStreamRef.current) {
+          for (const track of localStreamRef.current.getAudioTracks()) {
+            track.enabled = false;
+          }
+        }
+        stopRelayCapture();
+      }
+    };
+
     socket.on('voice:peers', onPeers);
     socket.on('voice:peer-left', onPeerLeft);
     socket.on('voice:kicked', onKicked);
     socket.on('voice:signal', onSignal);
     socket.on('voice:pcm', onRelayPcm);
+    socket.on('voice:speaker', onSpeaker);
 
     return () => {
       socket.off('voice:peers', onPeers);
@@ -1149,6 +1169,7 @@ export function useVoiceChat({
       socket.off('voice:kicked', onKicked);
       socket.off('voice:signal', onSignal);
       socket.off('voice:pcm', onRelayPcm);
+      socket.off('voice:speaker', onSpeaker);
     };
   }, [
     socket,
@@ -1163,9 +1184,15 @@ export function useVoiceChat({
   useEffect(() => {
     if (!connected || !canAccessStage) {
       if (inVoiceRef.current) {
+        if (!connected && canAccessStage) {
+          autoRejoinRef.current = { listenOnly: isListenOnlyRef.current };
+        } else {
+          autoRejoinRef.current = null;
+        }
         cleanupAllVoice(false);
       }
       if (!canAccessStage) {
+        autoRejoinRef.current = null;
         setVoicePeers([]);
       }
     }
@@ -1222,6 +1249,8 @@ export function useVoiceChat({
 
             const rawTrack = rawStream.getAudioTracks()[0];
             if (rawTrack) {
+              // Bas-Konuş: katılımda mikrofon kapalı başlar
+              rawTrack.enabled = false;
               const actualId = rawTrack.getSettings?.().deviceId;
               if (actualId) {
                 selectedInputIdRef.current = actualId;
@@ -1255,6 +1284,7 @@ export function useVoiceChat({
             selfPeerId?: string;
             peers?: VoicePeerPublic[];
             iceServers?: RTCIceServer[];
+            activeSpeaker?: { peerId: string; nickname: string } | null;
           }
         >((resolve) => {
           let settled = false;
@@ -1271,7 +1301,7 @@ export function useVoiceChat({
 
           socket.emit(
             'voice:join',
-            { listenOnly, muted: listenOnly },
+            { listenOnly, muted: true },
             (
               res: ActionAck & {
                 selfPeerId?: string;
@@ -1303,17 +1333,19 @@ export function useVoiceChat({
 
         inVoiceRef.current = true;
         isListenOnlyRef.current = listenOnly;
-        isMutedRef.current = listenOnly;
+        isMutedRef.current = true;
         selfPeerIdRef.current = ack.selfPeerId;
 
         setInVoice(true);
         setIsListenOnly(listenOnly);
-        setIsMuted(listenOnly);
+        setIsMuted(true);
         setSelfPeerId(ack.selfPeerId);
+        activeSpeakerRef.current = ack.activeSpeaker ?? null;
+        setActiveSpeaker(ack.activeSpeaker ?? null);
 
         const existingPeers = Array.isArray(ack.peers) ? ack.peers : [];
         for (const peer of existingPeers) {
-          const entry = createPeerConnection(peer.peerId);
+          const entry = createPeerConnection(peer.peerId, { deferNegotiation: true });
           try {
             entry.makingOffer = true;
             const offer = await entry.pc.createOffer();
@@ -1322,7 +1354,7 @@ export function useVoiceChat({
               socket.emit('voice:signal', {
                 kind: 'offer',
                 to: peer.peerId,
-                sdp: { type: 'offer', sdp: entry.pc.localDescription.sdp },
+                sdp: { type: 'offer', sdp: tuneOpusSdp(entry.pc.localDescription.sdp) },
               });
             }
           } catch {
@@ -1353,41 +1385,186 @@ export function useVoiceChat({
   );
 
   const leaveVoice = useCallback(() => {
+    autoRejoinRef.current = null;
     setVoiceError(null);
     cleanupAllVoice(true);
   }, [cleanupAllVoice]);
 
+  useEffect(() => {
+    if (!connected || !canAccessStage || inVoice || isJoining) return;
+    const pending = autoRejoinRef.current;
+    if (!pending) return;
+    autoRejoinRef.current = null;
+    void joinVoice({ listenOnly: pending.listenOnly });
+  }, [connected, canAccessStage, inVoice, isJoining, joinVoice]);
+
+  const showFloorWarning = useCallback((msg: string) => {
+    setFloorWarning(msg);
+    if (floorWarningTimerRef.current) {
+      clearTimeout(floorWarningTimerRef.current);
+    }
+    floorWarningTimerRef.current = setTimeout(() => {
+      floorWarningTimerRef.current = null;
+      setFloorWarning(null);
+    }, 2400);
+  }, []);
+
+  const applyLocalMuteState = useCallback(
+    (muted: boolean) => {
+      isMutedRef.current = muted;
+      setIsMuted(muted);
+
+      if (rawLocalStreamRef.current) {
+        for (const track of rawLocalStreamRef.current.getAudioTracks()) {
+          track.enabled = !muted;
+        }
+      }
+      if (localStreamRef.current) {
+        for (const track of localStreamRef.current.getAudioTracks()) {
+          track.enabled = !muted;
+        }
+      }
+      if (muted) {
+        stopRelayCapture();
+        if (selfPeerIdRef.current) {
+          lastSpokeAtRef.current.delete(selfPeerIdRef.current);
+          const selfId = selfPeerIdRef.current;
+          setSpeakingMap((prev) => (prev[selfId] ? { ...prev, [selfId]: false } : prev));
+        }
+      } else if (relayTargetsRef.current.length > 0) {
+        void startRelayCaptureIfNeeded();
+      }
+    },
+    [stopRelayCapture, startRelayCaptureIfNeeded]
+  );
+
+  const setTalking = useCallback(
+    (active: boolean) => {
+      if (!inVoiceRef.current || isListenOnlyRef.current) return;
+
+      if (!active) {
+        const wasHeld = pttHeldRef.current;
+        const wasUnmuted = !isMutedRef.current;
+        pttHeldRef.current = false;
+        if (wasUnmuted) {
+          applyLocalMuteState(true);
+        }
+        if ((wasHeld || wasUnmuted) && socket && socket.connected) {
+          socket.emit('voice:talk-stop', {});
+        }
+        return;
+      }
+
+      if (pttHeldRef.current) return;
+
+      const curSpeaker = activeSpeakerRef.current;
+      if (curSpeaker && curSpeaker.peerId !== selfPeerIdRef.current) {
+        showFloorWarning(`${curSpeaker.nickname} konuşuyor, susmasını bekle`);
+        return;
+      }
+
+      if (!socket || !socket.connected) return;
+
+      pttHeldRef.current = true;
+      ensureAudioContext();
+
+      socket.emit(
+        'voice:talk-start',
+        {},
+        (res?: ActionAck & { speaker?: { peerId: string; nickname: string } | null }) => {
+          if (!pttHeldRef.current || !inVoiceRef.current || isListenOnlyRef.current) {
+            if (res?.ok) {
+              socket.emit('voice:talk-stop', {});
+            }
+            return;
+          }
+          if (res?.ok) {
+            const nextSpeaker = res.speaker ?? {
+              peerId: selfPeerIdRef.current ?? '',
+              nickname: 'Sen',
+            };
+            activeSpeakerRef.current = nextSpeaker;
+            setActiveSpeaker(nextSpeaker);
+            setFloorWarning(null);
+            applyLocalMuteState(false);
+          } else {
+            pttHeldRef.current = false;
+            applyLocalMuteState(true);
+            if (res?.speaker !== undefined) {
+              activeSpeakerRef.current = res.speaker;
+              setActiveSpeaker(res.speaker);
+            }
+            showFloorWarning(res?.message ?? 'Diğerinin susmasını bekle');
+          }
+        }
+      );
+    },
+    [socket, ensureAudioContext, applyLocalMuteState, showFloorWarning]
+  );
+
+  const startTalking = useCallback(() => {
+    setTalking(true);
+  }, [setTalking]);
+
+  const stopTalking = useCallback(() => {
+    setTalking(false);
+  }, [setTalking]);
+
   const toggleMute = useCallback(() => {
-    if (!inVoiceRef.current || isListenOnlyRef.current) return;
-    const nextMuted = !isMutedRef.current;
-    isMutedRef.current = nextMuted;
-    setIsMuted(nextMuted);
+    setTalking(isMutedRef.current);
+  }, [setTalking]);
 
-    if (rawLocalStreamRef.current) {
-      for (const track of rawLocalStreamRef.current.getAudioTracks()) {
-        track.enabled = !nextMuted;
-      }
-    }
-    if (localStreamRef.current) {
-      for (const track of localStreamRef.current.getAudioTracks()) {
-        track.enabled = !nextMuted;
-      }
-    }
-    if (nextMuted) {
-      stopRelayCapture();
-      if (selfPeerIdRef.current) {
-        lastSpokeAtRef.current.delete(selfPeerIdRef.current);
-        const selfId = selfPeerIdRef.current;
-        setSpeakingMap((prev) => (prev[selfId] ? { ...prev, [selfId]: false } : prev));
-      }
-    } else if (relayTargetsRef.current.length > 0) {
-      void startRelayCaptureIfNeeded();
-    }
+  // Bas-Konuş (Space tuşu) & pencere odağı kaybında otomatik susturma
+  useEffect(() => {
+    if (!inVoice || isListenOnly) return;
 
-    if (socket && socket.connected) {
-      socket.emit('voice:mute', { muted: nextMuted });
-    }
-  }, [socket, stopRelayCapture, startRelayCaptureIfNeeded]);
+    const isEditableTarget = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target.isContentEditable
+      );
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      if (isEditableTarget(e.target)) return;
+      e.preventDefault();
+      setTalking(true);
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      if (isEditableTarget(e.target) && isMutedRef.current) return;
+      e.preventDefault();
+      setTalking(false);
+    };
+
+    const handleBlur = () => {
+      setTalking(false);
+    };
+
+    const handleVisChange = () => {
+      if (document.visibilityState !== 'visible') {
+        setTalking(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleBlur);
+    document.addEventListener('visibilitychange', handleVisChange);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleBlur);
+      document.removeEventListener('visibilitychange', handleVisChange);
+    };
+  }, [inVoice, isListenOnly, setTalking]);
 
   const switchToMic = useCallback(async () => {
     if (!inVoiceRef.current || !socket || !socket.connected) return;
@@ -1401,17 +1578,17 @@ export function useVoiceChat({
         return;
       }
       isListenOnlyRef.current = false;
-      isMutedRef.current = false;
+      isMutedRef.current = true;
       setIsListenOnly(false);
-      setIsMuted(false);
+      setIsMuted(true);
 
       if (rawLocalStreamRef.current) {
         for (const track of rawLocalStreamRef.current.getAudioTracks()) {
-          track.enabled = true;
+          track.enabled = false;
         }
       }
       for (const track of stream.getAudioTracks()) {
-        track.enabled = true;
+        track.enabled = false;
       }
 
       for (const [peerId, entry] of peersRef.current.entries()) {
@@ -1424,7 +1601,7 @@ export function useVoiceChat({
             socket.emit('voice:signal', {
               kind: 'offer',
               to: peerId,
-              sdp: { type: 'offer', sdp: entry.pc.localDescription.sdp },
+              sdp: { type: 'offer', sdp: tuneOpusSdp(entry.pc.localDescription.sdp) },
             });
           }
         } catch {
@@ -1434,7 +1611,7 @@ export function useVoiceChat({
         }
       }
 
-      socket.emit('voice:mode', { isListenOnly: false, isMuted: false });
+      socket.emit('voice:mode', { isListenOnly: false, isMuted: true });
       if (relayTargetsRef.current.length > 0) {
         void startRelayCaptureIfNeeded();
       }
@@ -1460,7 +1637,14 @@ export function useVoiceChat({
   );
 
   const selectOutputDevice = useCallback((deviceId: string) => {
+    selectedOutputIdRef.current = deviceId;
     setSelectedOutputId(deviceId);
+    const ctx = audioCtxRef.current as (AudioContext & {
+      setSinkId?: (sinkId: string) => Promise<void>;
+    }) | null;
+    if (ctx && typeof ctx.setSinkId === 'function') {
+      void ctx.setSinkId(deviceId === 'default' ? '' : deviceId).catch(() => {});
+    }
     setAudioRefreshSignal((n) => n + 1);
   }, []);
 
@@ -1509,6 +1693,8 @@ export function useVoiceChat({
     autoplayBlocked,
     setAutoplayBlocked,
     peerTransportMap,
+    activeSpeaker,
+    floorWarning,
     audioInputs,
     audioOutputs,
     selectedInputId,
@@ -1518,6 +1704,8 @@ export function useVoiceChat({
     joinVoice,
     leaveVoice,
     toggleMute,
+    startTalking,
+    stopTalking,
     switchToMic,
     selectInputDevice,
     selectOutputDevice,

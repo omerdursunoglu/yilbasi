@@ -102,6 +102,7 @@ export function attachSocketHandlers(
   const sessions = new Map<string, SocketSessionData>();
   const voicePeers = new Map<string, VoicePeerPublic>();
   const voiceRelayTargets = new Map<string, Set<string>>();
+  let activeVoiceSpeaker: { peerId: string; nickname: string } | null = null;
   const voiceSignalLimiter = new SlidingWindowLimiter(160, 1000);
   const voicePcmLimiter = new SlidingWindowLimiter(65, 1000);
 
@@ -244,6 +245,10 @@ export function attachSocketHandlers(
     }
   }
 
+  function broadcastVoiceSpeaker(): void {
+    broadcastToAuthorized('voice:speaker', { speaker: activeVoiceSpeaker });
+  }
+
   function removeVoicePeer(socketId: string): boolean {
     voiceRelayTargets.delete(socketId);
     for (const targets of voiceRelayTargets.values()) {
@@ -251,6 +256,10 @@ export function attachSocketHandlers(
     }
     if (!voicePeers.has(socketId)) return false;
     voicePeers.delete(socketId);
+    if (activeVoiceSpeaker?.peerId === socketId) {
+      activeVoiceSpeaker = null;
+      broadcastVoiceSpeaker();
+    }
     for (const peerId of voicePeers.keys()) {
       io.sockets.sockets.get(peerId)?.emit('voice:peer-left', { peerId: socketId });
     }
@@ -777,7 +786,7 @@ export function attachSocketHandlers(
           avatarColor: player ? player.avatarColor : '#C91868',
           avatarUrl: player?.avatarUrl,
           isModerator: Boolean(isMod || player?.isModeratorPlayer),
-          isMuted: parsed.data.listenOnly ? true : parsed.data.muted,
+          isMuted: true, // Sadece Bas-Konuş: katılımda mikrofon kapalı başlar
           isListenOnly: parsed.data.listenOnly,
           joinedAt: Date.now(),
         };
@@ -790,6 +799,12 @@ export function attachSocketHandlers(
           selfPeerId: socket.id,
           peers: existingPeers,
           iceServers: config.voiceIceServers,
+          activeSpeaker: activeVoiceSpeaker,
+        } as ActionAck & {
+          selfPeerId?: string;
+          peers?: VoicePeerPublic[];
+          iceServers?: AppConfig['voiceIceServers'];
+          activeSpeaker?: { peerId: string; nickname: string } | null;
         });
       }
     );
@@ -797,6 +812,58 @@ export function attachSocketHandlers(
     socket.on('voice:leave', (_payload: unknown, ack?: (res: ActionAck) => void) => {
       if (!guardEvent(socket, session, undefined, ack)) return;
       removeVoicePeer(socket.id);
+      ack?.({ ok: true });
+    });
+
+    socket.on(
+      'voice:talk-start',
+      (
+        _payload: unknown,
+        ack?: (res: ActionAck & { speaker?: { peerId: string; nickname: string } | null }) => void
+      ) => {
+        if (!guardEvent(socket, session, undefined, ack)) return;
+        const peer = voicePeers.get(socket.id);
+        if (!peer) {
+          ack?.({ ok: false, code: 'NOT_IN_VOICE', message: 'Sesli sohbette değilsiniz.' });
+          return;
+        }
+        if (peer.isListenOnly) {
+          ack?.({ ok: false, code: 'LISTEN_ONLY', message: 'Dinleyici modundasınız.' });
+          return;
+        }
+        if (
+          activeVoiceSpeaker &&
+          activeVoiceSpeaker.peerId !== socket.id &&
+          voicePeers.has(activeVoiceSpeaker.peerId)
+        ) {
+          ack?.({
+            ok: false,
+            code: 'SPEAKER_BUSY',
+            message: `${activeVoiceSpeaker.nickname} konuşuyor, susmasını bekle.`,
+            speaker: activeVoiceSpeaker,
+          });
+          return;
+        }
+
+        activeVoiceSpeaker = { peerId: socket.id, nickname: peer.nickname };
+        peer.isMuted = false;
+        broadcastVoiceSpeaker();
+        broadcastVoicePeers();
+        ack?.({ ok: true, speaker: activeVoiceSpeaker });
+      }
+    );
+
+    socket.on('voice:talk-stop', (_payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, undefined, ack)) return;
+      const peer = voicePeers.get(socket.id);
+      if (peer) {
+        peer.isMuted = true;
+      }
+      if (activeVoiceSpeaker?.peerId === socket.id) {
+        activeVoiceSpeaker = null;
+        broadcastVoiceSpeaker();
+      }
+      broadcastVoicePeers();
       ack?.({ ok: true });
     });
 
@@ -812,7 +879,29 @@ export function attachSocketHandlers(
         ack?.({ ok: false, code: 'INVALID_SCHEMA' });
         return;
       }
-      peer.isMuted = peer.isListenOnly ? true : parsed.data.muted;
+      if (!parsed.data.muted && !peer.isListenOnly) {
+        if (
+          activeVoiceSpeaker &&
+          activeVoiceSpeaker.peerId !== socket.id &&
+          voicePeers.has(activeVoiceSpeaker.peerId)
+        ) {
+          ack?.({
+            ok: false,
+            code: 'SPEAKER_BUSY',
+            message: `${activeVoiceSpeaker.nickname} konuşuyor, susmasını bekle.`,
+          });
+          return;
+        }
+        activeVoiceSpeaker = { peerId: socket.id, nickname: peer.nickname };
+        peer.isMuted = false;
+        broadcastVoiceSpeaker();
+      } else {
+        peer.isMuted = true;
+        if (activeVoiceSpeaker?.peerId === socket.id) {
+          activeVoiceSpeaker = null;
+          broadcastVoiceSpeaker();
+        }
+      }
       broadcastVoicePeers();
       ack?.({ ok: true });
     });
@@ -830,7 +919,11 @@ export function attachSocketHandlers(
         return;
       }
       peer.isListenOnly = parsed.data.isListenOnly;
-      peer.isMuted = parsed.data.isListenOnly ? true : parsed.data.isMuted;
+      peer.isMuted = true; // Sadece Bas-Konuş
+      if (activeVoiceSpeaker?.peerId === socket.id) {
+        activeVoiceSpeaker = null;
+        broadcastVoiceSpeaker();
+      }
       broadcastVoicePeers();
       ack?.({ ok: true });
     });
@@ -859,6 +952,7 @@ export function attachSocketHandlers(
     socket.on('voice:pcm', (pcmPayload: unknown) => {
       const peer = voicePeers.get(socket.id);
       if (!peer || peer.isListenOnly || peer.isMuted) return;
+      if (activeVoiceSpeaker && activeVoiceSpeaker.peerId !== socket.id) return;
 
       let byteLen = 0;
       if (Buffer.isBuffer(pcmPayload)) {

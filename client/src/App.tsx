@@ -470,6 +470,8 @@ export function App() {
             onAutoplayBlocked={() => voice.setAutoplayBlocked(true)}
             onClearAutoplayBlocked={() => voice.setAutoplayBlocked(false)}
             peerTransportMap={voice.peerTransportMap}
+            activeSpeaker={voice.activeSpeaker}
+            floorWarning={voice.floorWarning}
             audioInputs={voice.audioInputs}
             audioOutputs={voice.audioOutputs}
             selectedInputId={voice.selectedInputId}
@@ -479,6 +481,8 @@ export function App() {
             onJoinVoice={voice.joinVoice}
             onLeaveVoice={voice.leaveVoice}
             onToggleVoiceMute={voice.toggleMute}
+            onStartTalking={voice.startTalking}
+            onStopTalking={voice.stopTalking}
             onSwitchToMic={voice.switchToMic}
             onSelectInputDevice={voice.selectInputDevice}
             onSelectOutputDevice={voice.selectOutputDevice}

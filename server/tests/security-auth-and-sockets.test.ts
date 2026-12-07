@@ -740,6 +740,18 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     });
     expect(relayAck.ok).toBe(true);
 
+    // Bas-Konuş tek konuşmacı kilidi: p1 söz alınca p2 aynı anda basamaz
+    const talk1Ack = await new Promise<ActionAck>((resolve) => {
+      p1.emit('voice:talk-start', {}, resolve);
+    });
+    expect(talk1Ack.ok).toBe(true);
+
+    const talk2BlockedAck = await new Promise<ActionAck>((resolve) => {
+      p2.emit('voice:talk-start', {}, resolve);
+    });
+    expect(talk2BlockedAck.ok).toBe(false);
+    expect(talk2BlockedAck.code).toBe('SPEAKER_BUSY');
+
     const pcmPromise = new Promise<{ from: string; pcm: Buffer | ArrayBuffer }>((resolve) => {
       p2.once('voice:pcm', resolve);
     });
@@ -748,6 +760,11 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     const receivedPcm = await pcmPromise;
     expect(receivedPcm.from).toBe(join1.selfPeerId);
     expect(Buffer.from(receivedPcm.pcm as Buffer).byteLength).toBe(8);
+
+    const talk1StopAck = await new Promise<ActionAck>((resolve) => {
+      p1.emit('voice:talk-stop', {}, resolve);
+    });
+    expect(talk1StopAck.ok).toBe(true);
 
     // Moderatör sesli katılımcıyı çıkarabilir
     const kickedPromise = new Promise<{ reason?: string }>((resolve) => {

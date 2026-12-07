@@ -2,13 +2,13 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.targetRate = 24000;
-    this.frameSize = 960; // 40ms @ 24kHz
+    this.frameSize = 480; // 20ms @ 24kHz (düşük gecikme)
     this.outBuffer = new Int16Array(this.frameSize);
     this.outIndex = 0;
     this.phase = 0;
 
-    // Uyarlanabilir arka plan gürültü tabanı (otomatik gürültü azaltma)
-    this.noiseFloor = 0.008;
+    // Hafif arka plan gürültü azaltma (tarayıcı NS ile uyumlu, kelime başını kesmez)
+    this.noiseFloor = 0.004;
     this.gateGain = 1.0;
     this.hangoverFrames = 0;
   }
@@ -35,14 +35,14 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
       if (this.noiseFloor > 0.035) this.noiseFloor = 0.035;
     }
 
-    const speechThreshold = Math.max(0.007, this.noiseFloor * 2.1);
+    const speechThreshold = Math.max(0.009, this.noiseFloor * 2.2);
     if (blockRms >= speechThreshold) {
-      this.hangoverFrames = 140; // ~400ms yumuşak kuyruk
+      this.hangoverFrames = 140; // ~380ms yumuşak kuyruk
     } else if (this.hangoverFrames > 0) {
       this.hangoverFrames--;
     }
 
-    const targetGate = this.hangoverFrames > 0 ? 1.0 : 0.08;
+    const targetGate = this.hangoverFrames > 0 ? 1.0 : 0.02;
     const ratio = sampleRate / this.targetRate;
 
     while (this.phase < channel.length) {

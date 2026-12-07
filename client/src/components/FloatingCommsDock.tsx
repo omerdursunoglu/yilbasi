@@ -112,6 +112,8 @@ interface FloatingCommsDockProps {
   onAutoplayBlocked: () => void;
   onClearAutoplayBlocked: () => void;
   peerTransportMap: Record<string, PeerTransportKind>;
+  activeSpeaker: { peerId: string; nickname: string } | null;
+  floorWarning: string | null;
   audioInputs: AudioDeviceOption[];
   audioOutputs: AudioDeviceOption[];
   selectedInputId: string;
@@ -121,6 +123,8 @@ interface FloatingCommsDockProps {
   onJoinVoice: (opts?: { listenOnly?: boolean }) => Promise<{ ok: boolean; canListenOnly?: boolean }>;
   onLeaveVoice: () => void;
   onToggleVoiceMute: () => void;
+  onStartTalking: () => void;
+  onStopTalking: () => void;
   onSwitchToMic: () => Promise<void>;
   onSelectInputDevice: (deviceId: string) => Promise<void>;
   onSelectOutputDevice: (deviceId: string) => void;
@@ -164,6 +168,8 @@ export function FloatingCommsDock({
   onAutoplayBlocked,
   onClearAutoplayBlocked,
   peerTransportMap,
+  activeSpeaker,
+  floorWarning,
   audioInputs,
   audioOutputs,
   selectedInputId,
@@ -172,7 +178,9 @@ export function FloatingCommsDock({
   audioRefreshSignal,
   onJoinVoice,
   onLeaveVoice,
-  onToggleVoiceMute,
+  onToggleVoiceMute: _onToggleVoiceMute,
+  onStartTalking,
+  onStopTalking,
   onSwitchToMic,
   onSelectInputDevice,
   onSelectOutputDevice,
@@ -532,13 +540,17 @@ export function FloatingCommsDock({
                     <div className="text-xs font-extrabold text-[#1A2603] dark:text-[#DDF46E]">
                       {isListenOnly
                         ? 'Dinleyici Modundasın'
-                        : isMuted
-                          ? 'Mikrofon Kapalı'
-                          : 'Mikrofon Açık'}
+                        : activeSpeaker && activeSpeaker.peerId !== selfPeerId
+                          ? `${activeSpeaker.nickname} konuşuyor...`
+                          : isMuted
+                            ? 'Sadece Bas ve Konuş (Susturulmuş)'
+                            : 'Konuşuyorsun 🎙️'}
                     </div>
                     {!isListenOnly && (
                       <div className="text-[10px] font-bold text-[#3F5E06] dark:text-[#B4DA27]">
-                        Otomatik gürültü engelleme aktif
+                        {activeSpeaker && activeSpeaker.peerId !== selfPeerId
+                          ? 'Sıran için diğerinin susmasını bekle'
+                          : 'Butona veya Space tuşuna basılı tut'}
                       </div>
                     )}
                   </div>
@@ -550,28 +562,38 @@ export function FloatingCommsDock({
                         className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-[#C91868] px-2.5 text-[11px] font-extrabold text-white transition hover:bg-[#AD1258]"
                       >
                         <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Mikrofon Aç</span>
+                        <span>Bas ve Konuş&apos;a Geç</span>
                       </button>
                     ) : (
                       <button
                         type="button"
-                        onClick={onToggleVoiceMute}
-                        aria-label={isMuted ? 'Mikrofonu Aç' : 'Mikrofonu Kapat'}
-                        className={`inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2.5 text-[11px] font-extrabold transition ${
-                          isMuted
-                            ? 'bg-white text-[#5F2F48] hover:bg-[#FCE6F0] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]'
-                            : 'bg-[#1A2603] text-[#C5DF3A]'
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          e.currentTarget.setPointerCapture?.(e.pointerId);
+                          onStartTalking();
+                        }}
+                        onPointerUp={onStopTalking}
+                        onPointerCancel={onStopTalking}
+                        onLostPointerCapture={onStopTalking}
+                        onContextMenu={(e) => e.preventDefault()}
+                        aria-label="Bas ve Konuş"
+                        className={`inline-flex min-h-[36px] select-none touch-none items-center gap-1 rounded-xl px-3 text-[11px] font-extrabold transition ${
+                          activeSpeaker && activeSpeaker.peerId !== selfPeerId
+                            ? 'bg-white/70 text-[#7D4B65] ring-1 ring-[#C91868]/15 dark:bg-[#200E19]/70 dark:text-[#B488A0]'
+                            : isMuted
+                              ? 'bg-white text-[#5F2F48] hover:bg-[#FCE6F0] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]'
+                              : 'bg-[#1A2603] text-[#C5DF3A] ring-2 ring-[#1A2603]/30'
                         }`}
                       >
                         {isMuted ? (
                           <>
                             <MicOff className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Sesi Aç</span>
+                            <span>Bas ve Konuş</span>
                           </>
                         ) : (
                           <>
-                            <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Sustur</span>
+                            <Mic className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
+                            <span>Yayında...</span>
                           </>
                         )}
                       </button>
@@ -765,24 +787,51 @@ export function FloatingCommsDock({
           </section>
         )}
 
-        {/* Sağ Altta Yüzen Ses & Sessiz Chat Butonları */}
+        {/* Hafif Sıra Bekleme Uyarısı */}
+        {floorWarning && inVoice && !isListenOnly && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none rounded-full bg-[#240B18]/88 px-3.5 py-1.5 text-[11px] font-bold text-[#FCEEF5] shadow-md backdrop-blur-md dark:bg-[#FCEEF5]/92 dark:text-[#240B18]"
+          >
+            {floorWarning}
+          </div>
+        )}
+
+        {/* Sağ Altta Yüzen Bas ve Konuş, Ses & Chat Butonları */}
         <div className="pointer-events-auto flex items-center gap-2">
           {inVoice && !isListenOnly && (
             <button
               type="button"
-              onClick={onToggleVoiceMute}
-              aria-label={isMuted ? 'Mikrofonu Aç' : 'Mikrofonu Sustur'}
-              title={isMuted ? 'Mikrofonu Aç' : 'Mikrofonu Sustur'}
-              className={`flex h-12 w-12 items-center justify-center rounded-full shadow-[0_12px_28px_-10px_rgba(36,11,24,0.35)] transition active:scale-95 ${
-                isMuted
-                  ? 'bg-white text-[#C81E3D] ring-1 ring-[#C81E3D]/25 dark:bg-[#200E19] dark:text-[#FDA4AF] dark:ring-[#FB7185]/35'
-                  : 'bg-[#1A2603] text-[#C5DF3A]'
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+                onStartTalking();
+              }}
+              onPointerUp={onStopTalking}
+              onPointerCancel={onStopTalking}
+              onLostPointerCapture={onStopTalking}
+              onContextMenu={(e) => e.preventDefault()}
+              aria-label="Bas ve Konuş (Basılı tut veya Space)"
+              title="Bas ve Konuş (Basılı tut veya Space)"
+              className={`inline-flex h-12 select-none touch-none items-center justify-center gap-1.5 rounded-full px-4 text-xs font-extrabold shadow-[0_12px_28px_-10px_rgba(36,11,24,0.35)] transition active:scale-95 ${
+                activeSpeaker && activeSpeaker.peerId !== selfPeerId
+                  ? 'bg-white/85 text-[#7D4B65] ring-1 ring-[#C91868]/15 dark:bg-[#200E19]/85 dark:text-[#B488A0] dark:ring-[#FFB6D9]/15'
+                  : isMuted
+                    ? 'bg-white text-[#5F2F48] ring-1 ring-[#C91868]/25 dark:bg-[#200E19] dark:text-[#DAB5C9] dark:ring-[#FFB6D9]/30'
+                    : 'bg-[#1A2603] text-[#C5DF3A] ring-2 ring-[#C5DF3A]'
               }`}
             >
               {isMuted ? (
-                <MicOff className="h-5 w-5" aria-hidden="true" />
+                <>
+                  <MicOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Bas ve Konuş</span>
+                </>
               ) : (
-                <Mic className="h-5 w-5" aria-hidden="true" />
+                <>
+                  <Mic className="h-4 w-4 shrink-0 animate-pulse" aria-hidden="true" />
+                  <span>Konuşuyorsun</span>
+                </>
               )}
             </button>
           )}

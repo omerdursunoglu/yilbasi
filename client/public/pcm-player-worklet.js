@@ -27,10 +27,10 @@ class PcmPlayerProcessor extends AudioWorkletProcessor {
         }
 
         const samples = new Float32Array(msg.samples);
-        // Gecikme 320ms'yi aşarsa eski paketleri atlayarak senkronu koru
-        const maxBuffered = Math.floor(this.inputRate * 0.32);
+        // Gecikme 140ms'yi aşarsa eski paketleri atlayarak düşük gecikmeli senkronu koru
+        const maxBuffered = Math.floor(this.inputRate * 0.14);
         if (state.available + samples.length > maxBuffered) {
-          const drop = state.available + samples.length - Math.floor(this.inputRate * 0.12);
+          const drop = state.available + samples.length - Math.floor(this.inputRate * 0.06);
           if (drop > 0 && drop <= state.available) {
             state.readPos = (state.readPos + drop) % this.capacity;
             state.available -= drop;
@@ -64,7 +64,7 @@ class PcmPlayerProcessor extends AudioWorkletProcessor {
     if (outR) outR.fill(0);
 
     const step = this.inputRate / sampleRate;
-    const minStartSamples = Math.floor(this.inputRate * 0.095); // 95ms jitter tamponu
+    const minStartSamples = Math.floor(this.inputRate * 0.04); // 40ms düşük gecikmeli jitter tamponu
 
     for (const state of this.peers.values()) {
       if (!state.started) {
