@@ -1,21 +1,33 @@
 import crypto from 'node:crypto';
-import { GAME_CATALOG, type WhoAmongUsPublicState } from '@yilbasi/shared';
+import {
+  DEFAULT_GAME_SETTINGS,
+  GAME_CATALOG,
+  type WhoAmongUsPublicState,
+  type WhoAmongUsSettings,
+} from '@yilbasi/shared';
 import { loadGameDataPools, shuffleArray, type PromptItem } from '../data/loader.js';
-import type { GameModule, GameRuntimeContext } from './GameModule.js';
+import {
+  adjustSimplePhaseTimers,
+  applyTimerAdjustment,
+  computeEndsAt,
+  type GameModule,
+  type GameRuntimeContext,
+} from './GameModule.js';
 
-const VOTING_DURATION_MS = 20_000;
-const REVEAL_DURATION_MS = 6_000;
-const ROUNDS_PER_MATCH = 5;
+function getSettings(state: WhoAmongUsInternalState): WhoAmongUsSettings {
+  return state.settings ?? DEFAULT_GAME_SETTINGS['who-among-us'];
+}
 
 export interface WhoAmongUsInternalState {
   gameId: 'who-among-us';
   phase: 'voting' | 'reveal' | 'finished';
+  settings: WhoAmongUsSettings;
   prompts: PromptItem[];
   roundIndex: number;
   roundId: string;
   candidateIds: string[];
   startedAt: number;
-  endsAt: number;
+  endsAt: number | null;
   votes: Record<string, string>; // voterId -> candidateId
   participants: string[];
   revealData?: WhoAmongUsPublicState['reveal'];
@@ -25,20 +37,25 @@ export const whoAmongUsModule: GameModule<WhoAmongUsInternalState> = {
   id: 'who-among-us',
   meta: GAME_CATALOG['who-among-us'],
 
-  createInitialState(ctx) {
+  createInitialState(ctx, options) {
+    const settings: WhoAmongUsSettings =
+      options?.settings && 'votingDurationSec' in options.settings
+        ? { ...options.settings }
+        : { ...DEFAULT_GAME_SETTINGS['who-among-us'] };
     const pools = loadGameDataPools();
-    const prompts = shuffleArray(pools.whoAmongUs).slice(0, ROUNDS_PER_MATCH);
+    const prompts = shuffleArray(pools.whoAmongUs).slice(0, settings.rounds);
     const candidateIds = ctx.activePlayers.map((p) => p.id);
 
     return {
       gameId: 'who-among-us',
       phase: 'voting',
+      settings,
       prompts,
       roundIndex: 0,
       roundId: `wau-${crypto.randomUUID().slice(0, 8)}`,
       candidateIds,
       startedAt: ctx.now,
-      endsAt: ctx.now + VOTING_DURATION_MS,
+      endsAt: computeEndsAt(ctx.now, settings.votingDurationSec),
       votes: {},
       participants: [...candidateIds],
     };
@@ -73,18 +90,22 @@ export const whoAmongUsModule: GameModule<WhoAmongUsInternalState> = {
 
   onTick(ctx, state) {
     if (state.phase === 'finished') return false;
+    const settings = getSettings(state);
 
     if (state.phase === 'voting') {
       const activeIds = ctx.activePlayers.map((p) => p.id);
-      const allVoted = activeIds.length > 0 && activeIds.every((id) => Boolean(state.votes[id]));
-      if (ctx.now >= state.endsAt || allVoted) {
+      const allVoted =
+        settings.autoAdvanceOnAllDone &&
+        activeIds.length > 0 &&
+        activeIds.every((id) => Boolean(state.votes[id]));
+      if (allVoted || (state.endsAt !== null && ctx.now >= state.endsAt)) {
         revealWhoAmongUsRound(ctx, state);
         return true;
       }
       return false;
     }
 
-    if (state.phase === 'reveal' && ctx.now >= state.endsAt) {
+    if (state.phase === 'reveal' && state.endsAt !== null && ctx.now >= state.endsAt) {
       return nextRoundOrFinish(ctx, state);
     }
 
@@ -103,8 +124,22 @@ export const whoAmongUsModule: GameModule<WhoAmongUsInternalState> = {
   },
 
   adjustTimersForPause(state, pausedDurationMs) {
-    state.startedAt += pausedDurationMs;
-    state.endsAt += pausedDurationMs;
+    adjustSimplePhaseTimers(state, pausedDurationMs);
+  },
+
+  adjustActiveTimer(state, now, opts) {
+    if (state.phase === 'finished') return false;
+    const res = applyTimerAdjustment(state.endsAt, now, opts);
+    if (res.changed) {
+      state.endsAt = res.nextEndsAt;
+    }
+    return res.changed;
+  },
+
+  updateSettings(state, settings) {
+    if ('votingDurationSec' in settings) {
+      state.settings = { ...settings };
+    }
   },
 
   wipeUserTexts() {
@@ -202,7 +237,7 @@ function revealWhoAmongUsRound(ctx: GameRuntimeContext, state: WhoAmongUsInterna
 
   state.phase = 'reveal';
   state.startedAt = ctx.now;
-  state.endsAt = ctx.now + REVEAL_DURATION_MS;
+  state.endsAt = computeEndsAt(ctx.now, getSettings(state).revealDurationSec);
   ctx.onRoundFinished(`who-among-us-round-${state.roundIndex + 1}`, roundParticipants);
 }
 
@@ -223,6 +258,6 @@ function nextRoundOrFinish(
   state.votes = {};
   state.revealData = undefined;
   state.startedAt = ctx.now;
-  state.endsAt = ctx.now + VOTING_DURATION_MS;
+  state.endsAt = computeEndsAt(ctx.now, getSettings(state).votingDurationSec);
   return true;
 }

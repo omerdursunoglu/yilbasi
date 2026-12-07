@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
 import {
+  DEFAULT_GAME_SETTINGS,
   GAME_CATALOG,
   type ManifestArenaCategory,
   type ManifestArenaPublicState,
+  type ManifestArenaSettings,
 } from '@yilbasi/shared';
 import {
   filterManifestArenaByCategory,
@@ -10,11 +12,17 @@ import {
   shuffleArray,
   type ManifestArenaQuestion,
 } from '../data/loader.js';
-import type { GameModule, GameRuntimeContext } from './GameModule.js';
+import {
+  adjustSimplePhaseTimers,
+  applyTimerAdjustment,
+  computeEndsAt,
+  type GameModule,
+  type GameRuntimeContext,
+} from './GameModule.js';
 
-const QUESTION_DURATION_MS = 15_000;
-const REVEAL_DURATION_MS = 5_000;
-const ROUNDS_PER_MATCH = 5;
+function getSettings(state: ManifestArenaInternalState): ManifestArenaSettings {
+  return state.settings ?? DEFAULT_GAME_SETTINGS['manifest-arena'];
+}
 
 export interface ManifestArenaSubmission {
   optionIndex: number;
@@ -27,11 +35,12 @@ export interface ManifestArenaInternalState {
   gameId: 'manifest-arena';
   phase: 'question' | 'reveal' | 'finished';
   category: ManifestArenaCategory;
+  settings: ManifestArenaSettings;
   questions: ManifestArenaQuestion[];
   roundIndex: number;
   roundId: string;
   startedAt: number;
-  endsAt: number;
+  endsAt: number | null;
   submissions: Record<string, ManifestArenaSubmission>;
   participants: string[];
   roundWinners: Array<{ playerId: string; nickname: string; points: number }>;
@@ -43,20 +52,26 @@ export const manifestArenaModule: GameModule<ManifestArenaInternalState> = {
   meta: GAME_CATALOG['manifest-arena'],
 
   createInitialState(ctx, options) {
-    const category = options?.category ?? 'mixed';
+    const baseSettings =
+      options?.settings && 'questionDurationSec' in options.settings
+        ? { ...options.settings }
+        : { ...DEFAULT_GAME_SETTINGS['manifest-arena'] };
+    const category = options?.category ?? baseSettings.category;
+    const settings: ManifestArenaSettings = { ...baseSettings, category };
     const pools = loadGameDataPools();
     const filtered = filterManifestArenaByCategory(pools.manifestArena, category);
-    const selected = shuffleArray(filtered).slice(0, ROUNDS_PER_MATCH);
+    const selected = shuffleArray(filtered).slice(0, settings.rounds);
 
     return {
       gameId: 'manifest-arena',
       phase: 'question',
       category,
+      settings,
       questions: selected,
       roundIndex: 0,
       roundId: `ma-${crypto.randomUUID().slice(0, 8)}`,
       startedAt: ctx.now,
-      endsAt: ctx.now + QUESTION_DURATION_MS,
+      endsAt: computeEndsAt(ctx.now, settings.questionDurationSec),
       submissions: {},
       participants: ctx.activePlayers.map((p) => p.id),
       roundWinners: [],
@@ -96,20 +111,23 @@ export const manifestArenaModule: GameModule<ManifestArenaInternalState> = {
 
   onTick(ctx, state) {
     if (state.phase === 'finished') return false;
+    const settings = getSettings(state);
 
     if (state.phase === 'question') {
       const activeIds = ctx.activePlayers.map((p) => p.id);
       const allAnswered =
-        activeIds.length > 0 && activeIds.every((id) => Boolean(state.submissions[id]));
+        settings.autoAdvanceOnAllDone &&
+        activeIds.length > 0 &&
+        activeIds.every((id) => Boolean(state.submissions[id]));
 
-      if (ctx.now >= state.endsAt || allAnswered) {
+      if (allAnswered || (state.endsAt !== null && ctx.now >= state.endsAt)) {
         revealCurrentRound(ctx, state);
         return true;
       }
       return false;
     }
 
-    if (state.phase === 'reveal' && ctx.now >= state.endsAt) {
+    if (state.phase === 'reveal' && state.endsAt !== null && ctx.now >= state.endsAt) {
       return advanceToNextRoundOrFinish(ctx, state);
     }
 
@@ -128,8 +146,23 @@ export const manifestArenaModule: GameModule<ManifestArenaInternalState> = {
   },
 
   adjustTimersForPause(state, pausedDurationMs) {
-    state.startedAt += pausedDurationMs;
-    state.endsAt += pausedDurationMs;
+    adjustSimplePhaseTimers(state, pausedDurationMs);
+  },
+
+  adjustActiveTimer(state, now, opts) {
+    if (state.phase === 'finished') return false;
+    const res = applyTimerAdjustment(state.endsAt, now, opts);
+    if (res.changed) {
+      state.endsAt = res.nextEndsAt;
+    }
+    return res.changed;
+  },
+
+  updateSettings(state, settings) {
+    if ('questionDurationSec' in settings) {
+      state.settings = { ...settings };
+      state.category = settings.category;
+    }
   },
 
   wipeUserTexts() {
@@ -195,8 +228,15 @@ function revealCurrentRound(ctx: GameRuntimeContext, state: ManifestArenaInterna
     sub.isCorrect = isCorrect;
 
     if (isCorrect) {
-      const remaining = Math.max(0, state.endsAt - sub.submittedAt);
-      const speedBonus = Math.round((50 * remaining) / QUESTION_DURATION_MS);
+      let speedBonus = 0;
+      if (state.endsAt !== null) {
+        const totalMs = Math.max(1000, state.endsAt - state.startedAt);
+        const remaining = Math.max(0, state.endsAt - sub.submittedAt);
+        speedBonus = Math.round((50 * remaining) / totalMs);
+      } else {
+        const elapsed = Math.max(0, sub.submittedAt - state.startedAt);
+        speedBonus = Math.round((50 * Math.max(0, 20_000 - elapsed)) / 20_000);
+      }
       const total = 100 + speedBonus;
       sub.pointsAwarded = total;
       ctx.awardPoints(playerId, total, true);
@@ -216,7 +256,7 @@ function revealCurrentRound(ctx: GameRuntimeContext, state: ManifestArenaInterna
   state.roundWinners = winners;
   state.phase = 'reveal';
   state.startedAt = ctx.now;
-  state.endsAt = ctx.now + REVEAL_DURATION_MS;
+  state.endsAt = computeEndsAt(ctx.now, getSettings(state).revealDurationSec);
 
   ctx.onRoundFinished(`manifest-arena-round-${state.roundIndex + 1}`, roundParticipants);
 }
@@ -235,7 +275,7 @@ function advanceToNextRoundOrFinish(
   state.phase = 'question';
   state.roundId = `ma-${crypto.randomUUID().slice(0, 8)}`;
   state.startedAt = ctx.now;
-  state.endsAt = ctx.now + QUESTION_DURATION_MS;
+  state.endsAt = computeEndsAt(ctx.now, getSettings(state).questionDurationSec);
   state.submissions = {};
   state.roundWinners = [];
   state.optionCounts = [0, 0, 0, 0];

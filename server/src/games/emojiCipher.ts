@@ -1,22 +1,30 @@
 import crypto from 'node:crypto';
 import {
   ALLOWED_EMOJI_SET,
+  DEFAULT_GAME_SETTINGS,
   GAME_CATALOG,
   type EmojiCipherPublicState,
+  type EmojiCipherSettings,
   type PendingModerationItem,
 } from '@yilbasi/shared';
 import { loadGameDataPools, shuffleArray, type EmojiCipherItem } from '../data/loader.js';
 import { isFuzzyAnswerMatch } from '../security/sanitizer.js';
-import type { GameModule, GameRuntimeContext } from './GameModule.js';
+import {
+  adjustSimplePhaseTimers,
+  applyTimerAdjustment,
+  computeEndsAt,
+  type GameModule,
+  type GameRuntimeContext,
+} from './GameModule.js';
 
-const PICK_EMOJIS_DURATION_MS = 25_000;
-const GUESS_DURATION_MS = 35_000;
-const REVEAL_DURATION_MS = 6_000;
-const ROUNDS_PER_MATCH = 4;
+function getSettings(state: EmojiCipherInternalState): EmojiCipherSettings {
+  return state.settings ?? DEFAULT_GAME_SETTINGS['emoji-cipher'];
+}
 
 export interface EmojiCipherInternalState {
   gameId: 'emoji-cipher';
   phase: 'narrator-picking' | 'guessing' | 'reveal' | 'finished';
+  settings: EmojiCipherSettings;
   items: EmojiCipherItem[];
   roundIndex: number;
   roundId: string;
@@ -24,7 +32,7 @@ export interface EmojiCipherInternalState {
   usedNarrators: string[];
   emojis: string[];
   startedAt: number;
-  endsAt: number;
+  endsAt: number | null;
   solvedOrder: Array<{ playerId: string; points: number; at: number }>;
   lastGuessAtByPlayer: Record<string, number>;
   recentGuesses: Array<{
@@ -49,14 +57,19 @@ export const emojiCipherModule: GameModule<EmojiCipherInternalState> = {
   id: 'emoji-cipher',
   meta: GAME_CATALOG['emoji-cipher'],
 
-  createInitialState(ctx) {
+  createInitialState(ctx, options) {
+    const settings: EmojiCipherSettings =
+      options?.settings && 'pickEmojisDurationSec' in options.settings
+        ? { ...options.settings }
+        : { ...DEFAULT_GAME_SETTINGS['emoji-cipher'] };
     const pools = loadGameDataPools();
-    const items = shuffleArray(pools.emojiCipher).slice(0, ROUNDS_PER_MATCH);
+    const items = shuffleArray(pools.emojiCipher).slice(0, settings.rounds);
     const narratorId = pickNextNarrator(ctx, []);
 
     return {
       gameId: 'emoji-cipher',
       phase: 'narrator-picking',
+      settings,
       items,
       roundIndex: 0,
       roundId: `ec-${crypto.randomUUID().slice(0, 8)}`,
@@ -64,7 +77,7 @@ export const emojiCipherModule: GameModule<EmojiCipherInternalState> = {
       usedNarrators: [narratorId],
       emojis: [],
       startedAt: ctx.now,
-      endsAt: ctx.now + PICK_EMOJIS_DURATION_MS,
+      endsAt: computeEndsAt(ctx.now, settings.pickEmojisDurationSec),
       solvedOrder: [],
       lastGuessAtByPlayer: {},
       recentGuesses: [],
@@ -94,7 +107,7 @@ export const emojiCipherModule: GameModule<EmojiCipherInternalState> = {
       state.emojis = validEmojis;
       state.phase = 'guessing';
       state.startedAt = ctx.now;
-      state.endsAt = ctx.now + GUESS_DURATION_MS;
+      state.endsAt = computeEndsAt(ctx.now, getSettings(state).guessDurationSec);
       if (!state.participants.includes(playerId)) {
         state.participants.push(playerId);
       }
@@ -195,8 +208,9 @@ export const emojiCipherModule: GameModule<EmojiCipherInternalState> = {
 
   onTick(ctx, state) {
     if (state.phase === 'finished') return false;
+    const settings = getSettings(state);
 
-    if (state.phase === 'narrator-picking' && ctx.now >= state.endsAt) {
+    if (state.phase === 'narrator-picking' && state.endsAt !== null && ctx.now >= state.endsAt) {
       // Anlatıcı emoji seçmezse turu kapatıp sonraki anlatıcıya geç
       revealRound(ctx, state);
       return true;
@@ -205,16 +219,17 @@ export const emojiCipherModule: GameModule<EmojiCipherInternalState> = {
     if (state.phase === 'guessing') {
       const guessers = ctx.activePlayers.filter((p) => p.id !== state.narratorId);
       const allSolved =
+        settings.autoAdvanceOnAllDone &&
         guessers.length > 0 &&
         guessers.every((g) => state.solvedOrder.some((s) => s.playerId === g.id));
-      if (ctx.now >= state.endsAt || allSolved) {
+      if (allSolved || (state.endsAt !== null && ctx.now >= state.endsAt)) {
         revealRound(ctx, state);
         return true;
       }
       return false;
     }
 
-    if (state.phase === 'reveal' && ctx.now >= state.endsAt) {
+    if (state.phase === 'reveal' && state.endsAt !== null && ctx.now >= state.endsAt) {
       return nextRoundOrFinish(ctx, state);
     }
 
@@ -233,8 +248,22 @@ export const emojiCipherModule: GameModule<EmojiCipherInternalState> = {
   },
 
   adjustTimersForPause(state, pausedDurationMs) {
-    state.startedAt += pausedDurationMs;
-    state.endsAt += pausedDurationMs;
+    adjustSimplePhaseTimers(state, pausedDurationMs);
+  },
+
+  adjustActiveTimer(state, now, opts) {
+    if (state.phase === 'finished') return false;
+    const res = applyTimerAdjustment(state.endsAt, now, opts);
+    if (res.changed) {
+      state.endsAt = res.nextEndsAt;
+    }
+    return res.changed;
+  },
+
+  updateSettings(state, settings) {
+    if ('pickEmojisDurationSec' in settings) {
+      state.settings = { ...settings };
+    }
   },
 
   wipeUserTexts(state) {
@@ -320,7 +349,7 @@ function revealRound(ctx: GameRuntimeContext, state: EmojiCipherInternalState): 
 
   state.phase = 'reveal';
   state.startedAt = ctx.now;
-  state.endsAt = ctx.now + REVEAL_DURATION_MS;
+  state.endsAt = computeEndsAt(ctx.now, getSettings(state).revealDurationSec);
   ctx.onRoundFinished(`emoji-cipher-round-${state.roundIndex + 1}`, roundParticipants);
 }
 
@@ -346,6 +375,6 @@ function nextRoundOrFinish(
   state.recentGuesses = [];
   state.narratorPoints = 0;
   state.startedAt = ctx.now;
-  state.endsAt = ctx.now + PICK_EMOJIS_DURATION_MS;
+  state.endsAt = computeEndsAt(ctx.now, getSettings(state).pickEmojisDurationSec);
   return true;
 }

@@ -18,6 +18,7 @@ import { CommonMindView } from './components/games/CommonMindView.js';
 import { EmojiCipherView } from './components/games/EmojiCipherView.js';
 import { WhoAmongUsView } from './components/games/WhoAmongUsView.js';
 import { MidnightPanicView } from './components/games/MidnightPanicView.js';
+import { ModStepBar } from './components/games/ModStepBar.js';
 
 export function App() {
   const {
@@ -130,7 +131,11 @@ export function App() {
                   )}
 
                   {roomState.roomPhase === 'lobby' && (
-                    <LobbyView roomState={roomState} onStartGame={startGame} />
+                    <LobbyView
+                      roomState={roomState}
+                      onStartGame={startGame}
+                      onModAction={sendModAction}
+                    />
                   )}
 
                   {roomState.roomPhase === 'podium' && roomState.podium && (
@@ -142,7 +147,14 @@ export function App() {
                   )}
 
                   {roomState.roomPhase === 'in-game' && roomState.activeGame && (
-                    <>
+                    <div className="space-y-4">
+                      {isMod && (
+                        <ModStepBar
+                          game={roomState.activeGame}
+                          isPaused={roomState.isPaused}
+                          onModAction={sendModAction}
+                        />
+                      )}
                       {roomState.activeGame.gameId === 'manifest-arena' && (
                         <ManifestArenaView
                           state={roomState.activeGame}
@@ -202,7 +214,7 @@ export function App() {
                           onModAction={sendModAction}
                         />
                       )}
-                    </>
+                    </div>
                   )}
                 </section>
 

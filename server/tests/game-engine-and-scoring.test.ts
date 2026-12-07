@@ -430,4 +430,168 @@ describe('Sunucu Otoriter Oyun Motoru, Race-Condition ve En İyi 3 Oyun Testleri
     room.destroy();
     store.close();
   });
+
+  it('Oyun ayarları özelleştirilebilir, reveal/review adımları moderatör geçene kadar sohbet modunda bekler ve canlı süre ayarlanır', () => {
+    const store = new PersistenceStore(':memory:');
+    const room = new RoomManager(store, TEST_SECRET);
+    const now = 1_700_000_600_000;
+
+    const p1 = room.joinOrReconnectPlayer(
+      { nickname: 'Ece', deviceId: 'dev-ece-11', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-ece', isModAuthenticated: true, now }
+    );
+    const p2 = room.joinOrReconnectPlayer(
+      { nickname: 'Kaan', deviceId: 'dev-kaan-22', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-kaan', isModAuthenticated: false, now }
+    );
+    expect(p1.ok && p2.ok).toBe(true);
+
+    // Manifest Arenası özel ayarlar: 3 soru, 40 sn soru süresi, herkes bitirince otomatik geçme kapalı
+    const updRes = room.handleModAction(
+      {
+        kind: 'update-game-settings',
+        payload: {
+          gameId: 'manifest-arena',
+          settings: {
+            rounds: 3,
+            questionDurationSec: 40,
+            revealDurationSec: 0,
+            autoAdvanceOnAllDone: false,
+          },
+        },
+      },
+      'mod-ece',
+      now
+    );
+    expect(updRes.ok).toBe(true);
+
+    room.startGame('manifest-arena', { now });
+    let state = room.getPublicStateForViewer({
+      playerId: p1.playerId!,
+      waitingId: null,
+      isMod: true,
+      now,
+    });
+    if (state.activeGame?.gameId !== 'manifest-arena') throw new Error('Expected manifest-arena');
+    expect(state.activeGame.totalRounds).toBe(3);
+    expect(state.activeGame.endsAt).toBe(now + 40_000);
+
+    // Herkes cevaplasa bile autoAdvanceOnAllDone=false olduğu için hemen reveal'a geçmez
+    const rId = state.activeGame.roundId;
+    room.handlePlayerGameAction(p1.playerId!, { kind: 'manifest-arena:answer', roundId: rId, optionIndex: 0 }, now + 1000);
+    room.handlePlayerGameAction(p2.playerId!, { kind: 'manifest-arena:answer', roundId: rId, optionIndex: 1 }, now + 1200);
+    room.tick(now + 2000);
+    state = room.getPublicStateForViewer({ playerId: p1.playerId!, waitingId: null, isMod: true, now: now + 2000 });
+    if (state.activeGame?.gameId !== 'manifest-arena') throw new Error('Expected manifest-arena');
+    expect(state.activeGame.phase).toBe('question');
+
+    // Canlı +15 sn ekleme çalışır
+    const addTime = room.handleModAction({ kind: 'adjust-timer', deltaSec: 15 }, 'mod-ece', now + 3000);
+    expect(addTime.ok).toBe(true);
+    state = room.getPublicStateForViewer({ playerId: p1.playerId!, waitingId: null, isMod: true, now: now + 3000 });
+    if (state.activeGame?.gameId !== 'manifest-arena') throw new Error('Expected manifest-arena');
+    expect(state.activeGame.endsAt).toBe(now + 55_000);
+
+    // Süre dolunca reveal fazına geçer ve revealDurationSec=0 olduğu için sohbet modunda (endsAt=null) bekler
+    room.tick(now + 56_000);
+    state = room.getPublicStateForViewer({ playerId: p1.playerId!, waitingId: null, isMod: true, now: now + 56_000 });
+    if (state.activeGame?.gameId !== 'manifest-arena') throw new Error('Expected manifest-arena');
+    expect(state.activeGame.phase).toBe('reveal');
+    expect(state.activeGame.endsAt).toBeNull();
+
+    // Uzun süre geçse bile moderatör geçmeden sonraki soruya atlamaz
+    room.tick(now + 600_000);
+    state = room.getPublicStateForViewer({ playerId: p1.playerId!, waitingId: null, isMod: true, now: now + 600_000 });
+    if (state.activeGame?.gameId !== 'manifest-arena') throw new Error('Expected manifest-arena');
+    expect(state.activeGame.phase).toBe('reveal');
+    expect(state.activeGame.roundNumber).toBe(1);
+
+    // Moderatör next-step deyince 2. soruya geçer
+    room.handleModAction({ kind: 'next-step' }, 'mod-ece', now + 601_000);
+    state = room.getPublicStateForViewer({ playerId: p1.playerId!, waitingId: null, isMod: true, now: now + 601_000 });
+    if (state.activeGame?.gameId !== 'manifest-arena') throw new Error('Expected manifest-arena');
+    expect(state.activeGame.phase).toBe('question');
+    expect(state.activeGame.roundNumber).toBe(2);
+
+    // Canlı olarak Süresiz Yap (makeManual) aktif soruyu sohbet moduna alabilir
+    const makeManual = room.handleModAction({ kind: 'adjust-timer', makeManual: true }, 'mod-ece', now + 602_000);
+    expect(makeManual.ok).toBe(true);
+    state = room.getPublicStateForViewer({ playerId: p1.playerId!, waitingId: null, isMod: true, now: now + 602_000 });
+    if (state.activeGame?.gameId !== 'manifest-arena') throw new Error('Expected manifest-arena');
+    expect(state.activeGame.endsAt).toBeNull();
+
+    // Snapshot & varsayılana sıfırlama kontrolü
+    const roomReloaded = new RoomManager(store, TEST_SECRET);
+    const reloadedState = roomReloaded.getPublicStateForViewer({ playerId: null, waitingId: null, isMod: true, now: now + 603_000 });
+    expect(reloadedState.gameSettings['manifest-arena'].rounds).toBe(3);
+    expect(reloadedState.gameSettings['manifest-arena'].questionDurationSec).toBe(40);
+
+    roomReloaded.handleModAction({ kind: 'reset-game-settings', gameId: 'manifest-arena' }, 'mod-ece', now + 604_000);
+    const resetState = roomReloaded.getPublicStateForViewer({ playerId: null, waitingId: null, isMod: true, now: now + 604_000 });
+    expect(resetState.gameSettings['manifest-arena'].rounds).toBe(5);
+    expect(resetState.gameSettings['manifest-arena'].questionDurationSec).toBe(25);
+
+    room.destroy();
+    roomReloaded.destroy();
+    store.close();
+  });
+
+  it('Gece Yarısı Paniği özel tur sayısı ve bomba süre ayarlarını uygular, tur sonunu moderatöre bırakır', () => {
+    const { store, room } = createTestRoom();
+    const now = 1_700_000_700_000;
+
+    room.joinOrReconnectPlayer(
+      { nickname: 'Defne', deviceId: 'dev-defne-1', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-d1', isModAuthenticated: true, now }
+    );
+    room.joinOrReconnectPlayer(
+      { nickname: 'Arda', deviceId: 'dev-arda-2', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-a2', isModAuthenticated: false, now }
+    );
+
+    room.handleModAction(
+      {
+        kind: 'update-game-settings',
+        payload: {
+          gameId: 'midnight-panic',
+          settings: {
+            rounds: 2,
+            initialTurnSec: 15,
+            minTurnSec: 8,
+            stepDecreaseMs: 1000,
+            roundOverDurationSec: 0,
+          },
+        },
+      },
+      'mod-ece',
+      now
+    );
+
+    room.startGame('midnight-panic', { now });
+    let s = room.getPublicStateForViewer({ playerId: null, waitingId: null, isMod: true, now });
+    if (s.activeGame?.gameId !== 'midnight-panic') throw new Error('Expected midnight-panic');
+    expect(s.activeGame.totalRounds).toBe(2);
+    expect(s.activeGame.turnDurationMs).toBe(15_000);
+
+    // Bomba patlayınca round-over fazında mod geçene kadar bekler
+    room.tick(now + 16_000);
+    s = room.getPublicStateForViewer({ playerId: null, waitingId: null, isMod: true, now: now + 16_000 });
+    if (s.activeGame?.gameId !== 'midnight-panic') throw new Error('Expected midnight-panic');
+    expect(s.activeGame.phase).toBe('round-over');
+    expect(s.activeGame.roundOverEndsAt).toBeNull();
+
+    room.tick(now + 120_000);
+    s = room.getPublicStateForViewer({ playerId: null, waitingId: null, isMod: true, now: now + 120_000 });
+    if (s.activeGame?.gameId !== 'midnight-panic') throw new Error('Expected midnight-panic');
+    expect(s.activeGame.phase).toBe('round-over');
+
+    room.handleModAction({ kind: 'next-step' }, 'mod-ece', now + 121_000);
+    s = room.getPublicStateForViewer({ playerId: null, waitingId: null, isMod: true, now: now + 121_000 });
+    if (s.activeGame?.gameId !== 'midnight-panic') throw new Error('Expected midnight-panic');
+    expect(s.activeGame.phase).toBe('playing');
+    expect(s.activeGame.roundNumber).toBe(2);
+
+    room.destroy();
+    store.close();
+  });
 });

@@ -343,6 +343,7 @@ export function attachSocketHandlers(
 
       const res = room.startGame(parsed.data.gameId, {
         category: parsed.data.category,
+        settings: parsed.data.settings,
       });
       ack?.(res);
     });

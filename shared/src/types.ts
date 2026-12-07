@@ -27,7 +27,7 @@ export const GAME_CATALOG: Record<GameId, GameModuleMeta> = {
     id: 'manifest-arena',
     title: 'Manifest Arenası',
     subtitle: 'Hızlı Bilgi & Pop Kültür',
-    description: '4 şıklı, 15 saniyelik turlar. Doğru bilen + hızlı olan ekstra puan kapar!',
+    description: '4 şıklı hızlı turlar. Doğru bilen + hızlı olan ekstra puan kapar!',
     minPlayers: 1,
     badge: 'Bilgi',
     accentHex: '#FF2E93',
@@ -78,6 +78,129 @@ export const GAME_CATALOG: Record<GameId, GameModuleMeta> = {
     accentHex: '#FF4D6D',
   },
 };
+
+export interface ManifestArenaSettings {
+  category: ManifestArenaCategory;
+  rounds: number;
+  /** 0 = Moderatör geçene kadar süresiz */
+  questionDurationSec: number;
+  /** 0 = Moderatör geçene kadar süresiz (sohbet modu) */
+  revealDurationSec: number;
+  autoAdvanceOnAllDone: boolean;
+}
+
+export interface WhoManifestedSettings {
+  /** 0 = Moderatör geçene kadar süresiz */
+  collectDurationSec: number;
+  /** 0 = Moderatör geçene kadar süresiz */
+  guessDurationSec: number;
+  /** 0 = Moderatör geçene kadar süresiz (sohbet modu) */
+  revealDurationSec: number;
+  autoAdvanceOnAllDone: boolean;
+}
+
+export interface CommonMindSettings {
+  rounds: number;
+  /** 0 = Moderatör geçene kadar süresiz */
+  answeringDurationSec: number;
+  /** 0 = Moderatör sonuçları açana kadar süresiz */
+  reviewDurationSec: number;
+  /** 0 = Moderatör geçene kadar süresiz (sohbet modu) */
+  revealDurationSec: number;
+  autoAdvanceOnAllDone: boolean;
+}
+
+export interface EmojiCipherSettings {
+  rounds: number;
+  /** 0 = Moderatör geçene kadar süresiz */
+  pickEmojisDurationSec: number;
+  /** 0 = Moderatör geçene kadar süresiz */
+  guessDurationSec: number;
+  /** 0 = Moderatör geçene kadar süresiz (sohbet modu) */
+  revealDurationSec: number;
+  autoAdvanceOnAllDone: boolean;
+}
+
+export interface WhoAmongUsSettings {
+  rounds: number;
+  /** 0 = Moderatör geçene kadar süresiz */
+  votingDurationSec: number;
+  /** 0 = Moderatör geçene kadar süresiz (sohbet modu) */
+  revealDurationSec: number;
+  autoAdvanceOnAllDone: boolean;
+}
+
+export interface MidnightPanicSettings {
+  rounds: number;
+  initialTurnSec: number;
+  minTurnSec: number;
+  stepDecreaseMs: number;
+  /** 0 = Moderatör geçene kadar süresiz (sohbet modu) */
+  roundOverDurationSec: number;
+}
+
+export interface AllGameSettings {
+  'manifest-arena': ManifestArenaSettings;
+  'who-manifested': WhoManifestedSettings;
+  'common-mind': CommonMindSettings;
+  'emoji-cipher': EmojiCipherSettings;
+  'who-among-us': WhoAmongUsSettings;
+  'midnight-panic': MidnightPanicSettings;
+}
+
+export const DEFAULT_GAME_SETTINGS: AllGameSettings = {
+  'manifest-arena': {
+    category: 'mixed',
+    rounds: 5,
+    questionDurationSec: 25,
+    revealDurationSec: 0,
+    autoAdvanceOnAllDone: true,
+  },
+  'who-manifested': {
+    collectDurationSec: 60,
+    guessDurationSec: 30,
+    revealDurationSec: 0,
+    autoAdvanceOnAllDone: true,
+  },
+  'common-mind': {
+    rounds: 4,
+    answeringDurationSec: 45,
+    reviewDurationSec: 0,
+    revealDurationSec: 0,
+    autoAdvanceOnAllDone: true,
+  },
+  'emoji-cipher': {
+    rounds: 4,
+    pickEmojisDurationSec: 45,
+    guessDurationSec: 45,
+    revealDurationSec: 0,
+    autoAdvanceOnAllDone: true,
+  },
+  'who-among-us': {
+    rounds: 5,
+    votingDurationSec: 30,
+    revealDurationSec: 0,
+    autoAdvanceOnAllDone: true,
+  },
+  'midnight-panic': {
+    rounds: 3,
+    initialTurnSec: 10,
+    minTurnSec: 5,
+    stepDecreaseMs: 500,
+    roundOverDurationSec: 0,
+  },
+};
+
+export function cloneDefaultGameSettings(): AllGameSettings {
+  return {
+    'manifest-arena': { ...DEFAULT_GAME_SETTINGS['manifest-arena'] },
+    'who-manifested': { ...DEFAULT_GAME_SETTINGS['who-manifested'] },
+    'common-mind': { ...DEFAULT_GAME_SETTINGS['common-mind'] },
+    'emoji-cipher': { ...DEFAULT_GAME_SETTINGS['emoji-cipher'] },
+    'who-among-us': { ...DEFAULT_GAME_SETTINGS['who-among-us'] },
+    'midnight-panic': { ...DEFAULT_GAME_SETTINGS['midnight-panic'] },
+  };
+}
 
 export interface PlayerPublic {
   id: string;
@@ -150,7 +273,7 @@ export interface ManifestArenaPublicState {
     categoryLabel: string;
   };
   startedAt: number;
-  endsAt: number;
+  endsAt: number | null;
   submittedPlayerIds: string[];
   mySubmission: {
     optionIndex: number;
@@ -172,7 +295,7 @@ export interface WhoManifestedPublicState {
   roundNumber: number;
   prompt: string;
   startedAt: number;
-  endsAt: number;
+  endsAt: number | null;
   submittedPlayerIds: string[];
   pendingModerationCount: number;
   myManifestStatus: 'none' | 'pending-mod' | 'approved' | 'rejected';
@@ -218,7 +341,7 @@ export interface CommonMindPublicState {
   totalRounds: number;
   prompt: string;
   startedAt: number;
-  endsAt: number;
+  endsAt: number | null;
   submittedPlayerIds: string[];
   pendingModerationCount: number;
   myAnswerStatus: 'none' | 'pending-mod' | 'approved' | 'rejected';
@@ -237,7 +360,7 @@ export interface EmojiCipherPublicState {
   categoryLabel: string;
   emojis: string[];
   startedAt: number;
-  endsAt: number;
+  endsAt: number | null;
   secretTargetForNarrator: {
     title: string;
     hint: string;
@@ -267,7 +390,7 @@ export interface WhoAmongUsPublicState {
   prompt: string;
   candidates: Array<{ id: string; nickname: string }>;
   startedAt: number;
-  endsAt: number;
+  endsAt: number | null;
   votedPlayerIds: string[];
   myVoteTargetId: string | null;
   reveal?: {
@@ -295,6 +418,7 @@ export interface MidnightPanicPublicState {
   turnStartedAt: number;
   turnEndsAt: number;
   turnDurationMs: number;
+  roundOverEndsAt: number | null;
   alivePlayerIds: string[];
   eliminatedPlayerIds: string[];
   usedWords: Array<{
@@ -343,6 +467,7 @@ export interface RoomPublicState {
   isPaused: boolean;
   bestN: BestNSetting;
   panicNotice: string | null;
+  gameSettings: AllGameSettings;
   activeGame: GamePublicState | null;
   players: PlayerPublic[];
   currentGameLeaderboard: LeaderboardEntry[];

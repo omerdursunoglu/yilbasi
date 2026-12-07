@@ -1,15 +1,23 @@
 import crypto from 'node:crypto';
 import {
+  DEFAULT_GAME_SETTINGS,
   GAME_CATALOG,
   type PendingModerationItem,
   type WhoManifestedPublicState,
+  type WhoManifestedSettings,
 } from '@yilbasi/shared';
 import { loadGameDataPools, shuffleArray } from '../data/loader.js';
-import type { GameModule, GameRuntimeContext } from './GameModule.js';
+import {
+  adjustSimplePhaseTimers,
+  applyTimerAdjustment,
+  computeEndsAt,
+  type GameModule,
+  type GameRuntimeContext,
+} from './GameModule.js';
 
-const COLLECT_DURATION_MS = 40_000;
-const GUESS_DURATION_MS = 18_000;
-const REVEAL_DURATION_MS = 6_000;
+function getSettings(state: WhoManifestedInternalState): WhoManifestedSettings {
+  return state.settings ?? DEFAULT_GAME_SETTINGS['who-manifested'];
+}
 
 export interface ManifestEntry {
   manifestId: string;
@@ -22,10 +30,11 @@ export interface ManifestEntry {
 export interface WhoManifestedInternalState {
   gameId: 'who-manifested';
   phase: 'collecting' | 'guessing' | 'reveal' | 'finished';
+  settings: WhoManifestedSettings;
   roundId: string;
   prompt: string;
   startedAt: number;
-  endsAt: number;
+  endsAt: number | null;
   entriesByPlayer: Record<string, ManifestEntry>;
   approvedQueue: ManifestEntry[];
   currentIndex: number;
@@ -38,17 +47,22 @@ export const whoManifestedModule: GameModule<WhoManifestedInternalState> = {
   id: 'who-manifested',
   meta: GAME_CATALOG['who-manifested'],
 
-  createInitialState(ctx) {
+  createInitialState(ctx, options) {
+    const settings: WhoManifestedSettings =
+      options?.settings && 'collectDurationSec' in options.settings
+        ? { ...options.settings }
+        : { ...DEFAULT_GAME_SETTINGS['who-manifested'] };
     const pools = loadGameDataPools();
     const promptItem = shuffleArray(pools.whoManifested)[0]!;
 
     return {
       gameId: 'who-manifested',
       phase: 'collecting',
+      settings,
       roundId: `wm-${crypto.randomUUID().slice(0, 8)}`,
       prompt: promptItem.prompt,
       startedAt: ctx.now,
-      endsAt: ctx.now + COLLECT_DURATION_MS,
+      endsAt: computeEndsAt(ctx.now, settings.collectDurationSec),
       entriesByPlayer: {},
       approvedQueue: [],
       currentIndex: 0,
@@ -142,38 +156,50 @@ export const whoManifestedModule: GameModule<WhoManifestedInternalState> = {
 
   onTick(ctx, state) {
     if (state.phase === 'finished') return false;
+    const settings = getSettings(state);
 
     if (state.phase === 'collecting') {
       const entries = Object.values(state.entriesByPlayer);
       const hasPending = entries.some((e) => e.status === 'pending-mod');
       const activeIds = ctx.activePlayers.map((p) => p.id);
       const allSubmitted =
-        activeIds.length > 0 && activeIds.every((id) => Boolean(state.entriesByPlayer[id]));
+        settings.autoAdvanceOnAllDone &&
+        activeIds.length > 0 &&
+        activeIds.every((id) => Boolean(state.entriesByPlayer[id]));
 
-      if ((allSubmitted && !hasPending) || (ctx.now >= state.endsAt && !hasPending)) {
+      if (allSubmitted && !hasPending) {
         startGuessingPhase(ctx, state);
         return true;
       }
-      // Süre doldu ama hala bekleyen ön-onay varsa Ece'nin onaylaması için ekstra pencere bekle;
-      // 15 sn daha geçerse bekleyenleri kapatıp devam et.
-      if (ctx.now >= state.endsAt + 20_000) {
-        startGuessingPhase(ctx, state);
-        return true;
+      if (state.endsAt !== null) {
+        if (ctx.now >= state.endsAt && !hasPending) {
+          startGuessingPhase(ctx, state);
+          return true;
+        }
+        // Süre doldu ama hala bekleyen ön-onay varsa Ece'nin onaylaması için ekstra pencere bekle;
+        // 20 sn daha geçerse bekleyenleri kapatıp devam et.
+        if (ctx.now >= state.endsAt + 20_000) {
+          startGuessingPhase(ctx, state);
+          return true;
+        }
       }
       return false;
     }
 
     if (state.phase === 'guessing') {
       const activeIds = ctx.activePlayers.map((p) => p.id);
-      const allVoted = activeIds.length > 0 && activeIds.every((id) => Boolean(state.votes[id]));
-      if (ctx.now >= state.endsAt || allVoted) {
+      const allVoted =
+        settings.autoAdvanceOnAllDone &&
+        activeIds.length > 0 &&
+        activeIds.every((id) => Boolean(state.votes[id]));
+      if (allVoted || (state.endsAt !== null && ctx.now >= state.endsAt)) {
         revealCurrentManifest(ctx, state);
         return true;
       }
       return false;
     }
 
-    if (state.phase === 'reveal' && ctx.now >= state.endsAt) {
+    if (state.phase === 'reveal' && state.endsAt !== null && ctx.now >= state.endsAt) {
       return nextManifestOrFinish(ctx, state);
     }
 
@@ -196,8 +222,22 @@ export const whoManifestedModule: GameModule<WhoManifestedInternalState> = {
   },
 
   adjustTimersForPause(state, pausedDurationMs) {
-    state.startedAt += pausedDurationMs;
-    state.endsAt += pausedDurationMs;
+    adjustSimplePhaseTimers(state, pausedDurationMs);
+  },
+
+  adjustActiveTimer(state, now, opts) {
+    if (state.phase === 'finished') return false;
+    const res = applyTimerAdjustment(state.endsAt, now, opts);
+    if (res.changed) {
+      state.endsAt = res.nextEndsAt;
+    }
+    return res.changed;
+  },
+
+  updateSettings(state, settings) {
+    if ('collectDurationSec' in settings) {
+      state.settings = { ...settings };
+    }
   },
 
   wipeUserTexts(state) {
@@ -296,7 +336,7 @@ function startGuessingPhase(ctx: GameRuntimeContext, state: WhoManifestedInterna
   state.roundId = `wmg-${crypto.randomUUID().slice(0, 8)}`;
   state.votes = {};
   state.startedAt = ctx.now;
-  state.endsAt = ctx.now + GUESS_DURATION_MS;
+  state.endsAt = computeEndsAt(ctx.now, getSettings(state).guessDurationSec);
 }
 
 function revealCurrentManifest(ctx: GameRuntimeContext, state: WhoManifestedInternalState): void {
@@ -349,7 +389,7 @@ function revealCurrentManifest(ctx: GameRuntimeContext, state: WhoManifestedInte
 
   state.phase = 'reveal';
   state.startedAt = ctx.now;
-  state.endsAt = ctx.now + REVEAL_DURATION_MS;
+  state.endsAt = computeEndsAt(ctx.now, getSettings(state).revealDurationSec);
   ctx.onRoundFinished(`who-manifested-item-${state.currentIndex + 1}`, roundParticipants);
 }
 
@@ -369,6 +409,6 @@ function nextManifestOrFinish(
   state.votes = {};
   state.lastReveal = undefined;
   state.startedAt = ctx.now;
-  state.endsAt = ctx.now + GUESS_DURATION_MS;
+  state.endsAt = computeEndsAt(ctx.now, getSettings(state).guessDurationSec);
   return true;
 }

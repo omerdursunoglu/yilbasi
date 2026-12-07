@@ -78,9 +78,96 @@ export const GameActionSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
+const OptionalDurationSec = z.union([z.literal(0), z.number().int().min(5).max(300)]);
+const ActiveDurationSec = z.union([z.literal(0), z.number().int().min(10).max(300)]);
+const RevealDurationSec = z.union([z.literal(0), z.number().int().min(5).max(180)]);
+
+export const ManifestArenaSettingsSchema = z.strictObject({
+  category: z.enum(MANIFEST_ARENA_CATEGORIES),
+  rounds: z.number().int().min(1).max(15),
+  questionDurationSec: OptionalDurationSec,
+  revealDurationSec: RevealDurationSec,
+  autoAdvanceOnAllDone: z.boolean(),
+});
+
+export const WhoManifestedSettingsSchema = z.strictObject({
+  collectDurationSec: ActiveDurationSec,
+  guessDurationSec: ActiveDurationSec,
+  revealDurationSec: RevealDurationSec,
+  autoAdvanceOnAllDone: z.boolean(),
+});
+
+export const CommonMindSettingsSchema = z.strictObject({
+  rounds: z.number().int().min(1).max(12),
+  answeringDurationSec: ActiveDurationSec,
+  reviewDurationSec: OptionalDurationSec,
+  revealDurationSec: RevealDurationSec,
+  autoAdvanceOnAllDone: z.boolean(),
+});
+
+export const EmojiCipherSettingsSchema = z.strictObject({
+  rounds: z.number().int().min(1).max(12),
+  pickEmojisDurationSec: ActiveDurationSec,
+  guessDurationSec: ActiveDurationSec,
+  revealDurationSec: RevealDurationSec,
+  autoAdvanceOnAllDone: z.boolean(),
+});
+
+export const WhoAmongUsSettingsSchema = z.strictObject({
+  rounds: z.number().int().min(1).max(15),
+  votingDurationSec: ActiveDurationSec,
+  revealDurationSec: RevealDurationSec,
+  autoAdvanceOnAllDone: z.boolean(),
+});
+
+export const MidnightPanicSettingsSchema = z.strictObject({
+  rounds: z.number().int().min(1).max(10),
+  initialTurnSec: z.number().int().min(5).max(60),
+  minTurnSec: z.number().int().min(3).max(30),
+  stepDecreaseMs: z.number().int().min(0).max(5000),
+  roundOverDurationSec: RevealDurationSec,
+});
+
+export const GameSettingsUpdatePayloadSchema = z.discriminatedUnion('gameId', [
+  z.strictObject({
+    gameId: z.literal('manifest-arena'),
+    settings: ManifestArenaSettingsSchema.partial(),
+  }),
+  z.strictObject({
+    gameId: z.literal('who-manifested'),
+    settings: WhoManifestedSettingsSchema.partial(),
+  }),
+  z.strictObject({
+    gameId: z.literal('common-mind'),
+    settings: CommonMindSettingsSchema.partial(),
+  }),
+  z.strictObject({
+    gameId: z.literal('emoji-cipher'),
+    settings: EmojiCipherSettingsSchema.partial(),
+  }),
+  z.strictObject({
+    gameId: z.literal('who-among-us'),
+    settings: WhoAmongUsSettingsSchema.partial(),
+  }),
+  z.strictObject({
+    gameId: z.literal('midnight-panic'),
+    settings: MidnightPanicSettingsSchema.partial(),
+  }),
+]);
+
 export const ModStartGameSchema = z.strictObject({
   gameId: z.enum(GAME_IDS),
   category: z.enum(MANIFEST_ARENA_CATEGORIES).optional(),
+  settings: z
+    .union([
+      ManifestArenaSettingsSchema.partial(),
+      WhoManifestedSettingsSchema.partial(),
+      CommonMindSettingsSchema.partial(),
+      EmojiCipherSettingsSchema.partial(),
+      WhoAmongUsSettingsSchema.partial(),
+      MidnightPanicSettingsSchema.partial(),
+    ])
+    .optional(),
 });
 
 export const ModActionSchema = z.discriminatedUnion('kind', [
@@ -152,7 +239,22 @@ export const ModActionSchema = z.discriminatedUnion('kind', [
     roundId: z.string().min(1).max(80),
     wordId: z.string().min(1).max(80),
   }),
+  z.strictObject({
+    kind: z.literal('update-game-settings'),
+    payload: GameSettingsUpdatePayloadSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('reset-game-settings'),
+    gameId: z.enum(GAME_IDS),
+  }),
+  z.strictObject({
+    kind: z.literal('adjust-timer'),
+    deltaSec: z.number().int().min(-60).max(300).optional(),
+    makeManual: z.boolean().optional(),
+  }),
 ]);
+
+export type GameSettingsUpdatePayload = z.infer<typeof GameSettingsUpdatePayloadSchema>;
 
 export type GameActionInput = z.infer<typeof GameActionSchema>;
 export type ModActionInput = z.infer<typeof ModActionSchema>;

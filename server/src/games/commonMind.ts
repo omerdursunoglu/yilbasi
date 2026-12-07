@@ -1,18 +1,25 @@
 import crypto from 'node:crypto';
 import {
+  DEFAULT_GAME_SETTINGS,
   GAME_CATALOG,
   type CommonMindGroupPublic,
   type CommonMindPublicState,
+  type CommonMindSettings,
   type PendingModerationItem,
 } from '@yilbasi/shared';
 import { loadGameDataPools, shuffleArray, type PromptItem } from '../data/loader.js';
 import { normalizeForComparison } from '../security/sanitizer.js';
-import type { GameModule, GameRuntimeContext } from './GameModule.js';
+import {
+  adjustSimplePhaseTimers,
+  applyTimerAdjustment,
+  computeEndsAt,
+  type GameModule,
+  type GameRuntimeContext,
+} from './GameModule.js';
 
-const ANSWERING_DURATION_MS = 30_000;
-const REVIEW_DURATION_MS = 20_000;
-const REVEAL_DURATION_MS = 7_000;
-const ROUNDS_PER_MATCH = 4;
+function getSettings(state: CommonMindInternalState): CommonMindSettings {
+  return state.settings ?? DEFAULT_GAME_SETTINGS['common-mind'];
+}
 
 interface CommonMindAnswerEntry {
   playerId: string;
@@ -34,11 +41,12 @@ interface CommonMindGroupInternal {
 export interface CommonMindInternalState {
   gameId: 'common-mind';
   phase: 'answering' | 'review' | 'reveal' | 'finished';
+  settings: CommonMindSettings;
   prompts: PromptItem[];
   roundIndex: number;
   roundId: string;
   startedAt: number;
-  endsAt: number;
+  endsAt: number | null;
   answersByPlayer: Record<string, CommonMindAnswerEntry>;
   groups: CommonMindGroupInternal[];
   participants: string[];
@@ -48,18 +56,23 @@ export const commonMindModule: GameModule<CommonMindInternalState> = {
   id: 'common-mind',
   meta: GAME_CATALOG['common-mind'],
 
-  createInitialState(ctx) {
+  createInitialState(ctx, options) {
+    const settings: CommonMindSettings =
+      options?.settings && 'answeringDurationSec' in options.settings
+        ? { ...options.settings }
+        : { ...DEFAULT_GAME_SETTINGS['common-mind'] };
     const pools = loadGameDataPools();
-    const prompts = shuffleArray(pools.commonMind).slice(0, ROUNDS_PER_MATCH);
+    const prompts = shuffleArray(pools.commonMind).slice(0, settings.rounds);
 
     return {
       gameId: 'common-mind',
       phase: 'answering',
+      settings,
       prompts,
       roundIndex: 0,
       roundId: `cm-${crypto.randomUUID().slice(0, 8)}`,
       startedAt: ctx.now,
-      endsAt: ctx.now + ANSWERING_DURATION_MS,
+      endsAt: computeEndsAt(ctx.now, settings.answeringDurationSec),
       answersByPlayer: {},
       groups: [],
       participants: ctx.activePlayers.map((p) => p.id),
@@ -166,31 +179,40 @@ export const commonMindModule: GameModule<CommonMindInternalState> = {
 
   onTick(ctx, state) {
     if (state.phase === 'finished') return false;
+    const settings = getSettings(state);
 
     if (state.phase === 'answering') {
       const entries = Object.values(state.answersByPlayer);
       const hasPending = entries.some((e) => e.status === 'pending-mod');
       const activeIds = ctx.activePlayers.map((p) => p.id);
       const allAnswered =
-        activeIds.length > 0 && activeIds.every((id) => Boolean(state.answersByPlayer[id]));
+        settings.autoAdvanceOnAllDone &&
+        activeIds.length > 0 &&
+        activeIds.every((id) => Boolean(state.answersByPlayer[id]));
 
-      if ((allAnswered && !hasPending) || (ctx.now >= state.endsAt && !hasPending)) {
+      if (allAnswered && !hasPending) {
         buildGroupsAndEnterReview(ctx, state);
         return true;
       }
-      if (ctx.now >= state.endsAt + 20_000) {
-        buildGroupsAndEnterReview(ctx, state);
-        return true;
+      if (state.endsAt !== null) {
+        if (ctx.now >= state.endsAt && !hasPending) {
+          buildGroupsAndEnterReview(ctx, state);
+          return true;
+        }
+        if (ctx.now >= state.endsAt + 20_000) {
+          buildGroupsAndEnterReview(ctx, state);
+          return true;
+        }
       }
       return false;
     }
 
-    if (state.phase === 'review' && ctx.now >= state.endsAt) {
+    if (state.phase === 'review' && state.endsAt !== null && ctx.now >= state.endsAt) {
       finalizeAndRevealCommonMind(ctx, state);
       return true;
     }
 
-    if (state.phase === 'reveal' && ctx.now >= state.endsAt) {
+    if (state.phase === 'reveal' && state.endsAt !== null && ctx.now >= state.endsAt) {
       return nextRoundOrFinish(ctx, state);
     }
 
@@ -213,8 +235,22 @@ export const commonMindModule: GameModule<CommonMindInternalState> = {
   },
 
   adjustTimersForPause(state, pausedDurationMs) {
-    state.startedAt += pausedDurationMs;
-    state.endsAt += pausedDurationMs;
+    adjustSimplePhaseTimers(state, pausedDurationMs);
+  },
+
+  adjustActiveTimer(state, now, opts) {
+    if (state.phase === 'finished') return false;
+    const res = applyTimerAdjustment(state.endsAt, now, opts);
+    if (res.changed) {
+      state.endsAt = res.nextEndsAt;
+    }
+    return res.changed;
+  },
+
+  updateSettings(state, settings) {
+    if ('answeringDurationSec' in settings) {
+      state.settings = { ...settings };
+    }
   },
 
   wipeUserTexts(state) {
@@ -305,14 +341,14 @@ function buildGroupsAndEnterReview(
   if (state.groups.length === 0) {
     state.phase = 'reveal';
     state.startedAt = ctx.now;
-    state.endsAt = ctx.now + REVEAL_DURATION_MS;
+    state.endsAt = computeEndsAt(ctx.now, getSettings(state).revealDurationSec);
     ctx.onRoundFinished(`common-mind-round-${state.roundIndex + 1}`, []);
     return;
   }
 
   state.phase = 'review';
   state.startedAt = ctx.now;
-  state.endsAt = ctx.now + REVIEW_DURATION_MS;
+  state.endsAt = computeEndsAt(ctx.now, getSettings(state).reviewDurationSec);
 }
 
 function finalizeAndRevealCommonMind(
@@ -342,7 +378,7 @@ function finalizeAndRevealCommonMind(
 
   state.phase = 'reveal';
   state.startedAt = ctx.now;
-  state.endsAt = ctx.now + REVEAL_DURATION_MS;
+  state.endsAt = computeEndsAt(ctx.now, getSettings(state).revealDurationSec);
   ctx.onRoundFinished(`common-mind-round-${state.roundIndex + 1}`, roundParticipants);
 }
 
@@ -360,7 +396,7 @@ function nextRoundOrFinish(
   state.phase = 'answering';
   state.roundId = `cm-${crypto.randomUUID().slice(0, 8)}`;
   state.startedAt = ctx.now;
-  state.endsAt = ctx.now + ANSWERING_DURATION_MS;
+  state.endsAt = computeEndsAt(ctx.now, getSettings(state).answeringDurationSec);
   state.answersByPlayer = {};
   state.groups = [];
   return true;

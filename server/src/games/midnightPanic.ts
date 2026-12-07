@@ -1,14 +1,26 @@
 import crypto from 'node:crypto';
-import { GAME_CATALOG, type MidnightPanicPublicState } from '@yilbasi/shared';
+import {
+  DEFAULT_GAME_SETTINGS,
+  GAME_CATALOG,
+  type MidnightPanicPublicState,
+  type MidnightPanicSettings,
+} from '@yilbasi/shared';
 import { loadGameDataPools, shuffleArray, type MidnightPanicItem } from '../data/loader.js';
 import { normalizeForComparison } from '../security/sanitizer.js';
-import type { GameModule, GameRuntimeContext } from './GameModule.js';
+import {
+  applyTimerAdjustment,
+  computeEndsAt,
+  type GameModule,
+  type GameRuntimeContext,
+} from './GameModule.js';
 
-const INITIAL_TURN_MS = 10_000;
-const MIN_TURN_MS = 5_000;
-const STEP_DECREASE_MS = 500;
-const ROUND_OVER_PAUSE_MS = 6_000;
-const ROUNDS_PER_MATCH = 3;
+function getSettings(state: MidnightPanicInternalState): MidnightPanicSettings {
+  return state.settings ?? DEFAULT_GAME_SETTINGS['midnight-panic'];
+}
+
+function getEffectiveMinTurnMs(settings: MidnightPanicSettings): number {
+  return Math.min(settings.initialTurnSec * 1000, settings.minTurnSec * 1000);
+}
 
 function normalizeTurkishFirstChar(ch: string): string {
   switch (ch) {
@@ -41,6 +53,7 @@ function normalizeTurkishFirstChar(ch: string): string {
 export interface MidnightPanicInternalState {
   gameId: 'midnight-panic';
   phase: 'playing' | 'round-over' | 'finished';
+  settings: MidnightPanicSettings;
   items: MidnightPanicItem[];
   roundIndex: number;
   roundId: string;
@@ -62,7 +75,8 @@ export interface MidnightPanicInternalState {
   lastEvent: MidnightPanicPublicState['lastEvent'];
   survivorWinners?: Array<{ playerId: string; nickname: string; points: number }>;
   participants: string[];
-  roundOverEndsAt: number;
+  roundOverStartedAt: number;
+  roundOverEndsAt: number | null;
 }
 
 function pickRandomHolder(aliveIds: string[], excludeId: string | null): string | null {
@@ -75,15 +89,21 @@ export const midnightPanicModule: GameModule<MidnightPanicInternalState> = {
   id: 'midnight-panic',
   meta: GAME_CATALOG['midnight-panic'],
 
-  createInitialState(ctx) {
+  createInitialState(ctx, options) {
+    const settings: MidnightPanicSettings =
+      options?.settings && 'initialTurnSec' in options.settings
+        ? { ...options.settings }
+        : { ...DEFAULT_GAME_SETTINGS['midnight-panic'] };
     const pools = loadGameDataPools();
-    const items = shuffleArray(pools.midnightPanic).slice(0, ROUNDS_PER_MATCH);
+    const items = shuffleArray(pools.midnightPanic).slice(0, settings.rounds);
     const aliveIds = ctx.activePlayers.map((p) => p.id);
     const holder = pickRandomHolder(aliveIds, null);
+    const initialTurnMs = settings.initialTurnSec * 1000;
 
     return {
       gameId: 'midnight-panic',
       phase: 'playing',
+      settings,
       items,
       roundIndex: 0,
       roundId: `mp-${crypto.randomUUID().slice(0, 8)}`,
@@ -92,12 +112,13 @@ export const midnightPanicModule: GameModule<MidnightPanicInternalState> = {
       currentHolderId: holder,
       previousHolderId: null,
       turnStartedAt: ctx.now,
-      turnEndsAt: ctx.now + INITIAL_TURN_MS,
-      turnDurationMs: INITIAL_TURN_MS,
+      turnEndsAt: ctx.now + initialTurnMs,
+      turnDurationMs: initialTurnMs,
       usedWords: [],
       lastEvent: null,
       participants: [...aliveIds],
-      roundOverEndsAt: 0,
+      roundOverStartedAt: 0,
+      roundOverEndsAt: null,
     };
   },
 
@@ -165,10 +186,12 @@ export const midnightPanicModule: GameModule<MidnightPanicInternalState> = {
     }
     ctx.markPlayerAction(playerId);
 
+    const settings = getSettings(state);
+    const minTurnMs = getEffectiveMinTurnMs(settings);
     const nextHolder = pickRandomHolder(state.alivePlayerIds, playerId);
     state.previousHolderId = playerId;
     state.currentHolderId = nextHolder;
-    state.turnDurationMs = Math.max(MIN_TURN_MS, state.turnDurationMs - STEP_DECREASE_MS);
+    state.turnDurationMs = Math.max(minTurnMs, state.turnDurationMs - settings.stepDecreaseMs);
     state.turnStartedAt = ctx.now;
     state.turnEndsAt = ctx.now + state.turnDurationMs;
     state.lastEvent = {
@@ -242,9 +265,11 @@ export const midnightPanicModule: GameModule<MidnightPanicInternalState> = {
           return true;
         }
 
+        const settings = getSettings(state);
+        const minTurnMs = getEffectiveMinTurnMs(settings);
         const nextHolder = pickRandomHolder(state.alivePlayerIds, explodedId);
         state.currentHolderId = nextHolder;
-        state.turnDurationMs = Math.max(MIN_TURN_MS, state.turnDurationMs);
+        state.turnDurationMs = Math.max(minTurnMs, state.turnDurationMs);
         state.turnStartedAt = ctx.now;
         state.turnEndsAt = ctx.now + state.turnDurationMs;
         return true;
@@ -252,7 +277,12 @@ export const midnightPanicModule: GameModule<MidnightPanicInternalState> = {
       return false;
     }
 
-    if (state.phase === 'round-over' && ctx.now >= state.roundOverEndsAt) {
+    if (
+      state.phase === 'round-over' &&
+      state.roundOverEndsAt !== null &&
+      state.roundOverEndsAt > 0 &&
+      ctx.now >= state.roundOverEndsAt
+    ) {
       return nextPanicRoundOrFinish(ctx, state);
     }
 
@@ -273,8 +303,39 @@ export const midnightPanicModule: GameModule<MidnightPanicInternalState> = {
   adjustTimersForPause(state, pausedDurationMs) {
     state.turnStartedAt += pausedDurationMs;
     state.turnEndsAt += pausedDurationMs;
-    if (state.roundOverEndsAt > 0) {
+    if (state.roundOverStartedAt > 0) {
+      state.roundOverStartedAt += pausedDurationMs;
+    }
+    if (state.roundOverEndsAt !== null && state.roundOverEndsAt > 0) {
       state.roundOverEndsAt += pausedDurationMs;
+    }
+  },
+
+  adjustActiveTimer(state, now, opts) {
+    if (state.phase === 'finished') return false;
+    if (state.phase === 'playing') {
+      if (opts.makeManual) {
+        return false;
+      }
+      const res = applyTimerAdjustment(state.turnEndsAt, now, opts);
+      if (res.changed && res.nextEndsAt !== null) {
+        state.turnEndsAt = res.nextEndsAt;
+      }
+      return res.changed;
+    }
+    if (state.phase === 'round-over') {
+      const res = applyTimerAdjustment(state.roundOverEndsAt ?? null, now, opts);
+      if (res.changed) {
+        state.roundOverEndsAt = res.nextEndsAt;
+      }
+      return res.changed;
+    }
+    return false;
+  },
+
+  updateSettings(state, settings) {
+    if ('initialTurnSec' in settings) {
+      state.settings = { ...settings };
     }
   },
 
@@ -298,6 +359,7 @@ export const midnightPanicModule: GameModule<MidnightPanicInternalState> = {
       turnStartedAt: state.turnStartedAt,
       turnEndsAt: state.turnEndsAt,
       turnDurationMs: state.turnDurationMs,
+      roundOverEndsAt: state.roundOverEndsAt ?? null,
       alivePlayerIds: state.alivePlayerIds,
       eliminatedPlayerIds: state.eliminatedOrder,
       usedWords: state.usedWords.slice(-10).map((w) => ({
@@ -351,7 +413,8 @@ function finishPanicRound(ctx: GameRuntimeContext, state: MidnightPanicInternalS
   state.survivorWinners = survivorWinners;
   state.currentHolderId = null;
   state.phase = 'round-over';
-  state.roundOverEndsAt = ctx.now + ROUND_OVER_PAUSE_MS;
+  state.roundOverStartedAt = ctx.now;
+  state.roundOverEndsAt = computeEndsAt(ctx.now, getSettings(state).roundOverDurationSec);
   ctx.onRoundFinished(`midnight-panic-round-${state.roundIndex + 1}`, rankingIds);
 }
 
@@ -365,6 +428,8 @@ function nextPanicRoundOrFinish(
     return true;
   }
 
+  const settings = getSettings(state);
+  const initialTurnMs = settings.initialTurnSec * 1000;
   state.roundIndex += 1;
   const aliveIds = ctx.activePlayers.map((p) => p.id);
   const holder = pickRandomHolder(aliveIds, null);
@@ -374,12 +439,13 @@ function nextPanicRoundOrFinish(
   state.eliminatedOrder = [];
   state.currentHolderId = holder;
   state.previousHolderId = null;
-  state.turnDurationMs = INITIAL_TURN_MS;
+  state.turnDurationMs = initialTurnMs;
   state.turnStartedAt = ctx.now;
-  state.turnEndsAt = ctx.now + INITIAL_TURN_MS;
+  state.turnEndsAt = ctx.now + initialTurnMs;
   state.usedWords = [];
   state.lastEvent = null;
   state.survivorWinners = undefined;
-  state.roundOverEndsAt = 0;
+  state.roundOverStartedAt = 0;
+  state.roundOverEndsAt = null;
   return true;
 }

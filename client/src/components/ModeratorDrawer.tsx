@@ -12,6 +12,7 @@ import {
   Play,
   ShieldCheck,
   SkipForward,
+  SlidersHorizontal,
   Sparkles,
   Trophy,
   Unlock,
@@ -28,6 +29,7 @@ import {
   type ModActionInput,
   type RoomPublicState,
 } from '@yilbasi/shared';
+import { GameSettingsPanel } from './GameSettingsPanel.js';
 
 interface ModeratorDrawerProps {
   open: boolean;
@@ -47,10 +49,12 @@ export function ModeratorDrawer({
   onLogout,
 }: ModeratorDrawerProps) {
   const [selectedGame, setSelectedGame] = useState<GameId>('manifest-arena');
-  const [arenaCategory, setArenaCategory] = useState<ManifestArenaCategory>('mixed');
+  const [settingsOpen, setSettingsOpen] = useState(true);
   const [confirmBanId, setConfirmBanId] = useState<string | null>(null);
 
   if (!roomState.mod?.authenticated) return null;
+
+  const arenaCategory = roomState.gameSettings['manifest-arena'].category;
 
   return (
     <>
@@ -113,73 +117,104 @@ export function ModeratorDrawer({
       {open && (
         <div className="border-b border-[#FF2E93]/30 bg-[#140A26] px-3 py-4 sm:px-5">
           <div className="mx-auto max-w-6xl space-y-5">
-            {/* Oyun Başlatma Satırı */}
-            <div className="grid gap-3 rounded-2xl border border-white/10 bg-[#1B0E33] p-4 lg:grid-cols-12">
-              <div className="lg:col-span-5">
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-purple-200/75">
-                  Oyun Seç
-                </label>
-                <select
-                  value={selectedGame}
-                  onChange={(e) => setSelectedGame(e.target.value as GameId)}
-                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0D071A] px-3 text-sm font-semibold text-white"
-                >
-                  {GAME_IDS.map((gid) => (
-                    <option key={gid} value={gid}>
-                      {GAME_CATALOG[gid].title} — {GAME_CATALOG[gid].subtitle}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {selectedGame === 'manifest-arena' && (
-                <div className="lg:col-span-3">
+            {/* Oyun Başlatma ve Oyun Ayarları */}
+            <div className="space-y-3 rounded-2xl border border-white/10 bg-[#1B0E33] p-4">
+              <div className="grid gap-3 lg:grid-cols-12">
+                <div className={selectedGame === 'manifest-arena' ? 'lg:col-span-4' : 'lg:col-span-7'}>
                   <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-purple-200/75">
-                    Kategori
+                    Oyun Seç
                   </label>
                   <select
-                    value={arenaCategory}
-                    onChange={(e) => setArenaCategory(e.target.value as ManifestArenaCategory)}
+                    value={selectedGame}
+                    onChange={(e) => setSelectedGame(e.target.value as GameId)}
                     className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0D071A] px-3 text-sm font-semibold text-white"
                   >
-                    <option value="mixed">Karışık</option>
-                    <option value="music-pop">Manifest Müzik &amp; Pop Kültür</option>
-                    <option value="gundem-2026">2026 Gündem &amp; Yılbaşı</option>
+                    {GAME_IDS.map((gid) => (
+                      <option key={gid} value={gid}>
+                        {GAME_CATALOG[gid].title} — {GAME_CATALOG[gid].subtitle}
+                      </option>
+                    ))}
                   </select>
                 </div>
-              )}
 
-              <div className="flex flex-wrap items-end gap-2 lg:col-span-4">
-                <button
-                  type="button"
-                  onClick={() =>
-                    void onStartGame(
-                      selectedGame,
-                      selectedGame === 'manifest-arena' ? arenaCategory : undefined
-                    )
-                  }
-                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#9D4EDD] px-4 text-sm font-extrabold text-white hover:brightness-110"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  <span>Oyunu Başlat</span>
-                </button>
-                {roomState.roomPhase === 'in-game' && (
+                {selectedGame === 'manifest-arena' && (
+                  <div className="lg:col-span-3">
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-purple-200/75">
+                      Kategori
+                    </label>
+                    <select
+                      value={arenaCategory}
+                      onChange={(e) =>
+                        void onModAction({
+                          kind: 'update-game-settings',
+                          payload: {
+                            gameId: 'manifest-arena',
+                            settings: { category: e.target.value as ManifestArenaCategory },
+                          },
+                        })
+                      }
+                      className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0D071A] px-3 text-sm font-semibold text-white"
+                    >
+                      <option value="mixed">Karışık</option>
+                      <option value="music-pop">Manifest Müzik &amp; Pop Kültür</option>
+                      <option value="gundem-2026">2026 Gündem &amp; Yılbaşı</option>
+                    </select>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-end gap-2 lg:col-span-5">
                   <button
                     type="button"
-                    onClick={() => void onModAction({ kind: 'end-game' })}
-                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#FFD166]/40 bg-[#FFD166]/15 px-3 text-xs font-bold text-[#FFD166]"
+                    onClick={() =>
+                      void onStartGame(
+                        selectedGame,
+                        selectedGame === 'manifest-arena' ? arenaCategory : undefined
+                      )
+                    }
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#9D4EDD] px-4 text-sm font-extrabold text-white hover:brightness-110"
                   >
-                    <Trophy className="h-4 w-4" /> Bitir
+                    <Sparkles className="h-4 w-4" />
+                    <span>Oyunu Başlat</span>
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void onModAction({ kind: 'back-to-lobby' })}
-                  className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-bold text-purple-100"
-                >
-                  <Home className="h-4 w-4" /> Lobi
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen((v) => !v)}
+                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold ${
+                      settingsOpen
+                        ? 'border-[#FFD166]/60 bg-[#FFD166]/15 text-[#FFD166]'
+                        : 'border-white/15 bg-white/5 text-purple-100'
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-4 w-4" />
+                    <span>Ayarlar</span>
+                  </button>
+                  {roomState.roomPhase === 'in-game' && (
+                    <button
+                      type="button"
+                      onClick={() => void onModAction({ kind: 'end-game' })}
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#FFD166]/40 bg-[#FFD166]/15 px-3 text-xs font-bold text-[#FFD166]"
+                    >
+                      <Trophy className="h-4 w-4" /> Bitir
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void onModAction({ kind: 'back-to-lobby' })}
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-bold text-purple-100"
+                  >
+                    <Home className="h-4 w-4" /> Lobi
+                  </button>
+                </div>
               </div>
+
+              {settingsOpen && (
+                <GameSettingsPanel
+                  gameId={selectedGame}
+                  allSettings={roomState.gameSettings}
+                  isActiveGame={roomState.activeGame?.gameId === selectedGame}
+                  onModAction={onModAction}
+                />
+              )}
             </div>
 
             {/* Güvenlik ve Oda Ayarları */}

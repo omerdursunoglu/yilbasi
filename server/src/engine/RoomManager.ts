@@ -1,12 +1,16 @@
 import crypto from 'node:crypto';
 import {
+  cloneDefaultGameSettings,
   computeGamePlacements,
   computeOverallScoreForPlayer,
   COUNTDOWN_TARGET_ISO,
   COUNTDOWN_TARGET_MS,
+  DEFAULT_GAME_SETTINGS,
   GAME_CATALOG,
+  GameSettingsUpdatePayloadSchema,
   sortLeaderboardEntries,
   type ActionAck,
+  type AllGameSettings,
   type BestNSetting,
   type CompletedGameRecord,
   type GameActionInput,
@@ -116,12 +120,26 @@ interface PersistedRoomSnapshot {
   waitingRoomEnabled: boolean;
   safeModeEnabled: boolean;
   bestN: BestNSetting;
+  gameSettings?: Partial<AllGameSettings>;
   celebrationTriggeredAt: number | null;
   celebrationAutoTriggered: boolean;
   players: Array<Omit<PlayerRecord, 'isConnected'>>;
   completedGames: CompletedGameRecord[];
   podium: PodiumSummary | null;
   activeGame: AnyGameInternalState | null;
+}
+
+function mergeWithDefaultGameSettings(raw?: Partial<AllGameSettings>): AllGameSettings {
+  const base = cloneDefaultGameSettings();
+  if (!raw) return base;
+  return {
+    'manifest-arena': { ...base['manifest-arena'], ...(raw['manifest-arena'] ?? {}) },
+    'who-manifested': { ...base['who-manifested'], ...(raw['who-manifested'] ?? {}) },
+    'common-mind': { ...base['common-mind'], ...(raw['common-mind'] ?? {}) },
+    'emoji-cipher': { ...base['emoji-cipher'], ...(raw['emoji-cipher'] ?? {}) },
+    'who-among-us': { ...base['who-among-us'], ...(raw['who-among-us'] ?? {}) },
+    'midnight-panic': { ...base['midnight-panic'], ...(raw['midnight-panic'] ?? {}) },
+  };
 }
 
 export interface RoomBroadcaster {
@@ -143,6 +161,7 @@ export class RoomManager {
   private isPaused = false;
   private pausedAt: number | null = null;
   private bestN: BestNSetting = 3;
+  private gameSettings: AllGameSettings = cloneDefaultGameSettings();
   private panicNotice: string | null = null;
   private celebrationTriggeredAt: number | null = null;
   private celebrationAutoTriggered = false;
@@ -201,6 +220,7 @@ export class RoomManager {
       this.waitingRoomEnabled = Boolean(parsed.waitingRoomEnabled);
       this.safeModeEnabled = parsed.safeModeEnabled ?? true;
       this.bestN = parsed.bestN ?? 3;
+      this.gameSettings = mergeWithDefaultGameSettings(parsed.gameSettings);
       this.celebrationTriggeredAt = parsed.celebrationTriggeredAt ?? null;
       this.celebrationAutoTriggered = Boolean(parsed.celebrationAutoTriggered);
       this.completedGames = Array.isArray(parsed.completedGames) ? parsed.completedGames : [];
@@ -227,6 +247,7 @@ export class RoomManager {
       waitingRoomEnabled: this.waitingRoomEnabled,
       safeModeEnabled: this.safeModeEnabled,
       bestN: this.bestN,
+      gameSettings: this.gameSettings,
       celebrationTriggeredAt: this.celebrationTriggeredAt,
       celebrationAutoTriggered: this.celebrationAutoTriggered,
       players: Array.from(this.players.values()).map(({ isConnected: _c, ...rest }) => rest),
@@ -561,7 +582,11 @@ export class RoomManager {
 
   startGame(
     gameId: GameId,
-    options: { category?: ManifestArenaCategory; now?: number } = {}
+    options: {
+      category?: ManifestArenaCategory;
+      settings?: Record<string, unknown>;
+      now?: number;
+    } = {}
   ): ActionAck {
     const now = options.now ?? Date.now();
     const meta = GAME_CATALOG[gameId];
@@ -573,6 +598,19 @@ export class RoomManager {
         code: 'NOT_ENOUGH_PLAYERS',
         message: `${meta.title} oyunu için en az ${meta.minPlayers} aktif oyuncu gerekli.`,
       };
+    }
+
+    if (options.settings) {
+      const parsed = GameSettingsUpdatePayloadSchema.safeParse({
+        gameId,
+        settings: options.settings,
+      });
+      if (parsed.success) {
+        this.applyGameSettingsPatch(parsed.data.gameId, parsed.data.settings);
+      }
+    }
+    if (gameId === 'manifest-arena' && options.category) {
+      this.gameSettings['manifest-arena'].category = options.category;
     }
 
     // Her yeni oyun başladığında aktif oyun puan tablosu 0'dan başlar
@@ -588,7 +626,10 @@ export class RoomManager {
     this.pausedAt = null;
 
     const ctx = this.buildGameContext(now);
-    const initOpts: GameInitOptions = { category: options.category };
+    const initOpts: GameInitOptions = {
+      category: options.category,
+      settings: { ...this.gameSettings[gameId] },
+    };
     const mod = GAME_MODULES[gameId] as GameModule<AnyGameInternalState>;
     this.activeGame = mod.createInitialState(ctx, initOpts);
     this.roomPhase = 'in-game';
@@ -596,6 +637,28 @@ export class RoomManager {
     this.saveSnapshot(`start-game-${gameId}`, now);
     this.broadcaster.onStateChanged();
     return { ok: true };
+  }
+
+  private applyGameSettingsPatch<K extends GameId>(
+    gameId: K,
+    patch: Partial<AllGameSettings[K]>
+  ): void {
+    const merged = {
+      ...this.gameSettings[gameId],
+      ...patch,
+    } as AllGameSettings[K];
+
+    if (gameId === 'midnight-panic') {
+      const mp = merged as AllGameSettings['midnight-panic'];
+      mp.minTurnSec = Math.min(mp.minTurnSec, mp.initialTurnSec);
+    }
+
+    this.gameSettings[gameId] = merged;
+
+    if (this.activeGame && this.activeGame.gameId === gameId) {
+      const mod = GAME_MODULES[gameId] as GameModule<AnyGameInternalState>;
+      mod.updateSettings?.(this.activeGame, { ...merged });
+    }
   }
 
   handlePlayerGameAction(
@@ -846,6 +909,45 @@ export class RoomManager {
         this.broadcaster.onStateChanged();
         return { ok: true };
       }
+
+      case 'update-game-settings': {
+        this.applyGameSettingsPatch(action.payload.gameId, action.payload.settings);
+        this.store.logAudit(
+          modSessionId,
+          'update-game-settings',
+          `${action.payload.gameId}: ${JSON.stringify(action.payload.settings)}`,
+          now
+        );
+        this.saveSnapshot('update-game-settings', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'reset-game-settings': {
+        this.applyGameSettingsPatch(action.gameId, DEFAULT_GAME_SETTINGS[action.gameId]);
+        this.store.logAudit(modSessionId, 'reset-game-settings', action.gameId, now);
+        this.saveSnapshot('reset-game-settings', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'adjust-timer': {
+        if (!this.activeGame || this.roomPhase !== 'in-game') {
+          return { ok: false, message: 'Aktif bir oyun yok.' };
+        }
+        const refNow = this.isPaused && this.pausedAt !== null ? this.pausedAt : now;
+        const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
+        const changed =
+          mod.adjustActiveTimer?.(this.activeGame, refNow, {
+            deltaSec: action.deltaSec,
+            makeManual: action.makeManual,
+          }) ?? false;
+        if (!changed) {
+          return { ok: false, message: 'Bu aşamada süre değiştirilemez.' };
+        }
+        this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
     }
   }
 
@@ -1021,6 +1123,7 @@ export class RoomManager {
       isPaused: this.isPaused,
       bestN: this.bestN,
       panicNotice: this.panicNotice,
+      gameSettings: mergeWithDefaultGameSettings(this.gameSettings),
       activeGame: activeGamePublic,
       players: playersPublic,
       currentGameLeaderboard: this.buildCurrentGameLeaderboard(),

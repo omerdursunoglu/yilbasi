@@ -196,19 +196,30 @@ export function MidnightPanicView({
       )}
 
       {(state.phase === 'round-over' || state.phase === 'finished') && state.survivorWinners && (
-        <div className="rounded-2xl border border-[#06D6A0]/40 bg-[#06D6A0]/10 p-4">
-          <div className="mb-2 text-xs font-extrabold uppercase tracking-wider text-[#06D6A0]">
-            🏆 Turun Hayatta Kalan Şampiyonları
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {state.survivorWinners.map((w, idx) => (
-              <span
-                key={w.playerId}
-                className="rounded-xl border border-white/15 bg-[#120926] px-3 py-1.5 text-xs font-bold text-white"
-              >
-                {idx + 1}. {w.nickname} <strong className="text-[#FFD166]">+{w.points}p</strong>
-              </span>
-            ))}
+        <div className="space-y-3">
+          {state.phase === 'round-over' && (
+            <RoundTimerBar
+              startedAt={serverNow}
+              endsAt={state.roundOverEndsAt}
+              serverNow={serverNow}
+              isPaused={isPaused}
+              manualLabel="Tur Sonu Sohbeti • Moderatör sonraki turu başlatınca devam edecek"
+            />
+          )}
+          <div className="rounded-2xl border border-[#06D6A0]/40 bg-[#06D6A0]/10 p-4">
+            <div className="mb-2 text-xs font-extrabold uppercase tracking-wider text-[#06D6A0]">
+              🏆 Turun Hayatta Kalan Şampiyonları
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {state.survivorWinners.map((w, idx) => (
+                <span
+                  key={w.playerId}
+                  className="rounded-xl border border-white/15 bg-[#120926] px-3 py-1.5 text-xs font-bold text-white"
+                >
+                  {idx + 1}. {w.nickname} <strong className="text-[#FFD166]">+{w.points}p</strong>
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       )}
