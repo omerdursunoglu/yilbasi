@@ -614,3 +614,24 @@ export interface ActionAck {
   waitingApproval?: boolean;
   expiresAt?: number | null;
 }
+
+export interface ChatMessagePublic {
+  id: string;
+  senderId: string;
+  nickname: string;
+  avatarColor: string;
+  isModerator: boolean;
+  text: string;
+  createdAt: number;
+}
+
+export interface VoicePeerPublic {
+  peerId: string;
+  playerId: string | null;
+  nickname: string;
+  avatarColor: string;
+  isModerator: boolean;
+  isMuted: boolean;
+  isListenOnly: boolean;
+  joinedAt: number;
+}

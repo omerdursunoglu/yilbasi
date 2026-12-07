@@ -1,23 +1,31 @@
 import cookie from 'node:querystring';
 import { Server as SocketIOServer, type Socket } from 'socket.io';
 import {
+  ChatSendSchema,
   GameActionSchema,
   ModActionSchema,
   ModStartGameSchema,
   PlayerJoinSchema,
   PlayerReconnectSchema,
   PlayerReturnFromAfkSchema,
+  VoiceJoinSchema,
+  VoiceModKickSchema,
+  VoiceMuteSchema,
+  VoiceSignalSchema,
   type ActionAck,
   type BanScope,
+  type ChatMessagePublic,
+  type VoicePeerPublic,
 } from '@yilbasi/shared';
 import type { AppConfig } from '../config/env.js';
 import type { RoomManager } from '../engine/RoomManager.js';
 import type { PersistenceStore } from '../persistence/sqlite.js';
 import { hashIp, verifyModeratorToken } from '../security/auth.js';
-import { IpConnectionTracker, SocketTokenBucket } from '../security/rateLimit.js';
+import { IpConnectionTracker, SlidingWindowLimiter, SocketTokenBucket } from '../security/rateLimit.js';
 import { MOD_COOKIE_NAME } from './httpRoutes.js';
 
 const MAX_PACKET_BYTES = 4096;
+const MAX_VOICE_SIGNAL_BYTES = 16384;
 
 interface SocketSessionData {
   ipHash: string;
@@ -49,10 +57,10 @@ function parseModTokenFromHandshake(socket: Socket): string | null {
   return null;
 }
 
-function isPayloadWithinLimit(payload: unknown): boolean {
+function isPayloadWithinLimit(payload: unknown, maxBytes = MAX_PACKET_BYTES): boolean {
   if (payload === undefined || payload === null) return true;
   try {
-    return Buffer.byteLength(JSON.stringify(payload), 'utf8') <= MAX_PACKET_BYTES;
+    return Buffer.byteLength(JSON.stringify(payload), 'utf8') <= maxBytes;
   } catch {
     return false;
   }
@@ -68,6 +76,8 @@ export function attachSocketHandlers(
   }
 ): {
   broadcastState: () => void;
+  broadcastChatCleared: () => void;
+  broadcastChatDeleted: (messageId: string) => void;
   notifyAdmitted: (waitingId: string, payload: { playerId: string; reconnectToken: string }) => void;
   disconnectBanned: (
     playerId: string,
@@ -80,6 +90,8 @@ export function attachSocketHandlers(
 } {
   const { config, room, store, ipTracker } = deps;
   const sessions = new Map<string, SocketSessionData>();
+  const voicePeers = new Map<string, VoicePeerPublic>();
+  const voiceSignalLimiter = new SlidingWindowLimiter(120, 1000);
 
   room.setConnectionsCountProvider(() => ipTracker.getTotalConnections());
 
@@ -177,6 +189,46 @@ export function attachSocketHandlers(
     socket.emit('room:state', pubState);
   }
 
+  function isStageAuthorized(session: SocketSessionData, now = Date.now()): boolean {
+    return Boolean(session.playerId || isSessionActiveMod(session, now));
+  }
+
+  function sendCommsSyncToSocket(socket: Socket, session: SocketSessionData): void {
+    if (!isStageAuthorized(session)) return;
+    socket.emit('chat:history', { messages: room.getChatHistory() });
+    socket.emit('voice:peers', { peers: Array.from(voicePeers.values()) });
+  }
+
+  function broadcastToAuthorized(event: string, payload: unknown): void {
+    const now = Date.now();
+    for (const [socketId, session] of sessions.entries()) {
+      if (!isStageAuthorized(session, now)) continue;
+      io.sockets.sockets.get(socketId)?.emit(event, payload);
+    }
+  }
+
+  function broadcastVoicePeers(): void {
+    broadcastToAuthorized('voice:peers', { peers: Array.from(voicePeers.values()) });
+  }
+
+  function removeVoicePeer(socketId: string): boolean {
+    if (!voicePeers.has(socketId)) return false;
+    voicePeers.delete(socketId);
+    for (const peerId of voicePeers.keys()) {
+      io.sockets.sockets.get(peerId)?.emit('voice:peer-left', { peerId: socketId });
+    }
+    broadcastVoicePeers();
+    return true;
+  }
+
+  function broadcastChatCleared(): void {
+    broadcastToAuthorized('chat:cleared', {});
+  }
+
+  function broadcastChatDeleted(messageId: string): void {
+    broadcastToAuthorized('chat:deleted', { messageId });
+  }
+
   function broadcastState(): void {
     for (const [socketId, session] of sessions.entries()) {
       const socket = io.sockets.sockets.get(socketId);
@@ -197,6 +249,9 @@ export function attachSocketHandlers(
         room.setPlayerConnected(payload.playerId, true);
         const socket = io.sockets.sockets.get(socketId);
         socket?.emit('player:admitted', payload);
+        if (socket) {
+          sendCommsSyncToSocket(socket, session);
+        }
       }
     }
   }
@@ -219,6 +274,7 @@ export function attachSocketHandlers(
       const matchesIp = scope !== 'device' && session.ipHash === ipHash;
 
       if (matchesPlayer || matchesDevice || matchesIp) {
+        removeVoicePeer(socketId);
         const socket = io.sockets.sockets.get(socketId);
         socket?.emit('player:banned', { reason, expiresAt });
         socket?.disconnect(true);
@@ -314,6 +370,7 @@ export function attachSocketHandlers(
     }
 
     sendStateToSocket(socket, session);
+    sendCommsSyncToSocket(socket, session);
 
     socket.on('mod:auth', (payload: unknown, ack?: (res: ActionAck) => void) => {
       if (!guardEvent(socket, session, payload, ack)) return;
@@ -340,6 +397,7 @@ export function attachSocketHandlers(
         room.setPlayerModerator(session.playerId, true);
       }
       sendStateToSocket(socket, session);
+      sendCommsSyncToSocket(socket, session);
       ack?.({ ok: true });
     });
 
@@ -365,6 +423,7 @@ export function attachSocketHandlers(
       }
 
       sendStateToSocket(socket, session);
+      sendCommsSyncToSocket(socket, session);
       ack?.({
         ok: res.ok,
         code: res.code,
@@ -397,6 +456,7 @@ export function attachSocketHandlers(
       }
 
       sendStateToSocket(socket, session);
+      sendCommsSyncToSocket(socket, session);
       ack?.(res);
     });
 
@@ -419,6 +479,7 @@ export function attachSocketHandlers(
 
     socket.on('player:leave', (_payload: unknown, ack?: (res: ActionAck) => void) => {
       if (!guardEvent(socket, session, undefined, ack)) return;
+      removeVoicePeer(socket.id);
       const prevPlayerId = session.playerId;
       session.playerId = null;
       session.waitingId = null;
@@ -501,7 +562,172 @@ export function attachSocketHandlers(
       ack?.(res);
     });
 
+    socket.on('chat:send', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      const isMod = isSessionActiveMod(session);
+      if (!session.playerId && !isMod) {
+        ack?.({ ok: false, code: 'NOT_JOINED', message: 'Sohbete yazmak için önce odaya katılmalısınız.' });
+        return;
+      }
+
+      const parsed = ChatSendSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA', message: 'Mesaj 1 ile 240 karakter arasında olmalıdır.' });
+        return;
+      }
+
+      const res = room.addChatMessage(
+        {
+          playerId: session.playerId,
+          isMod,
+          modSessionId: session.modSessionId,
+        },
+        parsed.data.text
+      );
+
+      if (!res.ok) {
+        ack?.({ ok: false, code: res.code, message: res.message });
+        return;
+      }
+
+      const msg: ChatMessagePublic = res.message;
+      broadcastToAuthorized('chat:message', msg);
+      ack?.({ ok: true });
+    });
+
+    socket.on(
+      'voice:join',
+      (
+        payload: unknown,
+        ack?: (res: ActionAck & { selfPeerId?: string; peers?: VoicePeerPublic[] }) => void
+      ) => {
+        if (!guardEvent(socket, session, payload, ack)) return;
+        const isMod = isSessionActiveMod(session);
+        if (!session.playerId && !isMod) {
+          ack?.({ ok: false, code: 'NOT_JOINED', message: 'Sesli sohbete katılmak için odaya girmelisiniz.' });
+          return;
+        }
+
+        const parsed = VoiceJoinSchema.safeParse(payload ?? {});
+        if (!parsed.success) {
+          ack?.({ ok: false, code: 'INVALID_SCHEMA', message: 'Geçersiz sesli katılım verisi.' });
+          return;
+        }
+
+        if (!voicePeers.has(socket.id) && voicePeers.size >= 24) {
+          ack?.({ ok: false, code: 'VOICE_FULL', message: 'Sesli sohbet şu an maksimum kapasitede (24 kişi).' });
+          return;
+        }
+
+        const player = session.playerId ? room.getPlayer(session.playerId) : undefined;
+        const existingPeers = Array.from(voicePeers.values()).filter((p) => p.peerId !== socket.id);
+
+        const peerInfo: VoicePeerPublic = {
+          peerId: socket.id,
+          playerId: player ? player.id : null,
+          nickname: player ? player.nickname : 'Ece (Yayıncı)',
+          avatarColor: player ? player.avatarColor : '#C91868',
+          isModerator: Boolean(isMod || player?.isModeratorPlayer),
+          isMuted: parsed.data.listenOnly ? true : parsed.data.muted,
+          isListenOnly: parsed.data.listenOnly,
+          joinedAt: Date.now(),
+        };
+
+        voicePeers.set(socket.id, peerInfo);
+        broadcastVoicePeers();
+
+        ack?.({
+          ok: true,
+          selfPeerId: socket.id,
+          peers: existingPeers,
+        });
+      }
+    );
+
+    socket.on('voice:leave', (_payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, undefined, ack)) return;
+      removeVoicePeer(socket.id);
+      ack?.({ ok: true });
+    });
+
+    socket.on('voice:mute', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      const peer = voicePeers.get(socket.id);
+      if (!peer) {
+        ack?.({ ok: false, code: 'NOT_IN_VOICE', message: 'Sesli sohbette değilsiniz.' });
+        return;
+      }
+      const parsed = VoiceMuteSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA' });
+        return;
+      }
+      peer.isMuted = peer.isListenOnly ? true : parsed.data.muted;
+      broadcastVoicePeers();
+      ack?.({ ok: true });
+    });
+
+    socket.on('voice:signal', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!isPayloadWithinLimit(payload, MAX_VOICE_SIGNAL_BYTES)) {
+        ack?.({ ok: false, code: 'PAYLOAD_TOO_LARGE' });
+        return;
+      }
+      if (!voicePeers.has(socket.id)) {
+        ack?.({ ok: false, code: 'NOT_IN_VOICE' });
+        return;
+      }
+      if (!voiceSignalLimiter.allow(`voice-sig:${socket.id}`)) {
+        ack?.({ ok: false, code: 'RATE_LIMITED' });
+        return;
+      }
+
+      const parsed = VoiceSignalSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA' });
+        return;
+      }
+
+      const targetPeerId = parsed.data.to;
+      if (targetPeerId === socket.id || !voicePeers.has(targetPeerId)) {
+        ack?.({ ok: false, code: 'PEER_NOT_FOUND' });
+        return;
+      }
+
+      const targetSocket = io.sockets.sockets.get(targetPeerId);
+      if (!targetSocket) {
+        ack?.({ ok: false, code: 'PEER_NOT_FOUND' });
+        return;
+      }
+
+      targetSocket.emit('voice:signal', {
+        from: socket.id,
+        ...parsed.data,
+      });
+      ack?.({ ok: true });
+    });
+
+    socket.on('voice:mod-kick', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      if (!isSessionActiveMod(session)) {
+        ack?.({ ok: false, code: 'UNAUTHORIZED', message: 'Bu işlem için moderatör yetkisi gereklidir.' });
+        return;
+      }
+      const parsed = VoiceModKickSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA' });
+        return;
+      }
+      const targetId = parsed.data.peerId;
+      if (removeVoicePeer(targetId)) {
+        io.sockets.sockets.get(targetId)?.emit('voice:kicked', {
+          reason: 'Yayıncı tarafından sesli sohbetten çıkarıldınız.',
+        });
+      }
+      ack?.({ ok: true });
+    });
+
     socket.on('disconnect', () => {
+      removeVoicePeer(socket.id);
       const current = sessions.get(socket.id);
       sessions.delete(socket.id);
       if (current) {
@@ -525,6 +751,8 @@ export function attachSocketHandlers(
 
   return {
     broadcastState,
+    broadcastChatCleared,
+    broadcastChatDeleted,
     notifyAdmitted,
     disconnectBanned,
   };

@@ -82,6 +82,12 @@ export async function createServerApp(overrideConfig?: Partial<AppConfig>) {
     onStateChanged: () => {
       broadcasterProxy?.broadcastState();
     },
+    onChatCleared: () => {
+      broadcasterProxy?.broadcastChatCleared();
+    },
+    onChatDeleted: (messageId) => {
+      broadcasterProxy?.broadcastChatDeleted(messageId);
+    },
     onPlayerAdmitted: (waitingId, payload) => {
       broadcasterProxy?.notifyAdmitted(waitingId, payload);
     },
@@ -143,7 +149,7 @@ export async function createServerApp(overrideConfig?: Partial<AppConfig>) {
 
   const io = new SocketIOServer(app.server, {
     transports: ['websocket', 'polling'],
-    maxHttpBufferSize: 4096,
+    maxHttpBufferSize: 16384,
     cors: {
       credentials: true,
       origin: (origin, cb) => {

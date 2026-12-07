@@ -24,7 +24,7 @@ export function registerSecurityHeaders(app: FastifyInstance, isDev: boolean): v
     reply.header('X-Frame-Options', 'DENY');
     reply.header('Referrer-Policy', 'no-referrer');
     reply.header('X-XSS-Protection', '0');
-    reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    reply.header('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(), payment=()');
     return payload;
   });
 }

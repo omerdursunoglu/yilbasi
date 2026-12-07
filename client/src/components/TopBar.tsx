@@ -1,4 +1,15 @@
-import { Crown, Eye, EyeOff, Lock, ShieldAlert, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import {
+  Crown,
+  Eye,
+  EyeOff,
+  Lock,
+  Maximize2,
+  Minimize2,
+  ShieldAlert,
+  Sparkles,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import type { ModActionInput, RoomPublicState } from '@yilbasi/shared';
 import { soundEngine, useSoundMute } from '../lib/soundEngine.js';
 
@@ -11,6 +22,8 @@ interface TopBarProps {
   modDrawerOpen: boolean;
   cameraSafeMode: boolean;
   onToggleCameraSafeMode: () => void;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
   onModAction: (action: ModActionInput) => Promise<unknown>;
 }
 
@@ -23,6 +36,8 @@ export function TopBar({
   modDrawerOpen,
   cameraSafeMode,
   onToggleCameraSafeMode,
+  isFullscreen,
+  onToggleFullscreen,
   onModAction,
 }: TopBarProps) {
   const [muted, toggleMute] = useSoundMute();
@@ -31,7 +46,11 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/82 shadow-[0_6px_28px_-14px_rgba(136,20,74,0.14)] backdrop-blur-xl">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-5">
+      <div
+        className={`mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 sm:px-5 ${
+          isFullscreen ? 'py-1.5 sm:py-2' : 'py-2.5'
+        }`}
+      >
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FCE6F0] text-[#C91868]">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -76,11 +95,33 @@ export function TopBar({
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
+            onClick={() => onToggleFullscreen()}
+            aria-label={isFullscreen ? 'Tam Ekrandan Çık' : 'Tam Ekran Modunu Aç'}
+            aria-pressed={isFullscreen}
+            title={isFullscreen ? 'Tam Ekrandan Çık' : 'Tam Ekran Modu'}
+            className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-2xl text-xs font-extrabold transition active:scale-95 sm:min-h-[44px] sm:min-w-[44px] ${
+              isFullscreen
+                ? 'bg-[#C91868] px-2.5 text-white shadow-sm hover:bg-[#AD1258] sm:px-3'
+                : 'bg-[#FDF2F7] text-[#C91868] hover:bg-[#FCE2EE]'
+            }`}
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Çık</span>
+              </>
+            ) : (
+              <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => toggleMute()}
             aria-label={muted ? 'Sesi Aç' : 'Sesi Kapat'}
             aria-pressed={!muted}
             title={muted ? 'Sesi Aç' : 'Sesi Kapat'}
-            className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl transition active:scale-95 ${
+            className={`flex min-h-[40px] min-w-[40px] items-center justify-center rounded-2xl transition active:scale-95 sm:min-h-[44px] sm:min-w-[44px] ${
               muted
                 ? 'bg-[#FDF2F7] text-[#7D4B65] hover:bg-[#FCE2EE] hover:text-[#240B18]'
                 : 'bg-[#C5DF3A] text-[#1A2603] hover:brightness-95'

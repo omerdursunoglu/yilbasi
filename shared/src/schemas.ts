@@ -296,8 +296,65 @@ export const ModActionSchema = z.discriminatedUnion('kind', [
     deltaSec: z.number().int().min(-60).max(300).optional(),
     makeManual: z.boolean().optional(),
   }),
+  z.strictObject({
+    kind: z.literal('clear-chat'),
+  }),
+  z.strictObject({
+    kind: z.literal('delete-chat-message'),
+    messageId: z.string().min(1).max(80),
+  }),
 ]);
 
+export const ChatSendSchema = z.strictObject({
+  text: z.string().min(1).max(240),
+});
+
+export const VoiceJoinSchema = z.strictObject({
+  listenOnly: z.boolean().optional().default(false),
+  muted: z.boolean().optional().default(false),
+});
+
+export const VoiceMuteSchema = z.strictObject({
+  muted: z.boolean(),
+});
+
+export const VoiceSignalSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('offer'),
+    to: z.string().min(1).max(100),
+    sdp: z.object({
+      type: z.literal('offer'),
+      sdp: z.string().min(1).max(12000),
+    }),
+  }),
+  z.strictObject({
+    kind: z.literal('answer'),
+    to: z.string().min(1).max(100),
+    sdp: z.object({
+      type: z.literal('answer'),
+      sdp: z.string().min(1).max(12000),
+    }),
+  }),
+  z.strictObject({
+    kind: z.literal('ice'),
+    to: z.string().min(1).max(100),
+    candidate: z.object({
+      candidate: z.string().max(2048),
+      sdpMid: z.string().max(128).nullable().optional(),
+      sdpMLineIndex: z.number().int().min(0).max(32).nullable().optional(),
+      usernameFragment: z.string().max(256).nullable().optional(),
+    }),
+  }),
+]);
+
+export const VoiceModKickSchema = z.strictObject({
+  peerId: z.string().min(1).max(100),
+});
+
+export type ChatSendInput = z.infer<typeof ChatSendSchema>;
+export type VoiceJoinInput = z.infer<typeof VoiceJoinSchema>;
+export type VoiceMuteInput = z.infer<typeof VoiceMuteSchema>;
+export type VoiceSignalInput = z.infer<typeof VoiceSignalSchema>;
 export type GameSettingsUpdatePayload = z.infer<typeof GameSettingsUpdatePayloadSchema>;
 
 export type GameActionInput = z.infer<typeof GameActionSchema>;

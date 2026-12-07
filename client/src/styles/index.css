@@ -131,3 +131,8 @@
     animation: none !important;
   }
 }
+
+html.is-stage-fullscreen,
+html.is-stage-fullscreen body {
+  overscroll-behavior-y: contain;
+}

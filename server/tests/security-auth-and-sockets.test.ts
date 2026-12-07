@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { io as ioClient, type Socket } from 'socket.io-client';
-import type { ActionAck, RoomPublicState } from '@yilbasi/shared';
+import type { ActionAck, ChatMessagePublic, RoomPublicState, VoicePeerPublic } from '@yilbasi/shared';
 import { loadEnvConfig } from '../src/config/env.js';
 import { createServerApp } from '../src/index.js';
 import { signModeratorToken, verifyModeratorPin, verifyModeratorToken } from '../src/security/auth.js';
@@ -559,5 +559,182 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
       body: JSON.stringify({ pin: '1234' }),
     });
     expect(newLoginRes.status).toBe(200);
+  });
+
+  it('Canlı sohbet içerik güvenliği, moderatör temizleme ve Permissions-Policy başlığı çalışır', async () => {
+    const { baseUrl } = await bootTestServer(10);
+
+    const healthRes = await fetch(`${baseUrl}/api/health`);
+    expect(healthRes.headers.get('permissions-policy')).toContain('microphone=(self)');
+
+    const loginRes = await fetch(`${baseUrl}/api/mod/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: 'TestPin2027!Strong' }),
+    });
+    const { token } = (await loginRes.json()) as { token: string };
+
+    const modSocket = await connectSocket(baseUrl, { modToken: token });
+    const p1 = await connectSocket(baseUrl);
+    const p2 = await connectSocket(baseUrl);
+    const outsider = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      modSocket.disconnect();
+      p1.disconnect();
+      p2.disconnect();
+      outsider.disconnect();
+    });
+
+    // Odaya katılmadan chat gönderilemez
+    const unjoinedChat = await new Promise<ActionAck>((resolve) => {
+      outsider.emit('chat:send', { text: 'Selam' }, resolve);
+    });
+    expect(unjoinedChat.ok).toBe(false);
+    expect(unjoinedChat.code).toBe('NOT_JOINED');
+
+    // İki oyuncu katılır
+    for (const [sock, nick, dev] of [
+      [p1, 'Ayse', 'dev-chat-1111'],
+      [p2, 'Can', 'dev-chat-2222'],
+    ] as const) {
+      const ack = await new Promise<ActionAck>((resolve) => {
+        sock.emit(
+          'player:join',
+          { nickname: nick, deviceId: dev, honeypot: '', formOpenedAt: Date.now() - 2000 },
+          resolve
+        );
+      });
+      expect(ack.ok).toBe(true);
+    }
+
+    // XSS / link spam engellenir
+    const xssChat = await new Promise<ActionAck>((resolve) => {
+      p1.emit('chat:send', { text: '<script>alert(1)</script>' }, resolve);
+    });
+    expect(xssChat.ok).toBe(false);
+    expect(xssChat.code).toBe('CONTENT_BLOCKED');
+
+    // Geçerli mesaj katılımcılara gider, outsider'a gitmez
+    let outsiderGotChat = false;
+    outsider.on('chat:message', () => {
+      outsiderGotChat = true;
+    });
+
+    const receivedPromise = new Promise<ChatMessagePublic>((resolve) => {
+      p2.once('chat:message', resolve);
+    });
+    const sendAck = await new Promise<ActionAck>((resolve) => {
+      p1.emit('chat:send', { text: 'Mutlu yıllar herkese!' }, resolve);
+    });
+    expect(sendAck.ok).toBe(true);
+
+    const received = await receivedPromise;
+    expect(received.nickname).toBe('Ayse');
+    expect(received.text).toBe('Mutlu yıllar herkese!');
+    expect(outsiderGotChat).toBe(false);
+
+    // Moderatör sohbeti temizleyebilir
+    const clearedPromise = new Promise<void>((resolve) => {
+      p2.once('chat:cleared', () => resolve());
+    });
+    const clearAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit('mod:action', { kind: 'clear-chat' }, resolve);
+    });
+    expect(clearAck.ok).toBe(true);
+    await clearedPromise;
+  });
+
+  it('İsteğe bağlı sesli iletişim sinyalleşmesi (katılım, büyük SDP, susturma ve ayrılma) çalışır', async () => {
+    const { baseUrl } = await bootTestServer(10);
+
+    const loginRes = await fetch(`${baseUrl}/api/mod/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: 'TestPin2027!Strong' }),
+    });
+    const { token } = (await loginRes.json()) as { token: string };
+
+    const modSocket = await connectSocket(baseUrl, { modToken: token });
+    const p1 = await connectSocket(baseUrl);
+    const p2 = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      modSocket.disconnect();
+      p1.disconnect();
+      p2.disconnect();
+    });
+
+    for (const [sock, nick, dev] of [
+      [p1, 'Deniz', 'dev-voice-1111'],
+      [p2, 'Ege', 'dev-voice-2222'],
+    ] as const) {
+      const ack = await new Promise<ActionAck>((resolve) => {
+        sock.emit(
+          'player:join',
+          { nickname: nick, deviceId: dev, honeypot: '', formOpenedAt: Date.now() - 2000 },
+          resolve
+        );
+      });
+      expect(ack.ok).toBe(true);
+    }
+
+    const join1 = await new Promise<ActionAck & { selfPeerId?: string; peers?: VoicePeerPublic[] }>(
+      (resolve) => {
+        p1.emit('voice:join', { listenOnly: false, muted: false }, resolve);
+      }
+    );
+    expect(join1.ok).toBe(true);
+    expect(join1.selfPeerId).toBeTruthy();
+    expect(join1.peers).toHaveLength(0);
+
+    const join2 = await new Promise<ActionAck & { selfPeerId?: string; peers?: VoicePeerPublic[] }>(
+      (resolve) => {
+        p2.emit('voice:join', { listenOnly: true, muted: true }, resolve);
+      }
+    );
+    expect(join2.ok).toBe(true);
+    expect(join2.peers).toHaveLength(1);
+    expect(join2.peers?.[0]?.nickname).toBe('Deniz');
+
+    // 4KB üzeri (gerçekçi 5KB) WebRTC SDP teklifi sorunsuz iletilir
+    const largeSdp = `v=0\r\no=- 12345 2 IN IP4 127.0.0.1\r\n${'a=fmtp:111 minptime=10;useinbandfec=1\r\n'.repeat(130)}`;
+    expect(Buffer.byteLength(largeSdp, 'utf8')).toBeGreaterThan(4500);
+
+    const offerPromise = new Promise<{ from: string; kind: string; sdp: { sdp: string } }>(
+      (resolve) => {
+        p1.once('voice:signal', resolve);
+      }
+    );
+    const sigAck = await new Promise<ActionAck>((resolve) => {
+      p2.emit(
+        'voice:signal',
+        {
+          kind: 'offer',
+          to: join1.selfPeerId!,
+          sdp: { type: 'offer', sdp: largeSdp },
+        },
+        resolve
+      );
+    });
+    expect(sigAck.ok).toBe(true);
+    const receivedOffer = await offerPromise;
+    expect(receivedOffer.from).toBe(join2.selfPeerId);
+    expect(receivedOffer.kind).toBe('offer');
+    expect(receivedOffer.sdp.sdp).toBe(largeSdp);
+
+    // Moderatör sesli katılımcıyı çıkarabilir
+    const kickedPromise = new Promise<{ reason?: string }>((resolve) => {
+      p2.once('voice:kicked', resolve);
+    });
+    const kickAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit('voice:mod-kick', { peerId: join2.selfPeerId! }, resolve);
+    });
+    expect(kickAck.ok).toBe(true);
+    const kicked = await kickedPromise;
+    expect(kicked.reason).toBeTruthy();
+
+    const leaveAck = await new Promise<ActionAck>((resolve) => {
+      p1.emit('voice:leave', {}, resolve);
+    });
+    expect(leaveAck.ok).toBe(true);
   });
 });

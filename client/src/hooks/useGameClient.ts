@@ -5,6 +5,7 @@ import {
   mergeWithDefaultGameSettings,
   mergeWithDefaultSecuritySettings,
   type ActionAck,
+  type ChatMessagePublic,
   type GameActionInput,
   type GameId,
   type GamePublicState,
@@ -117,8 +118,15 @@ export function useGameClient() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [savedSession, setSavedSession] = useState<SavedPlayerSession | null>(null);
   const [serverNow, setServerNow] = useState(() => Date.now());
+  const [socketInstance, setSocketInstance] = useState<Socket | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMessagePublic[]>([]);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [chatOpen, setChatOpenState] = useState(false);
+
   const clockOffsetRef = useRef(0);
   const socketRef = useRef<Socket | null>(null);
+  const chatOpenRef = useRef(false);
+  const roomStateRef = useRef<RoomPublicState | null>(null);
   const deviceIdRef = useRef<string>(getOrCreateDeviceId());
   const hasEnteredStageRef = useRef(false);
   const prevStateMetaRef = useRef<{
@@ -148,6 +156,7 @@ export function useGameClient() {
       auth: modToken ? { modToken } : {},
     });
     socketRef.current = socket;
+    setSocketInstance(socket);
 
     const attemptReconnectOnDrop = () => {
       if (!hasEnteredStageRef.current) return;
@@ -263,7 +272,45 @@ export function useGameClient() {
 
       clockOffsetRef.current = normalized.serverTime - Date.now();
       setServerNow(normalized.serverTime);
+      roomStateRef.current = normalized;
       setRoomState(normalized);
+    });
+
+    socket.on('chat:history', (payload: { messages?: ChatMessagePublic[] }) => {
+      if (Array.isArray(payload?.messages)) {
+        setChatMessages(payload.messages);
+      }
+    });
+
+    socket.on('chat:message', (msg: ChatMessagePublic) => {
+      if (!msg || !msg.id) return;
+      setChatMessages((prev) => {
+        if (prev.some((m) => m.id === msg.id)) return prev;
+        const next = [...prev, msg];
+        return next.length > 100 ? next.slice(next.length - 100) : next;
+      });
+
+      // Chat sessiz çalışır: asla ses çalmaz, yalnızca kapalıyken başkasının mesajında bildirim sayısını artırır
+      const currentRoom = roomStateRef.current;
+      const myPlayerId = currentRoom?.me?.playerId ?? null;
+      const isModOnly = Boolean(currentRoom?.mod?.authenticated && !myPlayerId);
+      const isMine = myPlayerId
+        ? msg.senderId === myPlayerId
+        : isModOnly && msg.senderId.startsWith('mod:');
+
+      if (!chatOpenRef.current && !isMine) {
+        setUnreadChatCount((c) => c + 1);
+      }
+    });
+
+    socket.on('chat:cleared', () => {
+      setChatMessages([]);
+      setUnreadChatCount(0);
+    });
+
+    socket.on('chat:deleted', (payload: { messageId?: string }) => {
+      if (!payload?.messageId) return;
+      setChatMessages((prev) => prev.filter((m) => m.id !== payload.messageId));
     });
 
     socket.on('player:admitted', (payload: { playerId: string; reconnectToken: string }) => {
@@ -297,6 +344,7 @@ export function useGameClient() {
       clearInterval(interval);
       socket.disconnect();
       socketRef.current = null;
+      setSocketInstance(null);
     };
   }, [showToast]);
 
@@ -388,6 +436,10 @@ export function useGameClient() {
     hasEnteredStageRef.current = false;
     writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
     setSavedSession(null);
+    setChatMessages([]);
+    setUnreadChatCount(0);
+    chatOpenRef.current = false;
+    setChatOpenState(false);
     const socket = socketRef.current;
     if (socket && socket.connected) {
       await new Promise<void>((resolve) => {
@@ -395,6 +447,32 @@ export function useGameClient() {
       });
     }
   }, []);
+
+  const setChatOpen = useCallback((nextOpen: boolean) => {
+    chatOpenRef.current = nextOpen;
+    setChatOpenState(nextOpen);
+    if (nextOpen) {
+      setUnreadChatCount(0);
+    }
+  }, []);
+
+  const sendChatMessage = useCallback(
+    async (text: string): Promise<ActionAck> => {
+      const socket = socketRef.current;
+      if (!socket || !socket.connected) {
+        return { ok: false, message: 'Sunucu bağlantısı yok.' };
+      }
+      return new Promise((resolve) => {
+        socket.emit('chat:send', { text }, (ack: ActionAck) => {
+          if (!ack.ok && ack.message) {
+            showToast('error', ack.message);
+          }
+          resolve(ack);
+        });
+      });
+    },
+    [showToast]
+  );
 
   const returnFromAfk = useCallback(async (): Promise<ActionAck> => {
     const socket = socketRef.current;
@@ -531,10 +609,16 @@ export function useGameClient() {
   return {
     roomState,
     connected,
+    socket: socketInstance,
     banState,
     toast,
     savedSession,
     serverNow,
+    chatMessages,
+    unreadChatCount,
+    chatOpen,
+    setChatOpen,
+    sendChatMessage,
     joinRoom,
     resumeSavedSession,
     discardSavedSession,

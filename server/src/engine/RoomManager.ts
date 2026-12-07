@@ -17,6 +17,7 @@ import {
   type BanRecordPublic,
   type BanScope,
   type BestNSetting,
+  type ChatMessagePublic,
   type CompletedGameRecord,
   type GameActionInput,
   type GameId,
@@ -139,6 +140,8 @@ interface PersistedRoomSnapshot {
 
 export interface RoomBroadcaster {
   onStateChanged: () => void;
+  onChatCleared?: () => void;
+  onChatDeleted?: (messageId: string) => void;
   onPlayerAdmitted?: (waitingId: string, payload: { playerId: string; reconnectToken: string }) => void;
   onPlayerBanned?: (
     playerId: string,
@@ -173,6 +176,7 @@ export class RoomManager {
   private readonly players = new Map<string, PlayerRecord>();
   private readonly waitingQueue = new Map<string, WaitingRecord>();
   private readonly pendingModeration: PendingModerationItem[] = [];
+  private readonly chatMessages: ChatMessagePublic[] = [];
   private completedGames: CompletedGameRecord[] = [];
   private podium: PodiumSummary | null = null;
   private activeGame: AnyGameInternalState | null = null;
@@ -313,6 +317,55 @@ export class RoomManager {
   getPlayerNickname = (playerId: string): string => {
     return this.players.get(playerId)?.nickname ?? 'Oyuncu';
   };
+
+  getChatHistory(): ChatMessagePublic[] {
+    return [...this.chatMessages];
+  }
+
+  addChatMessage(
+    sender: { playerId: string | null; isMod: boolean; modSessionId: string | null },
+    rawText: string,
+    now = Date.now()
+  ): { ok: true; message: ChatMessagePublic } | { ok: false; code: string; message: string } {
+    const player = sender.playerId ? this.players.get(sender.playerId) : undefined;
+    if (!player && !sender.isMod) {
+      return { ok: false, code: 'NOT_JOINED', message: 'Sohbete yazmak için odaya katılmalısınız.' };
+    }
+
+    const validation = validateUserContent(rawText, {
+      minLength: 1,
+      maxLength: 240,
+      rejectMarkup: this.securitySettings.rejectHtmlMarkup,
+      profanityFilterEnabled: this.securitySettings.profanityFilterEnabled,
+      spamLinkFilterEnabled: this.securitySettings.spamLinkFilterEnabled,
+      customBlockedWords: this.securitySettings.customBlockedWords,
+    });
+
+    if (!validation.ok) {
+      return {
+        ok: false,
+        code: 'CONTENT_BLOCKED',
+        message: validation.reasons[0] ?? 'Mesaj yayın kurallarına uygun değil.',
+      };
+    }
+
+    const msg: ChatMessagePublic = {
+      id: `chat-${crypto.randomUUID().slice(0, 10)}`,
+      senderId: player ? player.id : `mod:${sender.modSessionId ?? 'ece'}`,
+      nickname: player ? player.nickname : 'Ece (Yayıncı)',
+      avatarColor: player ? player.avatarColor : '#C91868',
+      isModerator: Boolean(sender.isMod || player?.isModeratorPlayer),
+      text: validation.sanitized,
+      createdAt: now,
+    };
+
+    this.chatMessages.push(msg);
+    if (this.chatMessages.length > 80) {
+      this.chatMessages.splice(0, this.chatMessages.length - 80);
+    }
+
+    return { ok: true, message: msg };
+  }
 
   setPlayerConnected(playerId: string, connected: boolean): void {
     const player = this.players.get(playerId);
@@ -934,12 +987,14 @@ export class RoomManager {
         this.activeGame = null;
         this.podium = null;
         this.pendingModeration.length = 0;
+        this.chatMessages.length = 0;
         this.isPaused = false;
         this.pausedAt = null;
         this.roomPhase = 'safe-waiting';
         this.panicNotice = 'Yeni Yıl Bekleme Ekranı aktif — Bir sonraki tur birazdan başlıyor ✨';
         this.store.logAudit(modSessionId, 'panic-clear', 'Emergency screen clear triggered', now);
         this.saveSnapshot('panic-clear', now);
+        this.broadcaster.onChatCleared?.();
         this.broadcaster.onStateChanged();
         return { ok: true };
       }
@@ -1210,6 +1265,23 @@ export class RoomManager {
           return { ok: false, message: 'Bu aşamada süre değiştirilemez.' };
         }
         this.broadcaster.onStateChanged();
+        return { ok: true };
+      }
+
+      case 'clear-chat': {
+        this.chatMessages.length = 0;
+        this.store.logAudit(modSessionId, 'clear-chat', 'Sohbet geçmişi temizlendi', now);
+        this.broadcaster.onChatCleared?.();
+        return { ok: true, message: 'Sohbet temizlendi.' };
+      }
+
+      case 'delete-chat-message': {
+        const idx = this.chatMessages.findIndex((m) => m.id === action.messageId);
+        if (idx === -1) {
+          return { ok: false, message: 'Mesaj bulunamadı.' };
+        }
+        this.chatMessages.splice(idx, 1);
+        this.broadcaster.onChatDeleted?.(action.messageId);
         return { ok: true };
       }
     }

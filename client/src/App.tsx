@@ -3,8 +3,11 @@ import { MotionConfig } from 'framer-motion';
 import { Ban, Crown, PauseCircle, RefreshCw, WifiOff } from 'lucide-react';
 import type { GameId } from '@yilbasi/shared';
 import { useGameClient } from './hooks/useGameClient.js';
+import { useFullscreen } from './hooks/useFullscreen.js';
+import { useVoiceChat } from './hooks/useVoiceChat.js';
 import { AuroraStage } from './components/ui/AuroraStage.js';
 import { TopBar } from './components/TopBar.js';
+import { FloatingCommsDock } from './components/FloatingCommsDock.js';
 import { JoinScreen } from './components/JoinScreen.js';
 import { ModLoginModal } from './components/ModLoginModal.js';
 import { ModeratorDrawer } from './components/ModeratorDrawer.js';
@@ -27,10 +30,16 @@ export function App() {
   const {
     roomState,
     connected,
+    socket,
     banState,
     toast,
     savedSession,
     serverNow,
+    chatMessages,
+    unreadChatCount,
+    chatOpen,
+    setChatOpen,
+    sendChatMessage,
     joinRoom,
     resumeSavedSession,
     discardSavedSession,
@@ -43,8 +52,10 @@ export function App() {
     startGame,
     sendModAction,
     retryFromBan,
+    showToast,
   } = useGameClient();
 
+  const { isFullscreen, toggleFullscreen } = useFullscreen();
   const [stageEntered, setStageEntered] = useState(false);
   const [modModalOpen, setModModalOpen] = useState(false);
   const [modDrawerOpen, setModDrawerOpen] = useState(false);
@@ -56,6 +67,13 @@ export function App() {
   const isWaitingApproval = Boolean(roomState?.me?.isWaitingApproval);
   const isJoined = Boolean(roomState?.me && !isWaitingApproval);
   const canAccessStage = stageEntered && (isJoined || isMod);
+
+  const voice = useVoiceChat({
+    socket,
+    connected,
+    canAccessStage,
+    onToast: showToast,
+  });
 
   const prevWaitingRef = useRef(false);
   useEffect(() => {
@@ -209,6 +227,8 @@ export function App() {
           modDrawerOpen={modDrawerOpen}
           cameraSafeMode={cameraSafeMode}
           onToggleCameraSafeMode={() => setCameraSafeMode((v) => !v)}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
           onModAction={sendModAction}
         />
 
@@ -230,7 +250,7 @@ export function App() {
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed bottom-4 left-1/2 z-50 w-[92%] max-w-md -translate-x-1/2"
+            className="pointer-events-none fixed bottom-20 left-1/2 z-50 w-[92%] max-w-md -translate-x-1/2 sm:bottom-5"
           >
             <div
               className={`rounded-2xl px-4 py-3 text-center text-xs font-extrabold shadow-lg backdrop-blur-xl sm:text-sm ${
@@ -250,7 +270,13 @@ export function App() {
 
         <main
           id="main-content"
-          className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-5 sm:py-6"
+          className={`relative z-10 mx-auto w-full max-w-6xl flex-1 ${
+            isFullscreen
+              ? 'px-2 pt-2 pb-20 sm:px-5 sm:pt-4 sm:pb-24'
+              : canAccessStage
+                ? 'px-3 pt-4 pb-20 sm:px-5 sm:py-6 sm:pb-24'
+                : 'px-3 py-4 sm:px-5 sm:py-6'
+          }`}
         >
           {canAccessStage && !connected && (
             <div
@@ -437,6 +463,36 @@ export function App() {
             void sendModAction({ kind: 'clear-celebration' });
           }}
         />
+
+        {canAccessStage && (
+          <FloatingCommsDock
+            myPlayerId={roomState?.me?.playerId ?? null}
+            isMod={isMod}
+            chatMessages={chatMessages}
+            unreadChatCount={unreadChatCount}
+            chatOpen={chatOpen}
+            onSetChatOpen={setChatOpen}
+            onSendChatMessage={sendChatMessage}
+            onModAction={sendModAction}
+            voicePeers={voice.voicePeers}
+            inVoice={voice.inVoice}
+            selfPeerId={voice.selfPeerId}
+            isMuted={voice.isMuted}
+            isListenOnly={voice.isListenOnly}
+            isJoiningVoice={voice.isJoining}
+            voiceError={voice.voiceError}
+            remoteStreams={voice.remoteStreams}
+            speakingMap={voice.speakingMap}
+            localPeerMuteMap={voice.localPeerMuteMap}
+            onJoinVoice={voice.joinVoice}
+            onLeaveVoice={voice.leaveVoice}
+            onToggleVoiceMute={voice.toggleMute}
+            onSwitchToMic={voice.switchToMic}
+            onToggleLocalPeerMute={voice.toggleLocalPeerMute}
+            onKickVoicePeer={voice.kickVoicePeer}
+            onClearVoiceError={voice.clearVoiceError}
+          />
+        )}
       </div>
     </MotionConfig>
   );
