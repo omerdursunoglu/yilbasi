@@ -242,6 +242,10 @@ export const ModActionSchema = z.discriminatedUnion('kind', [
     decision: z.enum(['accept', 'reject']),
   }),
   z.strictObject({
+    kind: z.literal('remove-player'),
+    playerId: z.string().min(1).max(80),
+  }),
+  z.strictObject({
     kind: z.literal('kick-ban-player'),
     playerId: z.string().min(1).max(80),
     reason: z.string().max(120).optional(),

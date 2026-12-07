@@ -102,6 +102,9 @@ export async function createServerApp(
     onPlayerAdmitted: (waitingId, payload) => {
       broadcasterProxy?.notifyAdmitted(waitingId, payload);
     },
+    onPlayerRemoved: (playerId) => {
+      broadcasterProxy?.disconnectRemoved(playerId);
+    },
     onPlayerBanned: (playerId, ipHash, deviceId, scope, reason, expiresAt) => {
       broadcasterProxy?.disconnectBanned(playerId, ipHash, deviceId, scope, reason, expiresAt);
     },

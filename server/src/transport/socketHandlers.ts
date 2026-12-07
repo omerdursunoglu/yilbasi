@@ -89,6 +89,7 @@ export function attachSocketHandlers(
   broadcastChatCleared: () => void;
   broadcastChatDeleted: (messageId: string) => void;
   notifyAdmitted: (waitingId: string, payload: { playerId: string; reconnectToken: string }) => void;
+  disconnectRemoved: (playerId: string) => void;
   disconnectBanned: (
     playerId: string,
     ipHash: string,
@@ -309,6 +310,15 @@ export function attachSocketHandlers(
         if (socket) {
           sendCommsSyncToSocket(socket, session);
         }
+      }
+    }
+  }
+
+  function disconnectRemoved(playerId: string): void {
+    for (const [socketId, session] of sessions.entries()) {
+      if (session.playerId === playerId) {
+        session.playerId = null;
+        removeVoicePeer(socketId);
       }
     }
   }
@@ -1068,6 +1078,7 @@ export function attachSocketHandlers(
     broadcastChatCleared,
     broadcastChatDeleted,
     notifyAdmitted,
+    disconnectRemoved,
     disconnectBanned,
   };
 }

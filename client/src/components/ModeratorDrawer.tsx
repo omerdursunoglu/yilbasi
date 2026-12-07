@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Trophy,
+  UserMinus,
   Users,
   X,
 } from 'lucide-react';
@@ -88,6 +89,7 @@ export function ModeratorDrawer({
 }: ModeratorDrawerProps) {
   const [activeTab, setActiveTab] = useState<DrawerTab>('stage');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [confirmBanId, setConfirmBanId] = useState<string | null>(null);
   const [banScope, setBanScope] = useState<DefaultBanScope>('device');
   const [banDurationMin, setBanDurationMin] = useState<number | null>(null);
@@ -103,6 +105,7 @@ export function ModeratorDrawer({
   useEffect(() => {
     if (!open) {
       setConfirmAction(null);
+      setConfirmRemoveId(null);
       setConfirmBanId(null);
       return;
     }
@@ -720,7 +723,7 @@ export function ModeratorDrawer({
                       Odadaki Oyuncular ({roomState.players.length})
                     </h3>
                     <p className="mt-0.5 mb-3 text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
-                      Şu an sahnede olan herkes. Sorun çıkaran birini çıkarmak için sağındaki engel simgesine bas.
+                      Şu an sahnede olan herkes. Birini engellemeden odadan silmek için <strong>Çıkar</strong>&apos;a, tekrar girmesini yasaklamak için <strong>Engelle</strong>&apos;ye bas.
                     </p>
 
                     {roomState.players.length === 0 ? (
@@ -768,25 +771,72 @@ export function ModeratorDrawer({
                                 </div>
                               </div>
 
-                              {!p.isModeratorPlayer && confirmBanId !== p.id && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setBanScope(
-                                      roomState.mod?.securitySettings?.defaultBanScope ?? 'device'
-                                    );
-                                    setBanDurationMin(null);
-                                    setConfirmBanId(p.id);
-                                  }}
-                                  aria-label={`${p.nickname} oyuncusunu odadan çıkar ve engelle`}
-                                  title="Odadan Çıkar / Engelle"
-                                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold text-[#C81E3D] transition hover:bg-[#FFF0F3] dark:text-[#FB7185] dark:hover:bg-[#43121E]"
-                                >
-                                  <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                                  <span>Engelle</span>
-                                </button>
+                              {!p.isModeratorPlayer && confirmBanId !== p.id && confirmRemoveId !== p.id && (
+                                <div className="flex shrink-0 items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setConfirmBanId(null);
+                                      setConfirmRemoveId(p.id);
+                                    }}
+                                    aria-label={`${p.nickname} oyuncusunu engellemeden odadan çıkar`}
+                                    title="Engellemeden Odadan Sil"
+                                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-[11px] font-extrabold text-[#5F2F48] transition hover:bg-[#FDF2F7] hover:text-[#240B18] dark:text-[#DAB5C9] dark:hover:bg-[#2B1422] dark:hover:text-[#FCEEF5]"
+                                  >
+                                    <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>Çıkar</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setConfirmRemoveId(null);
+                                      setBanScope(
+                                        roomState.mod?.securitySettings?.defaultBanScope ?? 'device'
+                                      );
+                                      setBanDurationMin(null);
+                                      setConfirmBanId(p.id);
+                                    }}
+                                    aria-label={`${p.nickname} oyuncusunu odadan çıkar ve engelle`}
+                                    title="Odadan Çıkar ve Engelle"
+                                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-[11px] font-extrabold text-[#C81E3D] transition hover:bg-[#FFF0F3] dark:text-[#FB7185] dark:hover:bg-[#43121E]"
+                                  >
+                                    <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>Engelle</span>
+                                  </button>
+                                </div>
                               )}
                             </div>
+
+                            {!p.isModeratorPlayer && confirmRemoveId === p.id && (
+                              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FDF2F7] p-2.5 dark:bg-[#2B1422]">
+                                <span className="text-[11px] font-bold text-[#240B18] dark:text-[#FCEEF5]">
+                                  <strong>{p.nickname}</strong> odadan silinsin mi? (Engellenmez, isterse tekrar katılabilir)
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmRemoveId(null)}
+                                    className="min-h-[34px] rounded-lg bg-white px-3 text-[11px] font-bold text-[#5F2F48] dark:bg-[#200E19] dark:text-[#DAB5C9]"
+                                  >
+                                    Vazgeç
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setConfirmRemoveId(null);
+                                      soundEngine.playPop();
+                                      void onModAction({
+                                        kind: 'remove-player',
+                                        playerId: p.id,
+                                      });
+                                    }}
+                                    className="min-h-[34px] rounded-lg bg-[#C91868] px-3 text-[11px] font-extrabold text-white"
+                                  >
+                                    Evet, Çıkar
+                                  </button>
+                                </div>
+                              </div>
+                            )}
 
                             {!p.isModeratorPlayer && confirmBanId === p.id && (
                               <div className="mt-2.5 space-y-2 rounded-xl bg-[#FDF2F7] p-2.5 dark:bg-[#2B1422]">

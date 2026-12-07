@@ -152,6 +152,7 @@ export interface RoomBroadcaster {
   onChatCleared?: () => void;
   onChatDeleted?: (messageId: string) => void;
   onPlayerAdmitted?: (waitingId: string, payload: { playerId: string; reconnectToken: string }) => void;
+  onPlayerRemoved?: (playerId: string) => void;
   onPlayerBanned?: (
     playerId: string,
     ipHash: string,
@@ -1400,6 +1401,37 @@ export class RoomManager {
         }
         this.broadcaster.onStateChanged();
         return { ok: true };
+      }
+
+      case 'remove-player': {
+        const player = this.players.get(action.playerId);
+        if (!player) {
+          return { ok: false, message: 'Oyuncu bulunamadı.' };
+        }
+        if (player.isModeratorPlayer) {
+          return { ok: false, message: 'Yönetici hesabı odadan silinemez.' };
+        }
+
+        for (let i = this.pendingModeration.length - 1; i >= 0; i--) {
+          if (this.pendingModeration[i]!.playerId === player.id) {
+            this.pendingModeration.splice(i, 1);
+          }
+        }
+        this.players.delete(player.id);
+
+        this.store.logAudit(
+          modSessionId,
+          'remove-player',
+          `${player.nickname} (${player.id}) engellenmeden odadan çıkarıldı`,
+          now
+        );
+        this.broadcaster.onPlayerRemoved?.(player.id);
+        this.saveSnapshot('remove-player', now);
+        this.broadcaster.onStateChanged();
+        return {
+          ok: true,
+          message: `${player.nickname} odadan çıkarıldı.`,
+        };
       }
 
       case 'kick-ban-player': {
