@@ -119,6 +119,153 @@ function formatTimeShort(ts: number): string {
   }
 }
 
+export function BannedPlayersSection({
+  activeBans,
+  serverNow,
+  onModAction,
+  defaultBanScope,
+  onChangeDefaultBanScope,
+}: {
+  activeBans: BanRecordPublic[];
+  serverNow: number;
+  onModAction: (action: ModActionInput) => Promise<unknown>;
+  defaultBanScope?: SecuritySettings['defaultBanScope'];
+  onChangeDefaultBanScope?: (scope: SecuritySettings['defaultBanScope']) => void;
+}) {
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+
+  return (
+    <section className="space-y-3 rounded-2xl border border-[#C91868]/20 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
+      <div>
+        <div className="flex items-center gap-2">
+          <Ban className="h-4 w-4 text-[#C81E3D] dark:text-[#FB7185]" aria-hidden="true" />
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
+            Engellenen Kişiler ({activeBans.length})
+          </h3>
+        </div>
+        <p className="mt-0.5 text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+          Engellenen kişilerin engelini buradan tek tıkla kaldırabilirsin.
+        </p>
+      </div>
+
+      {(onChangeDefaultBanScope || activeBans.length > 0) && (
+        <div className="space-y-2 rounded-xl border border-[#C91868]/12 bg-white p-3 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]">
+          {onChangeDefaultBanScope && defaultBanScope && (
+            <>
+              <label
+                htmlFor="sec-default-ban-scope"
+                className="block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
+              >
+                Varsayılan Engelleme Türü
+              </label>
+              <select
+                id="sec-default-ban-scope"
+                value={defaultBanScope}
+                onChange={(e) =>
+                  onChangeDefaultBanScope(e.target.value as SecuritySettings['defaultBanScope'])
+                }
+                className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2.5 text-xs font-extrabold text-[#C91868] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FF6BB0]"
+              >
+                <option value="device">Sadece Cihaz (Aynı Wi-Fi&apos;daki diğerlerini etkilemez)</option>
+                <option value="ip-and-device">Cihaz + İnternet (IP Adresi)</option>
+              </select>
+            </>
+          )}
+
+          {activeBans.length > 0 &&
+            (confirmClearAll ? (
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span className="text-[11px] font-bold text-[#240B18] dark:text-[#FCEEF5]">
+                  Tüm engeller kaldırılsın mı?
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmClearAll(false);
+                      soundEngine.playChime();
+                      void onModAction({ kind: 'clear-all-bans' });
+                    }}
+                    className="min-h-[36px] rounded-lg bg-[#C81E3D] px-3 text-xs font-extrabold text-white"
+                  >
+                    Evet, Kaldır
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearAll(false)}
+                    className="min-h-[36px] rounded-lg bg-[#FDF2F7] px-2.5 text-xs font-bold text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]"
+                  >
+                    İptal
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClearAll(true)}
+                className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#C81E3D]/30 bg-[#FFF0F3] px-3 text-xs font-extrabold text-[#C81E3D] transition hover:brightness-95 dark:border-[#FB7185]/35 dark:bg-[#43121E] dark:text-[#FDA4AF]"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Tüm Engelleri Temizle</span>
+              </button>
+            ))}
+        </div>
+      )}
+
+      {activeBans.length === 0 ? (
+        <div className="flex items-center gap-2 rounded-xl border border-[#0C7A4D]/25 bg-[#E6FAF1] px-3.5 py-3 text-xs font-bold text-[#06472C] dark:border-[#34D399]/30 dark:bg-[#0D3826] dark:text-[#6EE7B7]">
+          <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Şu anda engellenmiş kimse yok.</span>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {activeBans.map((ban) => (
+            <div
+              key={ban.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C91868]/15 bg-white px-3 py-2.5 dark:border-[#FF6BB0]/18 dark:bg-[#200E19]"
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+                    {ban.nickname ? ban.nickname : 'İsimsiz / Bağlantı'}
+                  </span>
+                  <span className="rounded-md bg-[#FCE9F2] px-2 py-0.5 text-[10px] font-extrabold text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]">
+                    {formatBanScope(ban.scope)}
+                  </span>
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                      ban.expiresAt === null
+                        ? 'bg-[#FFF0F3] text-[#C81E3D] dark:bg-[#43121E] dark:text-[#FDA4AF]'
+                        : 'bg-[#FFF8EB] text-[#78350F] dark:bg-[#3B2609] dark:text-[#FCD34D]'
+                    }`}
+                  >
+                    {formatBanExpiry(ban, serverNow)}
+                  </span>
+                </div>
+                <p className="text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+                  {ban.reason}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playChime();
+                  void onModAction({ kind: 'unban-record', banId: ban.id });
+                }}
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-[#0C7A4D]/35 bg-[#E6FAF1] px-2.5 text-xs font-extrabold text-[#06472C] transition hover:brightness-95 dark:border-[#34D399]/35 dark:bg-[#0D3826] dark:text-[#6EE7B7]"
+              >
+                <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Engeli Kaldır</span>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPanelProps) {
   const mod = roomState.mod;
   const [newWord, setNewWord] = useState('');
@@ -126,7 +273,6 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
   const [entryPinDraft, setEntryPinDraft] = useState('');
   const [entryPinCopied, setEntryPinCopied] = useState(false);
   const [entryPinHidden, setEntryPinHidden] = useState(false);
-  const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [confirmResetSec, setConfirmResetSec] = useState(false);
   const [showAuditLogs, setShowAuditLogs] = useState(false);
 
@@ -821,130 +967,13 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
       </section>
 
       {/* 5. Engellenen Kişiler */}
-      <section className="space-y-3 rounded-2xl border border-[#C91868]/20 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">
-        <div>
-          <div className="flex items-center gap-2">
-            <Ban className="h-4 w-4 text-[#C81E3D] dark:text-[#FB7185]" aria-hidden="true" />
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
-              Engellenen Kişiler ({activeBans.length})
-            </h3>
-          </div>
-          <p className="mt-0.5 text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
-            Senin kendi cihazın ve yönetici oturumun her zaman korunur; buradan tek tıkla engel kaldırabilirsin.
-          </p>
-        </div>
-
-        <div className="space-y-2 rounded-xl border border-[#C91868]/12 bg-white p-3 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]">
-          <label
-            htmlFor="sec-default-ban-scope"
-            className="block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
-          >
-            Varsayılan Engelleme Türü
-          </label>
-          <select
-            id="sec-default-ban-scope"
-            value={sec.defaultBanScope}
-            onChange={(e) =>
-              patchSecurity({
-                defaultBanScope: e.target.value as SecuritySettings['defaultBanScope'],
-              })
-            }
-            className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2.5 text-xs font-extrabold text-[#C91868] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FF6BB0]"
-          >
-            <option value="device">Sadece Cihaz (Aynı Wi-Fi&apos;daki diğerlerini etkilemez)</option>
-            <option value="ip-and-device">Cihaz + İnternet (IP Adresi)</option>
-          </select>
-
-          {activeBans.length > 0 &&
-            (confirmClearAll ? (
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] font-bold text-[#240B18] dark:text-[#FCEEF5]">
-                  Tüm engeller kaldırılsın mı?
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setConfirmClearAll(false);
-                      soundEngine.playChime();
-                      void onModAction({ kind: 'clear-all-bans' });
-                    }}
-                    className="min-h-[36px] rounded-lg bg-[#C81E3D] px-3 text-xs font-extrabold text-white"
-                  >
-                    Evet, Kaldır
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmClearAll(false)}
-                    className="min-h-[36px] rounded-lg bg-[#FDF2F7] px-2.5 text-xs font-bold text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]"
-                  >
-                    İptal
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmClearAll(true)}
-                className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#C81E3D]/30 bg-[#FFF0F3] px-3 text-xs font-extrabold text-[#C81E3D] transition hover:brightness-95 dark:border-[#FB7185]/35 dark:bg-[#43121E] dark:text-[#FDA4AF]"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Tüm Engelleri Temizle</span>
-              </button>
-            ))}
-        </div>
-
-        {activeBans.length === 0 ? (
-          <div className="flex items-center gap-2 rounded-xl border border-[#0C7A4D]/25 bg-[#E6FAF1] px-3.5 py-3 text-xs font-bold text-[#06472C] dark:border-[#34D399]/30 dark:bg-[#0D3826] dark:text-[#6EE7B7]">
-            <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Şu anda engellenmiş kimse yok.</span>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {activeBans.map((ban) => (
-              <div
-                key={ban.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C91868]/15 bg-white px-3 py-2.5 dark:border-[#FF6BB0]/18 dark:bg-[#200E19]"
-              >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
-                      {ban.nickname ? ban.nickname : 'İsimsiz / Bağlantı'}
-                    </span>
-                    <span className="rounded-md bg-[#FCE9F2] px-2 py-0.5 text-[10px] font-extrabold text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]">
-                      {formatBanScope(ban.scope)}
-                    </span>
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
-                        ban.expiresAt === null
-                          ? 'bg-[#FFF0F3] text-[#C81E3D] dark:bg-[#43121E] dark:text-[#FDA4AF]'
-                          : 'bg-[#FFF8EB] text-[#78350F] dark:bg-[#3B2609] dark:text-[#FCD34D]'
-                      }`}
-                    >
-                      {formatBanExpiry(ban, serverNow)}
-                    </span>
-                  </div>
-                  <p className="text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
-                    {ban.reason}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playChime();
-                    void onModAction({ kind: 'unban-record', banId: ban.id });
-                  }}
-                  className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-[#0C7A4D]/35 bg-[#E6FAF1] px-2.5 text-xs font-extrabold text-[#06472C] transition hover:brightness-95 dark:border-[#34D399]/35 dark:bg-[#0D3826] dark:text-[#6EE7B7]"
-                >
-                  <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Kaldır</span>
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      <BannedPlayersSection
+        activeBans={activeBans}
+        serverNow={serverNow}
+        onModAction={onModAction}
+        defaultBanScope={sec.defaultBanScope}
+        onChangeDefaultBanScope={(scope) => patchSecurity({ defaultBanScope: scope })}
+      />
 
       {/* 6. Son İşlem Geçmişi */}
       <section className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-3 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">

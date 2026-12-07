@@ -31,7 +31,7 @@ import {
   type RoomPublicState,
 } from '@yilbasi/shared';
 import { GameSettingsPanel } from './GameSettingsPanel.js';
-import { SecurityPanel } from './SecurityPanel.js';
+import { BannedPlayersSection, SecurityPanel } from './SecurityPanel.js';
 import { TikTokIcon } from './TikTokLiveFloat.js';
 import { VipAvatarBadge } from './ui/VipAvatarBadge.js';
 import { soundEngine } from '../lib/soundEngine.js';
@@ -901,6 +901,13 @@ export function ModeratorDrawer({
                       </div>
                     )}
                   </section>
+
+                  {/* Engellenen Kişiler */}
+                  <BannedPlayersSection
+                    activeBans={roomState.mod.activeBans ?? []}
+                    serverNow={serverNow}
+                    onModAction={onModAction}
+                  />
                 </div>
               )}
 
