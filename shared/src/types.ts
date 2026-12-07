@@ -511,7 +511,7 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
   maxConnectionsPerIp: 10,
   botGuardEnabled: true,
   minFormFillMs: 600,
-  bruteForceEnabled: true,
+  bruteForceEnabled: false,
   bruteForceMaxAttempts: 5,
   bruteForceLockMinutes: 15,
 

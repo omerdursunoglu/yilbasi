@@ -68,6 +68,8 @@ export class PersistenceStore {
     const colNames = new Set(columns.map((c) => c.name));
     if (!colNames.has('scope')) {
       this.db.exec("ALTER TABLE bans ADD COLUMN scope TEXT NOT NULL DEFAULT 'ip-and-device'");
+      // Eski hatalı engelleme sisteminden kalan ve tüm cihazları kilitleyebilen proxy IP banlarını tek seferlik temizle
+      this.db.exec('DELETE FROM bans');
     }
     if (!colNames.has('banned_by')) {
       this.db.exec('ALTER TABLE bans ADD COLUMN banned_by TEXT');

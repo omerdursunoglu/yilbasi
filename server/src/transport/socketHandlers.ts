@@ -96,14 +96,32 @@ export function attachSocketHandlers(
     return false;
   }
 
+  function isPrivateOrLoopbackIp(ip: string): boolean {
+    const clean = ip.replace(/^::ffff:/, '');
+    return (
+      clean === '127.0.0.1' ||
+      clean === '::1' ||
+      clean.startsWith('10.') ||
+      clean.startsWith('192.168.') ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(clean)
+    );
+  }
+
   function resolveSocketIp(socket: Socket): string {
-    if (config.trustProxy) {
+    const rawIp = socket.handshake.address || '127.0.0.1';
+    const shouldUseForwarded =
+      config.trustProxy || (config.nodeEnv === 'production' && isPrivateOrLoopbackIp(rawIp));
+    if (shouldUseForwarded) {
+      const cfIp = socket.handshake.headers['cf-connecting-ip'];
+      if (typeof cfIp === 'string' && cfIp.trim().length > 0) {
+        return cfIp.trim();
+      }
       const xff = socket.handshake.headers['x-forwarded-for'];
       if (typeof xff === 'string' && xff.length > 0) {
         return xff.split(',')[0]!.trim();
       }
     }
-    return socket.handshake.address || '127.0.0.1';
+    return rawIp;
   }
 
   io.use((socket, next) => {

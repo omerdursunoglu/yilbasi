@@ -13,8 +13,35 @@ import { PersistenceStore } from '../persistence/sqlite.js';
 
 export const MOD_COOKIE_NAME = 'yilbasi_mod_token';
 
-export function extractClientIp(req: FastifyRequest): string {
-  return req.ip || req.socket.remoteAddress || '127.0.0.1';
+function isPrivateOrLoopbackIp(ip: string): boolean {
+  const clean = ip.replace(/^::ffff:/, '');
+  return (
+    clean === '127.0.0.1' ||
+    clean === '::1' ||
+    clean.startsWith('10.') ||
+    clean.startsWith('192.168.') ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(clean)
+  );
+}
+
+export function extractClientIp(
+  req: FastifyRequest,
+  options: { trustProxy?: boolean; isProd?: boolean } = {}
+): string {
+  const rawIp = req.ip || req.socket.remoteAddress || '127.0.0.1';
+  const shouldUseForwarded =
+    options.trustProxy || (options.isProd && isPrivateOrLoopbackIp(rawIp));
+  if (shouldUseForwarded) {
+    const cfIp = req.headers['cf-connecting-ip'];
+    if (typeof cfIp === 'string' && cfIp.trim().length > 0) {
+      return cfIp.trim();
+    }
+    const xff = req.headers['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.length > 0) {
+      return xff.split(',')[0]!.trim();
+    }
+  }
+  return rawIp;
 }
 
 export function extractModeratorTokenFromRequest(req: FastifyRequest): string | null {
@@ -47,7 +74,10 @@ export function registerHttpRoutes(
   });
 
   app.get('/api/bootstrap', async (req) => {
-    const ip = extractClientIp(req);
+    const ip = extractClientIp(req, {
+      trustProxy: config.trustProxy,
+      isProd: config.nodeEnv === 'production',
+    });
     const ipHash = hashIp(ip, config.jwtSecret);
     const token = extractModeratorTokenFromRequest(req);
     const modSession = verifyModeratorToken(token, config.jwtSecret);
@@ -64,7 +94,10 @@ export function registerHttpRoutes(
   });
 
   app.post('/api/mod/login', async (req, reply) => {
-    const ip = extractClientIp(req);
+    const ip = extractClientIp(req, {
+      trustProxy: config.trustProxy,
+      isProd: config.nodeEnv === 'production',
+    });
     const ipHash = hashIp(ip, config.jwtSecret);
 
     if (!httpLimiter.allow(`mod-login:${ipHash}`)) {

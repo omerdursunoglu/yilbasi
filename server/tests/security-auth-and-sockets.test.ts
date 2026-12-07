@@ -109,8 +109,29 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     expect(unauthPanic.code).toBe('UNAUTHORIZED');
   });
 
-  it('5 hatalı moderatör giriş denemesinde IP 15 dakika kilitlenir', async () => {
-    const { baseUrl } = await bootTestServer();
+  it('Varsayılan olarak PIN deneme limiti kapalıdır; açıldığında 5 hatalı denemede IP kilitlenir', async () => {
+    const { baseUrl, room } = await bootTestServer();
+
+    // Varsayılan durumda 6 hatalı deneme bile kilitlememeli
+    for (let i = 1; i <= 6; i++) {
+      const res = await fetch(`${baseUrl}/api/mod/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: 'wrong-pin-attempt' }),
+      });
+      expect(res.status).toBe(401);
+      const body = (await res.json()) as { message?: string };
+      expect(body.message).toBe('Hatalı moderatör PIN kodu.');
+    }
+
+    // Güvenlik panelinden bruteForceEnabled açıldığında 5 denemede kilitlenmeli
+    room.handleModAction(
+      {
+        kind: 'update-security-settings',
+        settings: { bruteForceEnabled: true, bruteForceMaxAttempts: 5, bruteForceLockMinutes: 15 },
+      },
+      'mod-test'
+    );
 
     for (let i = 1; i <= 4; i++) {
       const res = await fetch(`${baseUrl}/api/mod/login`, {
