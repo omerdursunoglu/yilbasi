@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { Home, Medal, Sparkles, Trophy } from 'lucide-react';
 import type { ModActionInput, PodiumSummary } from '@yilbasi/shared';
-import { BorderBeam } from './ui/BorderBeam.js';
 import { VipAvatarBadge } from './ui/VipAvatarBadge.js';
 import { NumberTicker } from './ui/NumberTicker.js';
 import { soundEngine } from '../lib/soundEngine.js';
@@ -26,39 +25,37 @@ export function PodiumView({ podium, isMod, onModAction }: PodiumViewProps) {
   }, [podium.finishedAt]);
 
   return (
-    <div className="pink-stage-card relative space-y-6 overflow-hidden rounded-3xl p-6 text-center sm:p-8">
-      <BorderBeam colorFrom="#EC5298" colorTo="#C5DF3A" durationSec={6} />
-
-      <div className="relative z-10">
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#C5DF3A] px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.14em] text-[#1A2603]">
-          <Trophy className="h-4 w-4" aria-hidden="true" />
-          <span>OYUN PODYUMU</span>
+    <div className="stage-surface space-y-6 rounded-[28px] p-6 text-center sm:p-8">
+      <div>
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#C5DF3A] px-3.5 py-1 text-xs font-extrabold text-[#1A2603]">
+          <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Oyun Podyumu</span>
         </div>
-        <h2 className="font-display mt-3 text-2xl font-extrabold text-[#240B18] sm:text-4xl">
+        <h2 className="font-display mt-3 text-2xl font-extrabold text-[#240B18] sm:text-3xl">
           {podium.gameTitle} Tamamlandı
         </h2>
       </div>
 
       {/* İlk 3 Podyumu */}
-      <div className="relative z-10 grid gap-3 sm:grid-cols-3 sm:items-end">
+      <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
         {podium.top3.map((entry) => {
           const isFirst = entry.rank === 1;
           const isSecond = entry.rank === 2;
           return (
             <div
               key={entry.playerId}
-              className={`flex flex-col items-center rounded-2xl border-2 p-5 ${
+              className={`flex flex-col items-center rounded-2xl p-5 ${
                 isFirst
-                  ? 'border-[#D99B00] bg-[#FFF5D6] sm:order-2 sm:py-7'
+                  ? 'bg-[#FFF5D6] sm:order-2 sm:py-7'
                   : isSecond
-                    ? 'border-[#94A3B8] bg-[#F1F5F9] sm:order-1'
-                    : 'border-[#C27838] bg-[#FDF1E6] sm:order-3'
+                    ? 'bg-[#F1F5F9] sm:order-1'
+                    : 'bg-[#FDF1E6] sm:order-3'
               }`}
             >
-              <div className="mb-3 flex items-center gap-2">
+              <div className="mb-3 flex items-center gap-1.5">
                 <Medal
                   aria-hidden="true"
-                  className={`h-5 w-5 ${
+                  className={`h-4 w-4 ${
                     isFirst
                       ? 'text-[#B45309]'
                       : isSecond
@@ -66,7 +63,7 @@ export function PodiumView({ podium, isMod, onModAction }: PodiumViewProps) {
                         : 'text-[#9A3412]'
                   }`}
                 />
-                <span className="font-scoreboard text-xs font-extrabold uppercase tracking-wider text-[#5F2F48]">
+                <span className="font-scoreboard text-xs font-extrabold text-[#5F2F48]">
                   {entry.rank}. Sıra
                 </span>
               </div>
@@ -89,7 +86,7 @@ export function PodiumView({ podium, isMod, onModAction }: PodiumViewProps) {
                       : 'text-[#7C3F0E]'
                 }`}
               >
-                <NumberTicker value={entry.score} /> puan
+                <NumberTicker value={entry.score} /> p
               </div>
             </div>
           );
@@ -97,20 +94,20 @@ export function PodiumView({ podium, isMod, onModAction }: PodiumViewProps) {
       </div>
 
       {podium.f1PointsAwarded.length > 0 && (
-        <div className="relative z-10 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-4 text-left">
-          <h3 className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-[#5F2F48]">
-            Genel Sıralamaya Eklenen Derece Puanları
+        <div className="rounded-2xl bg-[#FDF2F7] p-4 text-left">
+          <h3 className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-[#7D4B65]">
+            Genel Sıralamaya Eklenen Puanlar
           </h3>
           <div className="flex flex-wrap gap-2">
             {podium.f1PointsAwarded.map((item) => (
               <span
                 key={item.playerId}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C91868]/15 bg-white px-3 py-1.5 text-xs"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs"
               >
-                <span className="font-scoreboard font-bold text-[#5F2F48]">{item.rank}.</span>
+                <span className="font-scoreboard font-bold text-[#7D4B65]">{item.rank}.</span>
                 <span className="font-extrabold text-[#240B18]">{item.nickname}</span>
                 <span className="font-scoreboard font-extrabold text-[#0C7A4D]">
-                  +{item.f1Points} puan
+                  +{item.f1Points}p
                 </span>
               </span>
             ))}
@@ -125,13 +122,13 @@ export function PodiumView({ podium, isMod, onModAction }: PodiumViewProps) {
             soundEngine.playPop();
             void onModAction({ kind: 'back-to-lobby' });
           }}
-          className="relative z-10 inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-[#C91868] px-6 text-sm font-extrabold uppercase tracking-wider text-white shadow-md transition hover:bg-[#AD1258] active:scale-95"
+          className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-[#C91868] px-6 text-sm font-extrabold text-white transition hover:bg-[#B0145A] active:scale-95"
         >
           <Home className="h-4 w-4" aria-hidden="true" />
-          <span>Lobiye Dön &amp; Yeni Oyun Seç</span>
+          <span>Lobiye Dön</span>
         </button>
       ) : (
-        <div className="relative z-10 inline-flex items-center gap-2 rounded-2xl border border-[#C91868]/20 bg-[#FDF0F6] px-4 py-2.5 text-xs font-bold text-[#5F2F48]">
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#FDF2F7] px-4 py-2 text-xs font-bold text-[#5F2F48]">
           <Sparkles className="h-4 w-4 text-[#C91868]" aria-hidden="true" />
           <span>Ece yeni oyunu seçtiğinde sahne otomatik açılacak.</span>
         </div>

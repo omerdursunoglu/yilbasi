@@ -52,20 +52,15 @@ export function WhoAmongUsView({
     : state.candidates;
 
   return (
-    <div className="pink-stage-card space-y-6 rounded-3xl p-5 sm:p-8">
-      <div className="space-y-1.5 border-b border-[#C91868]/12 pb-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#9A4D00]">
-            <ScanEye className="h-4 w-4 text-[#C91868]" aria-hidden="true" />
-            <span>Bizden Kim? • Canlı Oylama</span>
-          </div>
-          <span className="font-scoreboard rounded-xl bg-[#FDF0F6] px-2.5 py-1 text-xs font-extrabold text-[#5F2F48]">
-            Soru {state.roundNumber} / {state.totalRounds}
-          </span>
+    <div className="stage-surface space-y-6 rounded-[28px] p-5 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF3D4] px-3 py-1 text-xs font-extrabold text-[#9A4D00]">
+          <ScanEye className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Bizden Kim?</span>
         </div>
-        <p className="text-xs font-semibold text-[#7D4B65]">
-          Çoğunluğun seçtiği ismi yakala, puanları topla.
-        </p>
+        <span className="font-scoreboard rounded-full bg-[#FDF2F7] px-3 py-1 text-xs font-extrabold text-[#5F2F48]">
+          {state.roundNumber} / {state.totalRounds}
+        </span>
       </div>
 
       <RoundTimerBar
@@ -94,7 +89,7 @@ export function WhoAmongUsView({
                   value={candSearch}
                   onChange={(e) => setCandSearch(e.target.value)}
                   placeholder="İsim ara..."
-                  className="min-h-[44px] w-48 rounded-xl border-2 border-[#C91868]/20 bg-white pl-8 pr-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65]"
+                  className="candy-input min-h-[40px] w-48 rounded-xl pl-8 pr-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65]"
                 />
               </div>
             </div>
@@ -116,10 +111,10 @@ export function WhoAmongUsView({
                       candidateId: cand.id,
                     });
                   }}
-                  className={`flex min-h-[56px] items-center gap-2.5 rounded-2xl border-2 px-3 text-left text-sm font-extrabold transition active:scale-[0.97] sm:text-base ${
+                  className={`flex min-h-[54px] items-center gap-2.5 rounded-2xl px-3 text-left text-sm font-extrabold transition active:scale-[0.97] sm:text-base ${
                     isMine
-                      ? 'border-[#C91868] bg-[#FCE9F2] text-[#C91868]'
-                      : 'border-[#C91868]/15 bg-white text-[#240B18] hover:border-[#C91868]/55 hover:bg-[#FFF5F9]'
+                      ? 'bg-[#FCE2EE] text-[#C91868] ring-2 ring-[#C91868]'
+                      : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE]'
                   } disabled:cursor-default`}
                 >
                   <VipAvatarBadge nickname={cand.nickname} isMe={isMine} size="sm" />
@@ -130,7 +125,7 @@ export function WhoAmongUsView({
           </div>
           {state.myVoteTargetId && (
             <p className="text-center text-xs font-extrabold text-[#0C7A4D]">
-              Oyun kaydedildi! ({state.votedPlayerIds.length} kişi oy verdi)
+              Oyun kaydedildi ({state.votedPlayerIds.length} kişi oy verdi)
             </p>
           )}
         </div>
@@ -143,10 +138,8 @@ export function WhoAmongUsView({
             return (
               <div
                 key={item.candidateId}
-                className={`rounded-2xl border-2 p-4 ${
-                  isWin
-                    ? 'border-[#C91868] bg-[#FCE9F2]'
-                    : 'border-[#C91868]/15 bg-white'
+                className={`rounded-2xl p-4 ${
+                  isWin ? 'bg-[#FCE2EE]' : 'bg-[#FDF2F7]'
                 }`}
               >
                 <div className="flex items-center justify-between text-sm font-extrabold sm:text-base">
@@ -157,7 +150,7 @@ export function WhoAmongUsView({
                     {item.votes} oy ({item.percentage}%)
                   </span>
                 </div>
-                <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#FDF0F6]">
+                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white">
                   <div
                     className="h-full w-full origin-left rounded-full transition-transform duration-500"
                     style={{
@@ -171,7 +164,7 @@ export function WhoAmongUsView({
           })}
 
           {state.reveal.winners.length > 0 && (
-            <div className="rounded-2xl border border-[#0C7A4D]/35 bg-[#E6FAF1] p-3.5">
+            <div className="rounded-2xl bg-[#DDF6EB] p-4">
               <div className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#06472C]">
                 Çoğunluğu Yakalayanlar
               </div>
@@ -179,7 +172,7 @@ export function WhoAmongUsView({
                 {state.reveal.winners.map((w) => (
                   <span
                     key={w.playerId}
-                    className="rounded-xl border border-[#0C7A4D]/20 bg-white px-2.5 py-1 text-xs font-extrabold text-[#240B18]"
+                    className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#240B18]"
                   >
                     {w.nickname} <strong className="font-scoreboard text-[#0C7A4D]">+{w.points}p</strong>
                   </span>

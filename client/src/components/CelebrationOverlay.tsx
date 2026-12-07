@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
 import { PartyPopper, X } from 'lucide-react';
-import { BorderBeam } from './ui/BorderBeam.js';
 import { soundEngine } from '../lib/soundEngine.js';
 
 interface CelebrationOverlayProps {
@@ -67,32 +66,30 @@ export function CelebrationOverlay({
       onClick={(e) => {
         if (e.target === e.currentTarget) onDismissLocal();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#240B18]/55 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#240B18]/45 p-4 backdrop-blur-md"
     >
       <motion.div
-        initial={{ scale: 0.94, opacity: 0 }}
+        initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        className="pink-stage-card relative w-full max-w-md overflow-hidden rounded-3xl p-7 text-center"
+        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        className="stage-surface relative w-full max-w-md rounded-[28px] p-8 text-center"
       >
-        <BorderBeam colorFrom="#EC5298" colorTo="#C5DF3A" durationSec={5} />
-
         <button
           ref={closeBtnRef}
           type="button"
           onClick={onDismissLocal}
           aria-label="Kutlama ekranını kapat"
-          className="absolute right-3 top-3 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#5F2F48] transition hover:bg-[#FCE9F2] hover:text-[#240B18]"
+          className="absolute right-4 top-4 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-[#FDF2F7] text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18]"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FCE9F2] text-[#C91868]">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FCE6F0] text-[#C91868]">
           <PartyPopper className="h-8 w-8" aria-hidden="true" />
         </div>
 
         <h2 id="celebration-title" className="font-display text-3xl font-extrabold text-[#C91868]">
-          MUTLU YILLAR 2027
+          Mutlu Yıllar 2027
         </h2>
         <p className="mt-3 text-sm font-semibold leading-relaxed text-[#5F2F48]">
           Tüm dileklerinin gerçeğe dönüştüğü, sağlık, şans ve neşe dolu harika bir 2027 olsun!
@@ -105,7 +102,7 @@ export function CelebrationOverlay({
               soundEngine.playPop();
               onDismissLocal();
             }}
-            className="min-h-[46px] rounded-2xl bg-[#C91868] px-6 text-sm font-extrabold uppercase tracking-wide text-white shadow-sm transition hover:bg-[#AD1258] active:scale-95"
+            className="min-h-[46px] rounded-2xl bg-[#C91868] px-6 text-sm font-extrabold text-white transition hover:bg-[#B0145A] active:scale-95"
           >
             Sahneye Devam Et
           </button>
@@ -116,7 +113,7 @@ export function CelebrationOverlay({
                 soundEngine.playPop();
                 onClearGlobal();
               }}
-              className="min-h-[46px] rounded-2xl border border-[#C91868]/20 bg-[#FDF0F6] px-4 text-xs font-extrabold text-[#240B18] transition hover:border-[#C91868]"
+              className="min-h-[46px] rounded-2xl bg-[#FDF2F7] px-4 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE]"
             >
               Herkesten Kapat
             </button>

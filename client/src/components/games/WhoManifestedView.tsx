@@ -92,22 +92,17 @@ export function WhoManifestedView({
     : candidates;
 
   return (
-    <div className="pink-stage-card space-y-6 rounded-3xl p-5 sm:p-8">
-      <div className="space-y-1.5 border-b border-[#C91868]/12 pb-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#9F1254]">
-            <Sparkles className="h-4 w-4 text-[#C91868]" aria-hidden="true" />
-            <span>Bu Dilek Kimin?</span>
-          </div>
-          {state.currentManifest && (
-            <span className="font-scoreboard rounded-xl bg-[#FDF0F6] px-2.5 py-1 text-xs font-extrabold text-[#5F2F48]">
-              Dilek {state.currentManifest.index} / {state.currentManifest.total}
-            </span>
-          )}
+    <div className="stage-surface space-y-6 rounded-[28px] p-5 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FAE4EE] px-3 py-1 text-xs font-extrabold text-[#9F1254]">
+          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Bu Dilek Kimin?</span>
         </div>
-        <p className="text-xs font-semibold text-[#7D4B65]">
-          2027 dileğini anonim yaz; kimsenin yakalayamadığı dilek +120 gizem bonusu alır.
-        </p>
+        {state.currentManifest && (
+          <span className="font-scoreboard rounded-full bg-[#FDF2F7] px-3 py-1 text-xs font-extrabold text-[#5F2F48]">
+            {state.currentManifest.index} / {state.currentManifest.total}
+          </span>
+        )}
       </div>
 
       <RoundTimerBar
@@ -144,13 +139,13 @@ export function WhoManifestedView({
                   if (error) setError(null);
                 }}
                 placeholder="2027 dileğini anonim olarak buraya yaz..."
-                className="w-full rounded-2xl border-2 border-[#C91868]/20 bg-white p-4 text-base font-semibold text-[#240B18] placeholder:text-[#7D4B65]/75 focus:border-[#C91868]"
+                className="candy-input w-full rounded-2xl p-4 text-base font-semibold text-[#240B18] placeholder:text-[#7D4B65]/70"
               />
               {error && (
                 <div
                   id="manifest-error"
                   role="alert"
-                  className="flex items-center gap-2 rounded-2xl border border-[#C81E3D]/35 bg-[#FFF0F3] px-3 py-2 text-xs font-bold text-[#9F1239]"
+                  className="flex items-center gap-2 rounded-2xl bg-[#FFF0F3] px-3.5 py-2.5 text-xs font-bold text-[#9F1239]"
                 >
                   <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{error}</span>
@@ -159,29 +154,27 @@ export function WhoManifestedView({
               <button
                 type="submit"
                 disabled={submitting || isAfk || isPaused}
-                className="min-h-[52px] w-full rounded-2xl bg-[#C91868] px-5 text-sm font-extrabold uppercase tracking-wider text-white shadow-sm transition hover:bg-[#AD1258] active:scale-[0.98] disabled:opacity-45"
+                className="min-h-[52px] w-full rounded-2xl bg-[#C91868] px-5 text-sm font-extrabold text-white transition hover:bg-[#B0145A] active:scale-[0.98] disabled:opacity-45"
               >
                 {submitting ? 'Gönderiliyor...' : 'Anonim Dileği Gönder'}
               </button>
             </form>
           ) : (
-            <div className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-5 text-center">
+            <div className="rounded-2xl bg-[#FDF2F7] p-5 text-center">
               <div className="text-sm font-extrabold text-[#C91868]">
-                {state.myManifestStatus === 'pending-mod' &&
-                  'Dileğin Ece’nin Güvenli Mod onayında...'}
-                {state.myManifestStatus === 'approved' && 'Dileğin onaylandı ve havuza girdi.'}
-                {state.myManifestStatus === 'rejected' &&
-                  'Bu içerik moderatör tarafından reddedildi.'}
+                {state.myManifestStatus === 'pending-mod' && 'Dileğin Ece’nin onayında...'}
+                {state.myManifestStatus === 'approved' && 'Dileğin havuza eklendi.'}
+                {state.myManifestStatus === 'rejected' && 'Bu içerik moderatör tarafından reddedildi.'}
               </div>
               {state.myManifestText && (
                 <p className="mt-2.5 text-base font-bold italic text-[#240B18]">
                   &ldquo;{state.myManifestText}&rdquo;
                 </p>
               )}
-              <p className="font-scoreboard mt-3 text-xs font-bold text-[#5F2F48]">
-                Gönderen: {state.submittedPlayerIds.length} kişi
+              <p className="font-scoreboard mt-3 text-xs font-bold text-[#7D4B65]">
+                {state.submittedPlayerIds.length} kişi gönderdi
                 {state.pendingModerationCount > 0 &&
-                  ` • Onay bekleyen: ${state.pendingModerationCount}`}
+                  ` • ${state.pendingModerationCount} onay bekliyor`}
               </p>
             </div>
           )}
@@ -190,11 +183,8 @@ export function WhoManifestedView({
 
       {(state.phase === 'guessing' || state.phase === 'reveal') && state.currentManifest && (
         <div className="space-y-5">
-          <div className="rounded-2xl border-2 border-[#C91868]/25 bg-[#FDF0F6] p-6 text-center">
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#C91868]">
-              Anonim 2027 Dileği
-            </span>
-            <p className="font-display mt-3 text-2xl font-extrabold leading-snug text-[#240B18] sm:text-3xl">
+          <div className="rounded-2xl bg-[#FDF2F7] p-6 text-center">
+            <p className="font-display text-2xl font-extrabold leading-snug text-[#240B18] sm:text-3xl">
               &ldquo;{state.currentManifest.text}&rdquo;
             </p>
           </div>
@@ -202,8 +192,8 @@ export function WhoManifestedView({
           {state.phase === 'guessing' && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-extrabold uppercase tracking-wider text-[#5F2F48]">
-                  Sence bunu odadaki kim yazdı?
+                <p className="text-xs font-extrabold uppercase tracking-wider text-[#7D4B65]">
+                  Bunu kim yazdı?
                 </p>
                 {candidates.length > 9 && (
                   <div className="relative">
@@ -217,7 +207,7 @@ export function WhoManifestedView({
                       value={candSearch}
                       onChange={(e) => setCandSearch(e.target.value)}
                       placeholder="İsim ara..."
-                      className="min-h-[44px] w-44 rounded-xl border-2 border-[#C91868]/20 bg-white pl-8 pr-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65]"
+                      className="candy-input min-h-[40px] w-44 rounded-xl pl-8 pr-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65]"
                     />
                   </div>
                 )}
@@ -240,10 +230,10 @@ export function WhoManifestedView({
                           authorId: cand.id,
                         });
                       }}
-                      className={`flex min-h-[54px] items-center gap-2.5 rounded-2xl border-2 px-3 text-left text-sm font-extrabold transition active:scale-[0.97] ${
+                      className={`flex min-h-[54px] items-center gap-2.5 rounded-2xl px-3 text-left text-sm font-extrabold transition active:scale-[0.97] sm:text-base ${
                         isMine
-                          ? 'border-[#C91868] bg-[#FCE9F2] text-[#C91868]'
-                          : 'border-[#C91868]/15 bg-white text-[#240B18] hover:border-[#C91868]/55 hover:bg-[#FFF5F9]'
+                          ? 'bg-[#FCE2EE] text-[#C91868] ring-2 ring-[#C91868]'
+                          : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE]'
                       } disabled:cursor-default`}
                     >
                       <VipAvatarBadge nickname={cand.nickname} isMe={isMine} size="sm" />
@@ -254,7 +244,7 @@ export function WhoManifestedView({
               </div>
               {state.myVoteAuthorId && (
                 <p className="text-center text-xs font-extrabold text-[#0C7A4D]">
-                  Tahminin kaydedildi! ({state.votedPlayerIds.length} kişi oy verdi)
+                  Tahminin kaydedildi ({state.votedPlayerIds.length} kişi oy verdi)
                 </p>
               )}
             </>
@@ -262,42 +252,37 @@ export function WhoManifestedView({
 
           {state.phase === 'reveal' && state.reveal && (
             <div className="space-y-4">
-              <div className="space-y-2 rounded-2xl border-2 border-[#0C7A4D]/35 bg-[#E6FAF1] p-5 text-center">
+              <div className="space-y-1.5 rounded-2xl bg-[#DDF6EB] p-5 text-center">
                 <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#06472C]">
-                  <Eye className="h-4 w-4" aria-hidden="true" /> Gerçek Sahibi Açıklandı
+                  <Eye className="h-4 w-4" aria-hidden="true" /> Dileğin Sahibi
                 </div>
                 <div className="font-display text-3xl font-extrabold text-[#240B18]">
                   {state.reveal.authorNickname}
                 </div>
                 {state.reveal.mysteryBonusAwarded ? (
                   <p className="text-xs font-extrabold text-[#8C5A00]">
-                    Kimse yakalayamadı! {state.reveal.authorNickname} +120 Gizem Bonusu kaptı.
+                    Kimse yakalayamadı — +120 Gizem Bonusu!
                   </p>
                 ) : (
                   <p className="text-xs font-bold text-[#06472C]">
-                    {state.reveal.correctGuesserIds.length} kişi doğru tahmin ederek +100 puan aldı.
+                    {state.reveal.correctGuesserIds.length} kişi doğru bildi (+100p)
                   </p>
                 )}
               </div>
 
               {state.reveal.voteBreakdown.length > 0 && (
-                <div className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-4">
-                  <div className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#5F2F48]">
-                    Tahmin Dağılımı
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {state.reveal.voteBreakdown.map((vb) => (
-                      <span
-                        key={vb.candidateId}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#C91868]/15 bg-white px-3 py-1.5 text-xs"
-                      >
-                        <span className="font-extrabold text-[#240B18]">{vb.candidateNickname}</span>
-                        <span className="font-scoreboard font-extrabold text-[#C91868]">
-                          {vb.count} oy
-                        </span>
+                <div className="flex flex-wrap gap-2">
+                  {state.reveal.voteBreakdown.map((vb) => (
+                    <span
+                      key={vb.candidateId}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FDF2F7] px-3 py-1.5 text-xs"
+                    >
+                      <span className="font-extrabold text-[#240B18]">{vb.candidateNickname}</span>
+                      <span className="font-scoreboard font-extrabold text-[#C91868]">
+                        {vb.count} oy
                       </span>
-                    ))}
-                  </div>
+                    </span>
+                  ))}
                 </div>
               )}
             </div>

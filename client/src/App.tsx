@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { Ban, PauseCircle, WifiOff } from 'lucide-react';
+import { Ban, Crown, PauseCircle, RefreshCw, WifiOff } from 'lucide-react';
 import type { GameId } from '@yilbasi/shared';
 import { useGameClient } from './hooks/useGameClient.js';
 import { AuroraStage } from './components/ui/AuroraStage.js';
@@ -27,7 +27,7 @@ export function App() {
   const {
     roomState,
     connected,
-    bannedReason,
+    banState,
     toast,
     savedSession,
     serverNow,
@@ -42,6 +42,7 @@ export function App() {
     logoutModerator,
     startGame,
     sendModAction,
+    retryFromBan,
   } = useGameClient();
 
   const [stageEntered, setStageEntered] = useState(false);
@@ -124,10 +125,10 @@ export function App() {
   if (bannedReason) {
     return (
       <MotionConfig reducedMotion="user">
-        <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[#FCE9F2] p-6 text-center">
+        <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[#FBEAF2] p-6 text-center">
           <AuroraStage />
-          <div className="pink-stage-card relative z-10 max-w-md rounded-3xl border-[#C81E3D]/35 p-8">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FCE8EC] text-[#C81E3D]">
+          <div className="stage-surface relative z-10 max-w-md rounded-[28px] p-8">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F3] text-[#C81E3D]">
               <Ban className="h-7 w-7" aria-hidden="true" />
             </div>
             <h1 className="font-display text-2xl font-extrabold text-[#240B18]">
@@ -142,7 +143,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#FCE9F2] text-[#240B18]">
+      <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#FBEAF2] text-[#240B18]">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-[#C91868] focus:px-4 focus:py-2.5 focus:text-xs focus:font-extrabold focus:text-white"
@@ -177,7 +178,6 @@ export function App() {
           />
         )}
 
-        {/* Bildirim Toast */}
         {toast && (
           <div
             role="status"
@@ -185,14 +185,14 @@ export function App() {
             className="pointer-events-none fixed bottom-4 left-1/2 z-50 w-[92%] max-w-md -translate-x-1/2"
           >
             <div
-              className={`rounded-2xl border px-4 py-3 text-center text-xs font-extrabold shadow-xl backdrop-blur-xl sm:text-sm ${
+              className={`rounded-2xl px-4 py-3 text-center text-xs font-extrabold shadow-lg backdrop-blur-xl sm:text-sm ${
                 toast.type === 'error'
-                  ? 'border-[#C81E3D]/40 bg-[#FFF0F3]/96 text-[#9F1239]'
+                  ? 'bg-[#FFF0F3]/96 text-[#9F1239]'
                   : toast.type === 'warning'
-                    ? 'border-[#B45309]/40 bg-[#FFF8EB]/96 text-[#78350F]'
+                    ? 'bg-[#FFF8EB]/96 text-[#78350F]'
                     : toast.type === 'success'
-                      ? 'border-[#0C7A4D]/40 bg-[#E6FAF1]/96 text-[#06472C]'
-                      : 'border-[#C91868]/35 bg-[#FFF9FC]/96 text-[#240B18]'
+                      ? 'bg-[#E6FAF1]/96 text-[#06472C]'
+                      : 'bg-white/96 text-[#240B18]'
               }`}
             >
               {toast.text}
@@ -207,7 +207,7 @@ export function App() {
           {canAccessStage && !connected && (
             <div
               role="alert"
-              className="mb-4 flex items-center justify-center gap-2 rounded-2xl border border-[#C81E3D]/40 bg-[#FFF0F3] px-4 py-3 text-xs font-extrabold text-[#9F1239] sm:text-sm"
+              className="mb-4 flex items-center justify-center gap-2 rounded-2xl bg-[#FFF0F3] px-4 py-3 text-xs font-extrabold text-[#9F1239] sm:text-sm"
             >
               <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Sunucu bağlantısı koptu, yeniden bağlanılıyor...</span>
@@ -228,7 +228,7 @@ export function App() {
             roomState && (
               <>
                 {isMod && !isJoined && (
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#C91868]/25 bg-[#FFF9FC] px-4 py-2.5 text-xs">
+                  <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl bg-white/80 px-4 py-2.5 text-xs">
                     <span className="font-bold text-[#5F2F48]">
                       Yalnızca <strong className="text-[#C91868]">Yayıncı Kontrolü</strong> modundasın. Oyuncu olarak da katılmak istersen çıkış yapıp rumuz alabilirsin.
                     </span>
@@ -288,7 +288,7 @@ export function App() {
                         {roomState.isPaused && (
                           <div
                             role="status"
-                            className="flex items-center justify-center gap-2 rounded-2xl border border-[#C91868]/40 bg-[#FFF0F6] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[#9F1254] sm:text-sm"
+                            className="flex items-center justify-center gap-2 rounded-2xl bg-[#FFF0F6] px-4 py-3 text-xs font-extrabold text-[#9F1254] sm:text-sm"
                           >
                             <PauseCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                             <span>Yayın Duraklatıldı — Ece devam ettirdiğinde açılacak</span>

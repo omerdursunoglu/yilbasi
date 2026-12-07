@@ -25,8 +25,8 @@ function describeStep(game: GamePublicState): StepDescriptor {
           game.phase === 'question'
             ? 'Cevabı Aç'
             : isLast
-              ? 'Oyunu Bitir & Podyum'
-              : 'Sonraki Soruya Geç',
+              ? 'Oyunu Bitir'
+              : 'Sonraki Soru',
         isManual: game.endsAt == null,
         canMakeManual: game.endsAt != null,
         isFinished: game.phase === 'finished',
@@ -42,8 +42,8 @@ function describeStep(game: GamePublicState): StepDescriptor {
             : game.phase === 'guessing'
               ? 'Sahibini Aç'
               : isLast
-                ? 'Oyunu Bitir & Podyum'
-                : 'Sonraki Dileğe Geç',
+                ? 'Oyunu Bitir'
+                : 'Sonraki Dilek',
         isManual: game.endsAt == null,
         canMakeManual: game.endsAt != null,
         isFinished: game.phase === 'finished',
@@ -58,8 +58,8 @@ function describeStep(game: GamePublicState): StepDescriptor {
             : game.phase === 'review'
               ? 'Sonuçları Aç'
               : isLast
-                ? 'Oyunu Bitir & Podyum'
-                : 'Sonraki Tura Geç',
+                ? 'Oyunu Bitir'
+                : 'Sonraki Tur',
         isManual: game.endsAt == null,
         canMakeManual: game.endsAt != null,
         isFinished: game.phase === 'finished',
@@ -70,12 +70,12 @@ function describeStep(game: GamePublicState): StepDescriptor {
       return {
         nextLabel:
           game.phase === 'narrator-picking'
-            ? 'Turu Geç & Cevabı Aç'
+            ? 'Turu Geç'
             : game.phase === 'guessing'
               ? 'Cevabı Aç'
               : isLast
-                ? 'Oyunu Bitir & Podyum'
-                : 'Sonraki Tura Geç',
+                ? 'Oyunu Bitir'
+                : 'Sonraki Tur',
         isManual: game.endsAt == null,
         canMakeManual: game.endsAt != null,
         isFinished: game.phase === 'finished',
@@ -88,8 +88,8 @@ function describeStep(game: GamePublicState): StepDescriptor {
           game.phase === 'voting'
             ? 'Sonucu Aç'
             : isLast
-              ? 'Oyunu Bitir & Podyum'
-              : 'Sonraki Soruya Geç',
+              ? 'Oyunu Bitir'
+              : 'Sonraki Soru',
         isManual: game.endsAt == null,
         canMakeManual: game.endsAt != null,
         isFinished: game.phase === 'finished',
@@ -101,10 +101,10 @@ function describeStep(game: GamePublicState): StepDescriptor {
       return {
         nextLabel:
           game.phase === 'playing'
-            ? 'Turu Bitir & Puanla'
+            ? 'Turu Bitir'
             : isLast
-              ? 'Oyunu Bitir & Podyum'
-              : 'Sonraki Tura Geç',
+              ? 'Oyunu Bitir'
+              : 'Sonraki Tur',
         isManual: isRoundOver && game.roundOverEndsAt == null,
         canMakeManual: isRoundOver && game.roundOverEndsAt != null,
         isFinished: game.phase === 'finished',
@@ -140,93 +140,79 @@ export function ModStepBar({ game, isPaused, onModAction }: ModStepBarProps) {
   if (step.isFinished) return null;
 
   return (
-    <div className="pink-card rounded-2xl border-[#C91868]/25 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          {step.isManual ? (
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#D8F8EA] px-3 py-1.5 text-xs font-extrabold text-[#06472C]">
-              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              Sohbet Modu: Geçmeniz bekleniyor
-            </span>
+    <div className="stage-panel flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            soundEngine.playPop();
+            void onModAction({ kind: 'toggle-pause', paused: !isPaused });
+          }}
+          title="Kısayol: Boşluk (Space)"
+          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 ${
+            isPaused
+              ? 'bg-[#C5DF3A] text-[#1A2603]'
+              : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE]'
+          }`}
+        >
+          {isPaused ? (
+            <Play className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
-            <span className="text-xs font-extrabold text-[#5F2F48]">Süre Kontrolü:</span>
+            <Pause className="h-3.5 w-3.5" aria-hidden="true" />
           )}
+          <span>{isPaused ? 'Devam' : 'Duraklat'}</span>
+        </button>
 
+        <button
+          type="button"
+          onClick={() => {
+            soundEngine.playPop();
+            void onModAction({ kind: 'adjust-timer', deltaSec: 15 });
+          }}
+          className="font-scoreboard inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] active:scale-95"
+          title="Mevcut süreye +15 saniye ekle"
+        >
+          <Plus className="h-3.5 w-3.5 text-[#C91868]" aria-hidden="true" /> 15s
+        </button>
+
+        {step.canMakeManual && (
           <button
             type="button"
             onClick={() => {
               soundEngine.playPop();
-              void onModAction({ kind: 'adjust-timer', deltaSec: 15 });
+              void onModAction({ kind: 'adjust-timer', makeManual: true });
             }}
-            className="font-scoreboard inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3 text-xs font-extrabold text-[#240B18] transition hover:border-[#C91868] active:scale-95"
-            title="Mevcut süreye +15 saniye ekle"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#DDF6EB] px-3 text-xs font-extrabold text-[#06472C] transition hover:brightness-95 active:scale-95"
+            title="Sayacı durdurup moderatör geçişli sohbet moduna al"
           >
-            <Plus className="h-3.5 w-3.5 text-[#C91868]" aria-hidden="true" /> 15s
+            <InfinityIcon className="h-3.5 w-3.5" aria-hidden="true" /> Süresiz
           </button>
+        )}
 
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playPop();
-              void onModAction({ kind: 'adjust-timer', deltaSec: 30 });
-            }}
-            className="font-scoreboard inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3 text-xs font-extrabold text-[#240B18] transition hover:border-[#C91868] active:scale-95"
-            title="Mevcut süreye +30 saniye ekle"
-          >
-            <Plus className="h-3.5 w-3.5 text-[#C91868]" aria-hidden="true" /> 30s
-          </button>
-
-          {step.canMakeManual && (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                void onModAction({ kind: 'adjust-timer', makeManual: true });
-              }}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#0C7A4D]/30 bg-[#D8F8EA] px-3 text-xs font-extrabold text-[#06472C] transition hover:brightness-95 active:scale-95"
-              title="Sayacı durdurup moderatör geçişli sohbet moduna al"
-            >
-              <InfinityIcon className="h-3.5 w-3.5" aria-hidden="true" /> Süresiz Yap
-            </button>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playPop();
-              void onModAction({ kind: 'toggle-pause', paused: !isPaused });
-            }}
-            title="Kısayol: Boşluk (Space)"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#C91868]/20 bg-white px-3.5 text-xs font-extrabold text-[#240B18] transition hover:border-[#C91868] active:scale-95"
-          >
-            {isPaused ? (
-              <Play className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Pause className="h-4 w-4" aria-hidden="true" />
-            )}
-            <span>{isPaused ? 'Devam' : 'Duraklat'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playChime();
-              void onModAction({ kind: 'next-step' });
-            }}
-            title="Kısayol: N"
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold uppercase tracking-wider transition active:scale-95 ${
-              step.isManual
-                ? 'bg-[#C5DF3A] text-[#1A2603] shadow-sm'
-                : 'bg-[#C91868] text-white shadow-sm hover:bg-[#AD1258]'
-            }`}
-          >
-            <SkipForward className="h-4 w-4" aria-hidden="true" />
-            <span>{step.nextLabel}</span>
-          </button>
-        </div>
+        {step.isManual && (
+          <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#DDF6EB] px-3 text-xs font-extrabold text-[#06472C]">
+            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            Sohbet Modu
+          </span>
+        )}
       </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          soundEngine.playChime();
+          void onModAction({ kind: 'next-step' });
+        }}
+        title="Kısayol: N"
+        className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold transition active:scale-95 ${
+          step.isManual
+            ? 'bg-[#C5DF3A] text-[#1A2603]'
+            : 'bg-[#C91868] text-white hover:bg-[#B0145A]'
+        }`}
+      >
+        <span>{step.nextLabel}</span>
+        <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
     </div>
   );
 }

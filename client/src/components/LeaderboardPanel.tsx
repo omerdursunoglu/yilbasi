@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Award, Crown, Medal, Trophy } from 'lucide-react';
+import { Crown, Trophy } from 'lucide-react';
 import type { LeaderboardEntry, RoomPublicState } from '@yilbasi/shared';
 import { VipAvatarBadge } from './ui/VipAvatarBadge.js';
 import { NumberTicker } from './ui/NumberTicker.js';
@@ -22,41 +22,38 @@ function PodiumStep({
   const palette =
     position === 1
       ? {
-          border: 'border-[#D99B00]',
           bg: 'bg-[#FFF5D6]',
           badge: 'bg-[#F5C43D] text-[#240B18]',
-          height: 'pt-4 pb-3 min-h-[132px]',
+          height: 'pt-4 pb-3 min-h-[124px]',
           scoreColor: 'text-[#8C5A00]',
         }
       : position === 2
         ? {
-            border: 'border-[#94A3B8]',
             bg: 'bg-[#F1F5F9]',
             badge: 'bg-[#CBD5E1] text-[#1E293B]',
-            height: 'pt-3 pb-2.5 min-h-[112px]',
+            height: 'pt-3 pb-2.5 min-h-[106px]',
             scoreColor: 'text-[#334155]',
           }
         : {
-            border: 'border-[#C27838]',
             bg: 'bg-[#FDF1E6]',
-            badge: 'bg-[#D98A4E] text-[#240B18]',
-            height: 'pt-3 pb-2.5 min-h-[102px]',
+            badge: 'bg-[#E29A63] text-[#240B18]',
+            height: 'pt-3 pb-2.5 min-h-[96px]',
             scoreColor: 'text-[#7C3F0E]',
           };
 
   return (
     <div
-      className={`relative flex flex-col items-center justify-between rounded-2xl border-2 px-2 text-center transition ${palette.border} ${palette.bg} ${palette.height} ${
-        isMe ? 'ring-2 ring-[#C91868] ring-offset-2 ring-offset-[#FFF9FC]' : ''
+      className={`relative flex flex-col items-center justify-between rounded-2xl px-2 text-center transition ${palette.bg} ${palette.height} ${
+        isMe ? 'ring-2 ring-[#C91868] ring-offset-2 ring-offset-white' : ''
       }`}
     >
       <span
-        className={`font-scoreboard -mt-5 inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-extrabold shadow ${palette.badge}`}
+        className={`font-scoreboard -mt-4 inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-extrabold ${palette.badge}`}
       >
         {position}
       </span>
 
-      <div className="mt-1.5">
+      <div className="mt-1">
         <VipAvatarBadge
           nickname={entry.nickname}
           isModeratorPlayer={entry.isModeratorPlayer}
@@ -99,24 +96,24 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
   const third = top3[2];
 
   return (
-    <aside className="pink-card flex flex-col rounded-3xl p-4 sm:p-5">
+    <aside className="stage-surface flex flex-col rounded-[28px] p-5">
       <div className="mb-3.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Trophy className="h-4 w-4 text-[#C91868]" aria-hidden="true" />
-          <h3 className="font-display text-base font-extrabold text-[#240B18]">
-            Canlı Podyum
-          </h3>
+          <h3 className="font-display text-base font-extrabold text-[#240B18]">Podyum</h3>
         </div>
-        <span className="font-scoreboard rounded-xl border border-[#C91868]/18 bg-[#FDF0F6] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#5F2F48]">
-          {roomState.bestN === 'all' ? 'Tüm Oyunlar' : `En İyi ${roomState.bestN}`}
-        </span>
+        {tab === 'overall' && (
+          <span className="font-scoreboard rounded-full bg-[#FDF2F7] px-2.5 py-0.5 text-[10px] font-extrabold text-[#7D4B65]">
+            {roomState.bestN === 'all' ? 'Tüm Oyunlar' : `En İyi ${roomState.bestN}`}
+          </span>
+        )}
       </div>
 
-      {/* Yay Animasyonlu Sekme Anahtarı */}
+      {/* Sekme Anahtarı */}
       <div
         role="tablist"
         aria-label="Sıralama görünümü"
-        className="relative mb-4 grid grid-cols-2 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-1"
+        className="relative mb-4 grid grid-cols-2 rounded-2xl bg-[#FDF2F7] p-1"
       >
         <button
           type="button"
@@ -126,7 +123,7 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
             soundEngine.playTap();
             setTab('current');
           }}
-          className={`relative z-10 min-h-[44px] rounded-xl px-2 text-xs font-extrabold transition-colors ${
+          className={`relative z-10 min-h-[40px] rounded-xl px-2 text-xs font-extrabold transition-colors ${
             tab === 'current' ? 'text-[#1A2603]' : 'text-[#5F2F48] hover:text-[#240B18]'
           }`}
         >
@@ -134,10 +131,10 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
             <motion.span
               layoutId="leaderboard-tab-pill"
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="absolute inset-0 -z-10 rounded-xl bg-[#C5DF3A] shadow-xs"
+              className="absolute inset-0 -z-10 rounded-xl bg-[#C5DF3A]"
             />
           )}
-          Aktif Oyun
+          Bu Oyun
         </button>
 
         <button
@@ -148,7 +145,7 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
             soundEngine.playTap();
             setTab('overall');
           }}
-          className={`relative z-10 min-h-[44px] rounded-xl px-2 text-xs font-extrabold transition-colors ${
+          className={`relative z-10 min-h-[40px] rounded-xl px-2 text-xs font-extrabold transition-colors ${
             tab === 'overall' ? 'text-white' : 'text-[#5F2F48] hover:text-[#240B18]'
           }`}
         >
@@ -156,86 +153,73 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
             <motion.span
               layoutId="leaderboard-tab-pill"
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="absolute inset-0 -z-10 rounded-xl bg-[#C91868] shadow-xs"
+              className="absolute inset-0 -z-10 rounded-xl bg-[#C91868]"
             />
           )}
-          Genel ({roomState.bestN === 'all' ? 'Tümü' : `En İyi ${roomState.bestN}`})
+          Genel Sıralama
         </button>
       </div>
 
-      {tab === 'overall' && (
-        <p className="mb-3 rounded-2xl border border-[#C91868]/14 bg-[#FDF0F6] px-3 py-2 text-[11px] font-semibold leading-snug text-[#5F2F48]">
-          Derece puanı (1.=25, 2.=18, 3.=15...) •{' '}
-          {roomState.bestN === 'all'
-            ? 'Tüm oyunlar toplama dahil.'
-            : `En yüksek ${roomState.bestN} oyun puanı sayılır — geç katılanlar da yetişebilir.`}
-        </p>
-      )}
-
       {entries.length === 0 ? (
-        <div className="rounded-2xl border border-[#C91868]/12 bg-[#FDF0F6] p-6 text-center text-xs font-bold text-[#7D4B65]">
-          Henüz sıralama oluşmadı. İlk turda puanlar burada belirecek.
+        <div className="rounded-2xl bg-[#FDF2F7] p-6 text-center text-xs font-bold text-[#7D4B65]">
+          İlk puanlar burada belirecek.
         </div>
       ) : (
         <div className="space-y-4">
           {top3.length > 0 && (
-            <div className="grid grid-cols-3 items-end gap-2 pt-3">
-              <div>
-                {second ? (
+            <div
+              className={`grid items-end gap-2 pt-3 ${
+                top3.length === 1
+                  ? 'grid-cols-1'
+                  : top3.length === 2
+                    ? 'grid-cols-2'
+                    : 'grid-cols-3'
+              }`}
+            >
+              {second && (
+                <div className={top3.length === 3 ? 'order-1' : 'order-2'}>
                   <PodiumStep
                     entry={second}
                     position={2}
                     isMe={second.playerId === myId}
                   />
-                ) : (
-                  <div className="h-[100px] rounded-2xl border border-dashed border-[#C91868]/20 bg-[#FDF0F6]/70" />
-                )}
-              </div>
-              <div>
-                {first && (
+                </div>
+              )}
+              {first && (
+                <div className={top3.length === 3 ? 'order-2' : 'order-1'}>
                   <PodiumStep
                     entry={first}
                     position={1}
                     isMe={first.playerId === myId}
                   />
-                )}
-              </div>
-              <div>
-                {third ? (
+                </div>
+              )}
+              {third && (
+                <div className="order-3">
                   <PodiumStep
                     entry={third}
                     position={3}
                     isMe={third.playerId === myId}
                   />
-                ) : (
-                  <div className="h-[92px] rounded-2xl border border-dashed border-[#C91868]/20 bg-[#FDF0F6]/70" />
-                )}
-              </div>
+                </div>
+              )}
             </div>
           )}
 
           {rest.length > 0 && (
-            <div className="space-y-2">
+            <div className="divide-y divide-[#C91868]/8">
               {visibleRest.map((entry) => {
                 const isMe = entry.playerId === myId;
                 return (
                   <div
                     key={entry.playerId}
-                    className={`flex items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 ${
-                      isMe
-                        ? 'border-[#C91868] bg-[#FCE9F2]'
-                        : 'border-[#C91868]/12 bg-white'
+                    className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 transition ${
+                      isMe ? 'bg-[#FCE6F0]' : ''
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="font-scoreboard flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#FDF0F6] text-xs font-extrabold text-[#5F2F48]">
-                        {entry.rank === 1 ? (
-                          <Medal className="h-4 w-4 text-[#D99B00]" aria-hidden="true" />
-                        ) : entry.rank <= 3 ? (
-                          <Award className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
-                        ) : (
-                          entry.rank
-                        )}
+                      <span className="font-scoreboard w-5 shrink-0 text-center text-xs font-extrabold text-[#7D4B65]">
+                        {entry.rank}
                       </span>
 
                       <VipAvatarBadge
@@ -254,19 +238,12 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
                             <Crown className="h-3.5 w-3.5 shrink-0 text-[#D99B00]" aria-hidden="true" />
                           )}
                         </div>
-                        {tab === 'overall' &&
-                          entry.bestGamePoints &&
-                          entry.bestGamePoints.length > 0 && (
-                            <div className="font-scoreboard text-[10px] font-bold text-[#7D4B65]">
-                              En iyi: {entry.bestGamePoints.join(' + ')}
-                            </div>
-                          )}
                       </div>
                     </div>
 
                     <span className="font-scoreboard shrink-0 text-sm font-extrabold text-[#C91868]">
                       <NumberTicker value={entry.score} />
-                      <span className="ml-0.5 text-[11px] font-bold text-[#5F2F48]">p</span>
+                      <span className="ml-0.5 text-[11px] font-bold text-[#7D4B65]">p</span>
                     </span>
                   </div>
                 );
@@ -279,9 +256,9 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
                     soundEngine.playPop();
                     setShowAllRows((v) => !v);
                   }}
-                  className="min-h-[44px] w-full rounded-2xl border border-[#C91868]/20 bg-[#FDF0F6] text-xs font-extrabold text-[#C91868] hover:border-[#C91868]"
+                  className="mt-2 min-h-[40px] w-full rounded-xl bg-[#FDF2F7] text-xs font-extrabold text-[#C91868] hover:bg-[#FCE2EE]"
                 >
-                  {showAllRows ? 'Listeyi Daralt' : `Tüm Sıralamayı Gör (+${rest.length - 6})`}
+                  {showAllRows ? 'Daralt' : `Tümünü Gör (+${rest.length - 6})`}
                 </button>
               )}
             </div>

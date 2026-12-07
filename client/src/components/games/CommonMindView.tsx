@@ -115,20 +115,15 @@ export function CommonMindView({
   };
 
   return (
-    <div className="pink-stage-card space-y-6 rounded-3xl p-5 sm:p-8">
-      <div className="space-y-1.5 border-b border-[#C91868]/12 pb-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#C5DF3A] px-3 py-1 text-xs font-extrabold text-[#1A2603]">
-            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Ortak Zihin • Çoğunluğa Uy</span>
-          </div>
-          <span className="font-scoreboard rounded-xl bg-[#FDF0F6] px-2.5 py-1 text-xs font-extrabold text-[#5F2F48]">
-            Tur {state.roundNumber} / {state.totalRounds}
-          </span>
+    <div className="stage-surface space-y-6 rounded-[28px] p-5 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EFF7C9] px-3 py-1 text-xs font-extrabold text-[#4F6603]">
+          <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Ortak Zihin</span>
         </div>
-        <p className="text-xs font-semibold text-[#7D4B65]">
-          Çoğunlukla aynı cevabı yakala; en kalabalık grup puanları toplar.
-        </p>
+        <span className="font-scoreboard rounded-full bg-[#FDF2F7] px-3 py-1 text-xs font-extrabold text-[#5F2F48]">
+          {state.roundNumber} / {state.totalRounds}
+        </span>
       </div>
 
       <RoundTimerBar
@@ -165,13 +160,13 @@ export function CommonMindView({
                   if (error) setError(null);
                 }}
                 placeholder="Aklına ilk gelen kısa cevabı yaz..."
-                className="min-h-[52px] w-full rounded-2xl border-2 border-[#C91868]/20 bg-white px-4 text-base font-bold text-[#240B18] placeholder:text-[#7D4B65]/75 focus:border-[#C91868]"
+                className="candy-input min-h-[52px] w-full rounded-2xl px-4 text-base font-bold text-[#240B18] placeholder:text-[#7D4B65]/70"
               />
               {error && (
                 <div
                   id="common-mind-error"
                   role="alert"
-                  className="flex items-center gap-2 rounded-2xl border border-[#C81E3D]/35 bg-[#FFF0F3] px-3 py-2 text-xs font-bold text-[#9F1239]"
+                  className="flex items-center gap-2 rounded-2xl bg-[#FFF0F3] px-3.5 py-2.5 text-xs font-bold text-[#9F1239]"
                 >
                   <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{error}</span>
@@ -180,15 +175,15 @@ export function CommonMindView({
               <button
                 type="submit"
                 disabled={submitting || isAfk || isPaused}
-                className="min-h-[52px] w-full rounded-2xl bg-[#C5DF3A] px-5 text-sm font-extrabold uppercase tracking-wider text-[#1A2603] shadow-sm transition hover:brightness-95 active:scale-[0.98] disabled:opacity-45"
+                className="min-h-[52px] w-full rounded-2xl bg-[#C5DF3A] px-5 text-sm font-extrabold text-[#1A2603] transition hover:brightness-95 active:scale-[0.98] disabled:opacity-45"
               >
-                {submitting ? 'Gönderiliyor...' : 'Gizli Cevabı Gönder'}
+                {submitting ? 'Gönderiliyor...' : 'Cevabı Gönder'}
               </button>
             </form>
           ) : (
-            <div className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-5 text-center">
+            <div className="rounded-2xl bg-[#FDF2F7] p-5 text-center">
               <div className="text-sm font-extrabold text-[#C91868]">
-                {state.myAnswerStatus === 'pending-mod' && 'Cevabın Ece’nin ön-onayında...'}
+                {state.myAnswerStatus === 'pending-mod' && 'Cevabın Ece’nin onayında...'}
                 {state.myAnswerStatus === 'approved' && 'Cevabın kilitlendi!'}
                 {state.myAnswerStatus === 'rejected' && 'Cevabın moderatör tarafından reddedildi.'}
               </div>
@@ -197,9 +192,9 @@ export function CommonMindView({
                   Cevabın: <strong className="text-[#C91868]">{state.myAnswerText}</strong>
                 </p>
               )}
-              <p className="font-scoreboard mt-2.5 text-xs font-bold text-[#5F2F48]">
+              <p className="font-scoreboard mt-2.5 text-xs font-bold text-[#7D4B65]">
                 {state.submittedPlayerIds.length} kişi cevapladı
-                {state.pendingModerationCount > 0 && ` • Onay bekleyen: ${state.pendingModerationCount}`}
+                {state.pendingModerationCount > 0 && ` • ${state.pendingModerationCount} onay bekliyor`}
               </p>
             </div>
           )}
@@ -209,13 +204,13 @@ export function CommonMindView({
       {(state.phase === 'review' || state.phase === 'reveal' || state.phase === 'finished') && (
         <div className="space-y-3">
           {state.phase === 'review' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#9FB922] bg-[#ECF5B8] p-3.5 text-xs font-extrabold text-[#1A2603]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#EAF4B6] p-3.5 text-xs font-extrabold text-[#1A2603]">
               <span>
                 {isMod
                   ? mergeSourceId
-                    ? 'Hedef cevaba dokunarak birleştir (veya iptal et).'
-                    : 'Aynı anlama gelen 2 cevaba sırayla dokunup Birleştir veya Sonuçları Aç'
-                  : 'Ece benzer cevapları inceliyor ve birleştiriyor...'}
+                    ? 'Birleştirmek için hedef cevaba dokun.'
+                    : 'Aynı anlama gelen 2 cevaba sırayla dokunup birleştir.'
+                  : 'Ece benzer cevapları inceliyor...'}
               </span>
               {isMod && (
                 <div className="flex items-center gap-2">
@@ -223,9 +218,9 @@ export function CommonMindView({
                     <button
                       type="button"
                       onClick={() => setMergeSourceId(null)}
-                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#1A2603]/25 bg-white px-3 text-xs font-extrabold text-[#240B18]"
+                      className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-white px-3 text-xs font-extrabold text-[#240B18]"
                     >
-                      <X className="h-4 w-4" aria-hidden="true" /> Seçimi İptal Et
+                      <X className="h-4 w-4" aria-hidden="true" /> İptal
                     </button>
                   )}
                   <button
@@ -234,7 +229,7 @@ export function CommonMindView({
                       soundEngine.playChime();
                       void onModAction({ kind: 'common-mind:finalize', roundId: state.roundId });
                     }}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#0C7A4D] px-3.5 text-xs font-extrabold uppercase text-white transition active:scale-95"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0C7A4D] px-3.5 text-xs font-extrabold text-white transition active:scale-95"
                   >
                     <Check className="h-4 w-4" aria-hidden="true" /> Sonuçları Aç
                   </button>
@@ -244,7 +239,7 @@ export function CommonMindView({
           )}
 
           {state.groups.length === 0 ? (
-            <div className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-5 text-center text-sm font-semibold text-[#5F2F48]">
+            <div className="rounded-2xl bg-[#FDF2F7] p-5 text-center text-sm font-semibold text-[#5F2F48]">
               Bu turda onaylanmış cevap bulunamadı.
             </div>
           ) : (
@@ -252,13 +247,13 @@ export function CommonMindView({
               {state.groups.map((grp) => {
                 const isSelectedSource = mergeSourceId === grp.groupId;
                 const canMerge = isMod && state.phase === 'review';
-                const cardClass = `flex w-full items-center justify-between gap-3 rounded-2xl border-2 p-4 text-left transition ${
+                const cardClass = `flex w-full items-center justify-between gap-3 rounded-2xl p-4 text-left transition ${
                   grp.isWinningGroup
-                    ? 'border-[#0C7A4D] bg-[#D8F8EA]'
+                    ? 'bg-[#DDF6EB] ring-2 ring-[#0C7A4D]'
                     : isSelectedSource
-                      ? 'border-[#C91868] bg-[#FCE9F2]'
-                      : 'border-[#C91868]/15 bg-white'
-                } ${canMerge ? 'cursor-pointer hover:border-[#C91868] active:scale-[0.98]' : ''}`;
+                      ? 'bg-[#FCE2EE] ring-2 ring-[#C91868]'
+                      : 'bg-[#FDF2F7]'
+                } ${canMerge ? 'cursor-pointer hover:bg-[#FCE2EE] active:scale-[0.98]' : ''}`;
 
                 const inner = (
                   <>

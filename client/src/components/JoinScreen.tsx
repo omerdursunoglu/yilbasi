@@ -1,8 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, Clock, Crown, Lock, PartyPopper, ShieldCheck, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, Clock, Crown, Lock } from 'lucide-react';
 import type { ActionAck, RoomPublicState } from '@yilbasi/shared';
-import { BorderBeam } from './ui/BorderBeam.js';
 import { soundEngine } from '../lib/soundEngine.js';
 import type { SavedPlayerSession } from '../hooks/useGameClient.js';
 
@@ -61,26 +60,24 @@ export function JoinScreen({
 
   if (isWaiting) {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center justify-center px-2 py-10 text-center">
+      <div className="mx-auto flex max-w-md flex-col items-center justify-center px-2 py-12 text-center">
         <motion.div
-          initial={{ scale: 0.97, opacity: 0.94 }}
+          initial={{ scale: 0.98, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="pink-stage-card relative w-full overflow-hidden rounded-3xl p-7"
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          className="stage-surface w-full rounded-[28px] p-8"
         >
-          <BorderBeam colorFrom="#EC5298" colorTo="#C5DF3A" durationSec={8} />
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FCE9F2] text-[#C91868]">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FCE6F0] text-[#C91868]">
             <Clock className="h-7 w-7 animate-pulse" aria-hidden="true" />
           </div>
           <h1 className="font-display text-2xl font-extrabold text-[#240B18]">
             Sahne Arkasında Bekliyorsun
           </h1>
           <p className="mt-2 text-sm font-semibold text-[#5F2F48]">
-            Parti Biletin:{' '}
-            <strong className="text-[#C91868]">{roomState?.me?.nickname}</strong>
+            Rumuzun: <strong className="text-[#C91868]">{roomState?.me?.nickname}</strong>
           </p>
-          <p className="mt-3 text-sm leading-relaxed text-[#5F2F48]">
-            Ece seni onayladığında sahne ekranı otomatik açılacak. Sayfayı açık tut.
+          <p className="mt-3 text-sm leading-relaxed text-[#7D4B65]">
+            Ece seni onayladığında sahne otomatik açılacak.
           </p>
         </motion.div>
       </div>
@@ -88,194 +85,183 @@ export function JoinScreen({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col items-center justify-center px-1 py-4 sm:py-8">
+    <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center py-2 sm:py-8">
       <motion.div
-        initial={{ y: 8, opacity: 0.95 }}
+        initial={{ y: 10, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        className="pink-stage-card relative w-full overflow-hidden rounded-3xl"
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        className="stage-surface w-full overflow-hidden rounded-[28px]"
       >
-        <BorderBeam colorFrom="#EC5298" colorTo="#C5DF3A" durationSec={8} />
-
-        {/* Yılbaşı Partisi Sahne Başlık Kartı */}
-        <div className="relative overflow-hidden border-b border-[#C91868]/15 bg-gradient-to-br from-[#FCE4F0] via-[#FFF6FA] to-[#EDF6C5] px-6 py-7 sm:px-7">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#C5DF3A] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#1A2603] shadow-xs">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Yılbaşı Özel</span>
-            </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF9FC]/95 px-3 py-1 text-[11px] font-extrabold text-[#C91868] shadow-xs">
-              <PartyPopper className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>6 Canlı Parti Oyunu</span>
-            </span>
-          </div>
-
-          <h1 className="font-display mt-4 text-3xl font-extrabold leading-tight tracking-tight text-[#240B18] sm:text-4xl">
-            ECE&apos;nin <span className="text-[#C91868]">YILBAŞI PARTİSİ</span>
-          </h1>
-          <p className="mt-2 text-sm font-semibold leading-relaxed text-[#5F2F48]">
-            Ece&apos;nin canlı yılbaşı partisine katıl, 6 farklı eğlenceli oyunda arkadaşlarınla yarış ve zirveye adını yazdır.
-          </p>
+        {/* Toz Pembe Stüdyo Görseli */}
+        <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#F7D1E3]">
+          <img
+            src="/toz-pembe-stage.jpg"
+            alt="Toz Pembe Stüdyo Sahnesi"
+            className="h-full w-full object-cover object-top"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent"
+          />
         </div>
 
-        <div className="p-6 sm:p-7">
-          {savedSession && (
-            <div className="mb-5 rounded-2xl border border-[#C91868]/25 bg-[#FDF0F6] p-4">
-              <p className="text-xs font-extrabold text-[#5F2F48]">
-                Kayıtlı oturum bulundu:{' '}
-                <strong className="text-[#C91868]">{savedSession.nickname}</strong>
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={submitting || !connected}
-                  onClick={() => {
-                    void (async () => {
-                      soundEngine.playPop();
-                      setSubmitting(true);
-                      const res = await onResumeSession();
-                      setSubmitting(false);
-                      if (res.ok) {
-                        soundEngine.playAdmitted();
-                      } else if (res.message) {
-                        soundEngine.playWrong();
-                        setError(res.message);
-                      }
-                    })();
-                  }}
-                  className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#C5DF3A] px-4 text-xs font-extrabold text-[#1A2603] shadow-xs transition hover:brightness-95 active:scale-95 disabled:opacity-60"
-                >
-                  {savedSession.nickname} ile Devam Et
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
+        <div className="px-6 pb-7 pt-2 sm:px-8 sm:pb-8">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#240B18] sm:text-3xl">
+            ECE&apos;nin <span className="text-[#C91868]">Yılbaşı Partisi</span>
+          </h1>
+          <p className="mt-1.5 text-sm font-semibold text-[#5F2F48]">
+            Rumuzunu yaz, canlı parti oyunlarına katıl.
+          </p>
+
+          {savedSession ? (
+            <div className="mt-6 space-y-3">
+              <button
+                type="button"
+                disabled={submitting || !connected}
+                onClick={() => {
+                  void (async () => {
                     soundEngine.playPop();
-                    onDiscardSavedSession();
-                  }}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#C91868]/20 bg-white px-3.5 text-xs font-bold text-[#5F2F48] hover:text-[#240B18]"
-                >
-                  Farklı Rumuz
-                </button>
-              </div>
-            </div>
-          )}
-
-          {roomState?.roomLocked && !roomState?.mod?.authenticated && (
-            <div className="mt-4 flex items-center gap-2.5 rounded-2xl border border-[#B45309]/35 bg-[#FFF8EB] p-3.5 text-xs font-bold text-[#78350F]">
-              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                Oda şu anda yeni girişlere kilitli. Kayıtlı oturumun varsa yukarıdan devam edebilirsin.
-              </span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
-            {/* Botlara karşı görünmez Honeypot alanı */}
-            <div
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                left: '-9999px',
-                width: '1px',
-                height: '1px',
-                overflow: 'hidden',
-                opacity: 0,
-              }}
-            >
-              <label htmlFor="website_url">Website</label>
-              <input
-                id="website_url"
-                name="website_url"
-                type="text"
-                tabIndex={-1}
-                autoComplete="off"
-                value={honeypot}
-                onChange={(e) => setHoneypot(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label
-                  htmlFor="nickname-input"
-                  className="block text-xs font-extrabold uppercase tracking-wider text-[#5F2F48]"
-                >
-                  Oyuncu Rumuzun
-                </label>
-                <span className="font-scoreboard text-[11px] font-bold text-[#7D4B65]">
-                  {nickname.length}/16
-                </span>
-              </div>
-              <input
-                id="nickname-input"
-                type="text"
-                maxLength={16}
-                autoComplete="nickname"
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? 'nickname-error' : 'nickname-hint'}
-                placeholder="Örn: YıldızOyuncu"
-                value={nickname}
-                onChange={(e) => {
-                  setNickname(e.target.value);
-                  if (error) setError(null);
+                    setSubmitting(true);
+                    const res = await onResumeSession();
+                    setSubmitting(false);
+                    if (res.ok) {
+                      soundEngine.playAdmitted();
+                    } else if (res.message) {
+                      soundEngine.playWrong();
+                      setError(res.message);
+                    }
+                  })();
                 }}
-                className="min-h-[50px] w-full rounded-2xl border-2 border-[#C91868]/20 bg-white px-4 text-base font-bold text-[#240B18] placeholder:text-[#7D4B65]/75 focus:border-[#C91868]"
-              />
-              <p id="nickname-hint" className="mt-1.5 text-xs font-semibold text-[#7D4B65]">
-                2–16 karakter. Küfür, hakaret ve reklam filtresi aktiftir.
-              </p>
-            </div>
-
-            {error && (
-              <div
-                id="nickname-error"
-                role="alert"
-                className="flex items-center gap-2 rounded-2xl border border-[#C81E3D]/35 bg-[#FFF0F3] px-3.5 py-2.5 text-xs font-extrabold text-[#9F1239]"
+                className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#C91868] px-5 text-sm font-extrabold text-white transition hover:bg-[#B0145A] active:scale-[0.98] disabled:opacity-60"
               >
-                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{error}</span>
-              </div>
-            )}
+                <span>{savedSession.nickname} ile Devam Et</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  onDiscardSavedSession();
+                }}
+                className="min-h-[44px] w-full rounded-2xl bg-[#FDF2F7] text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18]"
+              >
+                Farklı bir rumuzla katıl
+              </button>
+              {error && (
+                <div
+                  role="alert"
+                  className="flex items-center gap-2 rounded-2xl bg-[#FFF0F3] px-3.5 py-2.5 text-xs font-bold text-[#9F1239]"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{error}</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+              {roomState?.roomLocked && !roomState?.mod?.authenticated && (
+                <div className="flex items-center gap-2.5 rounded-2xl bg-[#FFF8EB] p-3.5 text-xs font-bold text-[#78350F]">
+                  <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Oda şu an yeni girişlere kilitli.</span>
+                </div>
+              )}
 
-            <button
-              type="submit"
-              disabled={submitting || !connected}
-              className="group flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#C91868] px-5 text-sm font-extrabold uppercase tracking-wider text-white shadow-[0_12px_24px_-10px_rgba(201,24,104,0.55)] transition hover:bg-[#AD1258] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65"
-            >
-              <span>
-                {submitting
-                  ? 'Sahneye Alınıyor...'
-                  : connected
-                    ? 'Partiye Katıl'
-                    : 'Sunucuya Bağlanılıyor...'}
-              </span>
-              <ArrowRight
-                className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+              <div
                 aria-hidden="true"
-              />
-            </button>
-          </form>
+                style={{
+                  position: 'absolute',
+                  left: '-9999px',
+                  width: '1px',
+                  height: '1px',
+                  overflow: 'hidden',
+                  opacity: 0,
+                }}
+              >
+                <label htmlFor="website_url">Website</label>
+                <input
+                  id="website_url"
+                  name="website_url"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+              </div>
 
-          <div className="mt-5 flex items-center justify-between border-t border-[#C91868]/12 pt-4 text-xs font-bold text-[#5F2F48]">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-[#0C7A4D]" aria-hidden="true" />
-              <span>Canlı Koruma Aktif</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                onOpenModLogin();
-              }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 px-2 font-extrabold text-[#C91868] hover:underline"
-            >
-              <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isModAuthenticated ? 'Yayıncı Sahnesine Dön' : 'Yayıncı Girişi'}</span>
-            </button>
-          </div>
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label
+                    htmlFor="nickname-input"
+                    className="text-xs font-extrabold text-[#5F2F48]"
+                  >
+                    Rumuzun
+                  </label>
+                  <span className="font-scoreboard text-[11px] font-bold text-[#7D4B65]">
+                    {nickname.length}/16
+                  </span>
+                </div>
+                <input
+                  id="nickname-input"
+                  type="text"
+                  maxLength={16}
+                  autoComplete="nickname"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'nickname-error' : undefined}
+                  placeholder="Örn: TozPembeYıldız"
+                  value={nickname}
+                  onChange={(e) => {
+                    setNickname(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  className="candy-input min-h-[52px] w-full rounded-2xl px-4 text-base font-bold text-[#240B18] placeholder:text-[#7D4B65]/70"
+                />
+              </div>
+
+              {error && (
+                <div
+                  id="nickname-error"
+                  role="alert"
+                  className="flex items-center gap-2 rounded-2xl bg-[#FFF0F3] px-3.5 py-2.5 text-xs font-bold text-[#9F1239]"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting || !connected}
+                className="group flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#C91868] px-5 text-sm font-extrabold text-white transition hover:bg-[#B0145A] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <span>
+                  {submitting
+                    ? 'Sahneye Alınıyor...'
+                    : connected
+                      ? 'Partiye Katıl'
+                      : 'Bağlanılıyor...'}
+                </span>
+                <ArrowRight
+                  className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </button>
+            </form>
+          )}
         </div>
       </motion.div>
+
+      <button
+        type="button"
+        onClick={() => {
+          soundEngine.playPop();
+          onOpenModLogin();
+        }}
+        className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-extrabold text-[#7D4B65] transition hover:text-[#C91868]"
+      >
+        <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>{isModAuthenticated ? 'Yayıncı Sahnesine Dön' : 'Yayıncı Girişi'}</span>
+      </button>
     </div>
   );
 }

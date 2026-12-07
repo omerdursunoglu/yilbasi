@@ -36,26 +36,12 @@ export function RoundTimerBar({
 
   if (endsAt == null) {
     return (
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-          <span className="inline-flex items-center gap-1.5 text-[#0C7A4D]">
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            {isPaused ? 'Duraklatıldı' : (manualLabel ?? 'Sohbet & Yayın Modu')}
-          </span>
-          <span className="font-scoreboard rounded-xl bg-[#D8F8EA] px-2.5 py-0.5 text-[11px] font-extrabold text-[#06472C]">
-            Moderatör Geçişli
-          </span>
-        </div>
-        <div
-          role="progressbar"
-          aria-label="Sohbet modu süresi"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={100}
-          className="h-3 w-full overflow-hidden rounded-full bg-[#FCE9F2] p-0.5"
-        >
-          <div className="h-full w-full rounded-full bg-gradient-to-r from-[#0C7A4D]/75 via-[#C5DF3A] to-[#EC5298]" />
-        </div>
+      <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#DDF6EB] px-3.5 py-2 text-xs font-extrabold text-[#06472C]">
+        <span className="inline-flex items-center gap-1.5">
+          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+          {isPaused ? 'Duraklatıldı' : (manualLabel ?? 'Sohbet Modu')}
+        </span>
+        <span className="font-scoreboard text-[11px]">Moderatör Geçişli</span>
       </div>
     );
   }
@@ -66,11 +52,11 @@ export function RoundTimerBar({
   const warning = secondsLeft <= 10 && secondsLeft > 5;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs font-extrabold">
-        <span className="inline-flex items-center gap-1.5 text-[#5F2F48]">
+        <span className="inline-flex items-center gap-1.5 text-[#7D4B65]">
           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-          {isPaused ? 'Duraklatıldı' : 'Sahne Süresi'}
+          {isPaused ? 'Duraklatıldı' : 'Kalan Süre'}
         </span>
         <span
           className={`font-scoreboard text-sm font-extrabold ${
@@ -81,7 +67,7 @@ export function RoundTimerBar({
                 : 'text-[#C91868]'
           }`}
         >
-          {secondsLeft} sn
+          {secondsLeft}s
         </span>
       </div>
 
@@ -91,16 +77,16 @@ export function RoundTimerBar({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        className="h-3 w-full overflow-hidden rounded-full bg-[#FCE9F2] p-0.5 ring-1 ring-[#C91868]/15"
+        className="h-2 w-full overflow-hidden rounded-full bg-[#FDF2F7]"
       >
         <div
           className="h-full w-full origin-left rounded-full transition-transform duration-200 ease-linear"
           style={{
             transform: `scaleX(${ratio})`,
             background: urgent
-              ? 'linear-gradient(90deg, #C81E3D 0%, #EC5298 100%)'
+              ? '#C81E3D'
               : warning
-                ? 'linear-gradient(90deg, #F5C43D 0%, #EC5298 100%)'
+                ? '#E5A000'
                 : 'linear-gradient(90deg, #C5DF3A 0%, #EC5298 100%)',
           }}
         />

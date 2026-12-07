@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --bg-blush: #FCE9F2;
-  --bg-blush-deep: #F7D1E3;
-  --surface-porcelain: #FFF9FC;
-  --surface-candy: #FDF0F6;
-  --surface-chrome: #EEF2F7;
+  --bg-blush: #FBEAF2;
+  --bg-blush-deep: #F5D0E2;
+  --surface-porcelain: #FFFFFF;
+  --surface-candy: #FDF2F7;
+  --surface-candy-hover: #FBE5F0;
+  --surface-chrome: #F1F4F9;
   --ink-berry: #240B18;
   --ink-plum: #5F2F48;
   --ink-muted: #7D4B65;
@@ -39,7 +40,7 @@
   }
 
   ::selection {
-    background-color: rgba(236, 82, 152, 0.25);
+    background-color: rgba(236, 82, 152, 0.22);
     color: #240B18;
   }
 
@@ -51,7 +52,7 @@
 
 .font-display {
   font-family: 'Outfit', 'Nunito', -apple-system, sans-serif;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 .font-scoreboard {
@@ -59,95 +60,73 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Toz Pembe Dreamhouse Yüzeyleri — Porselen Beyaz & Sıvı Krom Parlaklığı */
-.pink-card {
-  background-color: #FFF9FC;
-  border: 1.5px solid rgba(201, 24, 104, 0.16);
-  box-shadow: 0 14px 34px -16px rgba(154, 42, 96, 0.2);
-}
-
-.pink-stage-card {
-  background-color: #FFF9FC;
-  border: 2px solid rgba(201, 24, 104, 0.28);
+/* Toz Pembe Yüzey Sistemi: Sınır (border) yerine ton farkı ve yumuşak derinlik */
+.stage-surface {
+  background-color: #FFFFFF;
   box-shadow:
-    0 20px 44px -18px rgba(168, 36, 98, 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    0 20px 48px -24px rgba(136, 20, 74, 0.16),
+    0 2px 10px -4px rgba(136, 20, 74, 0.06);
 }
 
-/* Fotoğraftaki şişme krom koltuktan ilhamlı Sıvı Krom şerit */
-.chrome-bar {
-  background: linear-gradient(135deg, #FFFFFF 0%, #E7ECF3 48%, #F8E5EE 100%);
-  border-bottom: 1.5px solid rgba(201, 24, 104, 0.14);
+.stage-panel {
+  background-color: rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 12px 32px -18px rgba(136, 20, 74, 0.12),
+    0 1px 4px rgba(136, 20, 74, 0.04);
 }
 
-/* Fotoğraftaki dev fıstık yeşili iPod yüzeyi */
-.ipod-lime-badge {
-  background-color: #C5DF3A;
-  color: #1A2603;
-  border: 1.5px solid #9FB922;
+.candy-well {
+  background-color: #FDF2F7;
 }
 
-/* Yumuşak stüdyo arka plan hareketleri */
+.candy-input {
+  background-color: #FDF2F7;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.candy-input:focus {
+  background-color: #FFFFFF;
+  box-shadow: 0 0 0 2.5px rgba(201, 24, 104, 0.28);
+  outline: none;
+}
+
 @keyframes blushFloat {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(3%, 4%, 0) scale(1.06);
-  }
-}
-
-@keyframes borderBeamSpin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
+    transform: translate3d(2.5%, 3%, 0) scale(1.04);
   }
 }
 
 .blush-orb-1 {
-  animation: blushFloat 16s ease-in-out infinite;
+  animation: blushFloat 18s ease-in-out infinite;
   will-change: transform;
 }
 
 .blush-orb-2 {
-  animation: blushFloat 20s ease-in-out infinite reverse;
+  animation: blushFloat 22s ease-in-out infinite reverse;
   will-change: transform;
 }
 
-.border-beam-spinner {
-  animation: borderBeamSpin 7s linear infinite;
-  will-change: transform;
-}
-
-/* Peluş stüdyo mikro dokusu */
-.plush-dot-pattern {
-  opacity: 0.35;
-  background-image: radial-gradient(rgba(201, 24, 104, 0.14) 1px, transparent 1px);
-  background-size: 18px 18px;
-}
-
-/* İnce şeker pembe scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #FCE9F2;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(201, 24, 104, 0.32);
+  background: rgba(201, 24, 104, 0.22);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(201, 24, 104, 0.58);
+  background: rgba(201, 24, 104, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .blush-orb-1,
   .blush-orb-2,
-  .border-beam-spinner,
   .animate-pulse {
     animation: none !important;
   }
