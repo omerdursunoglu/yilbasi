@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const GAME_IDS = [
   'manifest-arena',
+  'manifest-quiz',
   'who-manifested',
   'common-mind',
   'emoji-cipher',
@@ -10,6 +11,7 @@ export const GAME_IDS = [
 ] as const;
 
 export const MANIFEST_ARENA_CATEGORIES = ['music-pop', 'gundem-2026', 'mixed'] as const;
+export const MANIFEST_QUIZ_ORDER_MODES = ['progressive', 'shuffled'] as const;
 
 export const BEST_N_VALUES = [3, 4, 5, 'all'] as const;
 
@@ -45,6 +47,11 @@ export const PlayerReturnFromAfkSchema = z.strictObject({
 export const GameActionSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('manifest-arena:answer'),
+    roundId: z.string().min(1).max(80),
+    optionIndex: z.number().int().min(0).max(3),
+  }),
+  z.strictObject({
+    kind: z.literal('manifest-quiz:answer'),
     roundId: z.string().min(1).max(80),
     optionIndex: z.number().int().min(0).max(3),
   }),
@@ -98,6 +105,14 @@ export const ManifestArenaSettingsSchema = z.strictObject({
   autoAdvanceOnAllDone: z.boolean(),
 });
 
+export const ManifestQuizSettingsSchema = z.strictObject({
+  questionCount: z.union([z.literal(10), z.literal(15), z.literal(25)]),
+  orderMode: z.enum(MANIFEST_QUIZ_ORDER_MODES),
+  questionDurationSec: OptionalDurationSec,
+  revealDurationSec: RevealDurationSec,
+  autoAdvanceOnAllDone: z.boolean(),
+});
+
 export const WhoManifestedSettingsSchema = z.strictObject({
   collectDurationSec: ActiveDurationSec,
   guessDurationSec: ActiveDurationSec,
@@ -142,6 +157,10 @@ export const GameSettingsUpdatePayloadSchema = z.discriminatedUnion('gameId', [
     settings: ManifestArenaSettingsSchema.partial(),
   }),
   z.strictObject({
+    gameId: z.literal('manifest-quiz'),
+    settings: ManifestQuizSettingsSchema.partial(),
+  }),
+  z.strictObject({
     gameId: z.literal('who-manifested'),
     settings: WhoManifestedSettingsSchema.partial(),
   }),
@@ -169,6 +188,7 @@ export const ModStartGameSchema = z.strictObject({
   settings: z
     .union([
       ManifestArenaSettingsSchema.partial(),
+      ManifestQuizSettingsSchema.partial(),
       WhoManifestedSettingsSchema.partial(),
       CommonMindSettingsSchema.partial(),
       EmojiCipherSettingsSchema.partial(),

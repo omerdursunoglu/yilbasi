@@ -2,7 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import type { ManifestArenaCategory } from '@yilbasi/shared';
+import type {
+  ManifestArenaCategory,
+  ManifestQuizOrderMode,
+  ManifestQuizQuestionCount,
+} from '@yilbasi/shared';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, '../../data');
@@ -36,13 +40,25 @@ const MidnightPanicItemSchema = z.object({
   letter: z.string().min(1).max(2),
 });
 
+const ManifestQuizQuestionSchema = z.object({
+  id: z.string(),
+  difficulty: z.enum(['easy', 'medium', 'hard']),
+  category: z.string(),
+  question: z.string(),
+  options: z.array(z.string()).length(4),
+  correctIndex: z.number().int().min(0).max(3),
+  funFact: z.string(),
+});
+
 export type ManifestArenaQuestion = z.infer<typeof ManifestArenaQuestionSchema>;
+export type ManifestQuizQuestion = z.infer<typeof ManifestQuizQuestionSchema>;
 export type PromptItem = z.infer<typeof PromptItemSchema>;
 export type EmojiCipherItem = z.infer<typeof EmojiCipherItemSchema>;
 export type MidnightPanicItem = z.infer<typeof MidnightPanicItemSchema>;
 
 export interface GameDataPools {
   manifestArena: ManifestArenaQuestion[];
+  manifestQuiz: ManifestQuizQuestion[];
   whoManifested: PromptItem[];
   commonMind: PromptItem[];
   emojiCipher: EmojiCipherItem[];
@@ -62,6 +78,7 @@ export function loadGameDataPools(): GameDataPools {
   if (cachedPools) return cachedPools;
   cachedPools = {
     manifestArena: readJsonPool('manifest-arena.json', z.array(ManifestArenaQuestionSchema)),
+    manifestQuiz: readJsonPool('manifestQuiz.json', z.array(ManifestQuizQuestionSchema)),
     whoManifested: readJsonPool('who-manifested.json', z.array(PromptItemSchema)),
     commonMind: readJsonPool('common-mind.json', z.array(PromptItemSchema)),
     emojiCipher: readJsonPool('emoji-cipher.json', z.array(EmojiCipherItemSchema)),
@@ -88,4 +105,55 @@ export function filterManifestArenaByCategory(
 ): ManifestArenaQuestion[] {
   if (category === 'mixed') return [...questions];
   return questions.filter((q) => q.category === category);
+}
+
+/**
+ * Selects unique questions for Manifest Quiz without duplicates.
+ * In 'progressive' mode, orders them Kolay -> Orta -> Zor.
+ */
+export function selectManifestQuizQuestions(
+  questions: readonly ManifestQuizQuestion[],
+  count: ManifestQuizQuestionCount | number,
+  orderMode: ManifestQuizOrderMode
+): ManifestQuizQuestion[] {
+  const targetCount = Math.min(questions.length, Math.max(1, count));
+  if (orderMode === 'shuffled') {
+    return shuffleArray(questions).slice(0, targetCount);
+  }
+
+  const easy = shuffleArray(questions.filter((q) => q.difficulty === 'easy'));
+  const medium = shuffleArray(questions.filter((q) => q.difficulty === 'medium'));
+  const hard = shuffleArray(questions.filter((q) => q.difficulty === 'hard'));
+
+  if (targetCount >= questions.length) {
+    return [...easy, ...medium, ...hard];
+  }
+
+  // Proportional tier distribution (e.g. 10 -> 3/4/3, 15 -> 5/6/4)
+  const easyCount = Math.min(easy.length, Math.max(1, Math.round((targetCount * easy.length) / questions.length)));
+  const hardCount = Math.min(hard.length, Math.max(1, Math.round((targetCount * hard.length) / questions.length)));
+  const mediumCount = Math.min(medium.length, Math.max(0, targetCount - easyCount - hardCount));
+
+  const selected = [
+    ...easy.slice(0, easyCount),
+    ...medium.slice(0, mediumCount),
+    ...hard.slice(0, hardCount),
+  ];
+
+  // Fill any remaining slots if rounding left a gap
+  if (selected.length < targetCount) {
+    const usedIds = new Set(selected.map((q) => q.id));
+    const remaining = shuffleArray(questions.filter((q) => !usedIds.has(q.id))).slice(
+      0,
+      targetCount - selected.length
+    );
+    const tierOrder: Record<ManifestQuizQuestion['difficulty'], number> = {
+      easy: 0,
+      medium: 1,
+      hard: 2,
+    };
+    return [...selected, ...remaining].sort((a, b) => tierOrder[a.difficulty] - tierOrder[b.difficulty]);
+  }
+
+  return selected;
 }

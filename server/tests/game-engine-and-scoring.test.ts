@@ -6,6 +6,8 @@ import {
 } from '@yilbasi/shared';
 import { RoomManager } from '../src/engine/RoomManager.js';
 import { PersistenceStore } from '../src/persistence/sqlite.js';
+import { loadGameDataPools, selectManifestQuizQuestions } from '../src/data/loader.js';
+import { getStreakMultiplier } from '../src/games/manifestQuiz.js';
 
 const TEST_SECRET = 'test-secret-for-unit-tests-at-least-32-chars';
 
@@ -596,6 +598,137 @@ describe('Sunucu Otoriter Oyun Motoru, Race-Condition ve En İyi 3 Oyun Testleri
     if (s.activeGame?.gameId !== 'midnight-panic') throw new Error('Expected midnight-panic');
     expect(s.activeGame.phase).toBe('playing');
     expect(s.activeGame.roundNumber).toBe(2);
+
+    room.destroy();
+    store.close();
+  });
+
+  it('Manifest Quiz: 25 soru havuzu, Kolay->Orta->Zor sıralama, anti-cheat ve seri çarpanı çalışır', () => {
+    const pools = loadGameDataPools();
+    expect(pools.manifestQuiz).toHaveLength(25);
+    expect(new Set(pools.manifestQuiz.map((q) => q.id)).size).toBe(25);
+
+    for (const count of [10, 15, 25] as const) {
+      const selected = selectManifestQuizQuestions(pools.manifestQuiz, count, 'progressive');
+      expect(selected).toHaveLength(count);
+      expect(new Set(selected.map((q) => q.id)).size).toBe(count);
+
+      const rank = { easy: 0, medium: 1, hard: 2 };
+      for (let i = 1; i < selected.length; i++) {
+        expect(rank[selected[i]!.difficulty]).toBeGreaterThanOrEqual(
+          rank[selected[i - 1]!.difficulty]
+        );
+      }
+    }
+
+    expect(getStreakMultiplier(0)).toBe(1);
+    expect(getStreakMultiplier(2)).toBe(1);
+    expect(getStreakMultiplier(3)).toBe(1.25);
+    expect(getStreakMultiplier(4)).toBe(1.25);
+    expect(getStreakMultiplier(5)).toBe(1.5);
+
+    const { store, room } = createTestRoom();
+    let now = 1_700_000_500_000;
+
+    const p1 = room.joinOrReconnectPlayer(
+      { nickname: 'Manifam1', deviceId: 'dev-mq-1111', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-mq1', isModAuthenticated: false, now }
+    );
+    const p2 = room.joinOrReconnectPlayer(
+      { nickname: 'Manifam2', deviceId: 'dev-mq-2222', honeypot: '', formOpenedAt: now - 2000 },
+      { ipHash: 'ip-mq2', isModAuthenticated: false, now }
+    );
+    expect(p1.ok && p2.ok).toBe(true);
+
+    const startAck = room.startGame('manifest-quiz', {
+      settings: { questionCount: 10, orderMode: 'progressive', questionDurationSec: 15, revealDurationSec: 6 },
+      now,
+    });
+    expect(startAck.ok).toBe(true);
+
+    const answerLookup = new Map(pools.manifestQuiz.map((q) => [q.id, q.correctIndex]));
+
+    for (let round = 1; round <= 5; round++) {
+      const state = room.getPublicStateForViewer({
+        playerId: p1.playerId!,
+        waitingId: null,
+        isMod: false,
+        now,
+      });
+      if (state.activeGame?.gameId !== 'manifest-quiz') throw new Error('Expected manifest-quiz');
+      expect(state.activeGame.phase).toBe('question');
+      expect(state.activeGame.totalRounds).toBe(10);
+
+      expect(state.activeGame.reveal).toBeUndefined();
+      const rawJson = JSON.stringify(state.activeGame);
+      expect(rawJson).not.toContain('correctIndex');
+      expect(rawJson).not.toContain('funFact');
+
+      const correctIdx = answerLookup.get(state.activeGame.question.id)!;
+      const wrongIdx = (correctIdx + 1) % 4;
+
+      const a1 = room.handlePlayerGameAction(
+        p1.playerId!,
+        { kind: 'manifest-quiz:answer', roundId: state.activeGame.roundId, optionIndex: correctIdx },
+        now + 1000
+      );
+      expect(a1.ok).toBe(true);
+
+      const a1Dup = room.handlePlayerGameAction(
+        p1.playerId!,
+        { kind: 'manifest-quiz:answer', roundId: state.activeGame.roundId, optionIndex: wrongIdx },
+        now + 1200
+      );
+      expect(a1Dup.ok).toBe(false);
+
+      const a2 = room.handlePlayerGameAction(
+        p2.playerId!,
+        { kind: 'manifest-quiz:answer', roundId: state.activeGame.roundId, optionIndex: wrongIdx },
+        now + 1500
+      );
+      expect(a2.ok).toBe(true);
+      room.tick(now + 1500);
+
+      const revealState = room.getPublicStateForViewer({
+        playerId: p1.playerId!,
+        waitingId: null,
+        isMod: false,
+        now: now + 1500,
+      });
+      if (revealState.activeGame?.gameId !== 'manifest-quiz') throw new Error('Expected reveal');
+      expect(revealState.activeGame.phase).toBe('reveal');
+      expect(revealState.activeGame.reveal?.correctIndex).toBe(correctIdx);
+      expect(revealState.activeGame.reveal?.funFact.length).toBeGreaterThan(10);
+      expect(revealState.activeGame.myStreak).toBe(round);
+
+      if (round === 3) {
+        expect(revealState.activeGame.mySubmission?.multiplier).toBe(1.25);
+      }
+      if (round === 5) {
+        expect(revealState.activeGame.mySubmission?.multiplier).toBe(1.5);
+      }
+
+      now += 2000;
+      room.handleModAction({ kind: 'next-step' }, 'mod-ece', now);
+    }
+
+    for (let round = 6; round <= 10; round++) {
+      now += 16_000;
+      room.tick(now);
+      now += 7_000;
+      room.tick(now);
+    }
+
+    const finalState = room.getPublicStateForViewer({
+      playerId: p1.playerId!,
+      waitingId: null,
+      isMod: false,
+      now,
+    });
+    expect(finalState.roomPhase).toBe('podium');
+    expect(finalState.podium?.gameId).toBe('manifest-quiz');
+    expect(finalState.overallLeaderboard[0]?.playerId).toBe(p1.playerId);
+    expect(finalState.overallLeaderboard[0]?.score).toBe(25);
 
     room.destroy();
     store.close();

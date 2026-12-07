@@ -53,7 +53,7 @@ export const manifestArenaModule: GameModule<ManifestArenaInternalState> = {
 
   createInitialState(ctx, options) {
     const baseSettings =
-      options?.settings && 'questionDurationSec' in options.settings
+      options?.settings && 'questionDurationSec' in options.settings && 'category' in options.settings
         ? { ...options.settings }
         : { ...DEFAULT_GAME_SETTINGS['manifest-arena'] };
     const category = options?.category ?? baseSettings.category;
@@ -159,7 +159,7 @@ export const manifestArenaModule: GameModule<ManifestArenaInternalState> = {
   },
 
   updateSettings(state, settings) {
-    if ('questionDurationSec' in settings) {
+    if ('questionDurationSec' in settings && 'category' in settings) {
       state.settings = { ...settings };
       state.category = settings.category;
     }

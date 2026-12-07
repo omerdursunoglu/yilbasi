@@ -19,6 +19,7 @@ import { AfkBanner } from './components/AfkBanner.js';
 import { LobbyView } from './components/LobbyView.js';
 import { PodiumView } from './components/PodiumView.js';
 import { ManifestArenaView } from './components/games/ManifestArenaView.js';
+import { ManifestQuizView } from './components/games/ManifestQuizView.js';
 import { WhoManifestedView } from './components/games/WhoManifestedView.js';
 import { CommonMindView } from './components/games/CommonMindView.js';
 import { EmojiCipherView } from './components/games/EmojiCipherView.js';
@@ -364,6 +365,17 @@ export function App() {
                             isPaused={roomState.isPaused}
                             isAfk={Boolean(roomState.me?.isAfk)}
                             onAction={sendGameAction}
+                          />
+                        )}
+                        {roomState.activeGame.gameId === 'manifest-quiz' && (
+                          <ManifestQuizView
+                            state={roomState.activeGame}
+                            serverNow={serverNow}
+                            isPaused={roomState.isPaused}
+                            isAfk={Boolean(roomState.me?.isAfk)}
+                            isMod={isMod}
+                            onAction={sendGameAction}
+                            onModAction={sendModAction}
                           />
                         )}
                         {roomState.activeGame.gameId === 'who-manifested' && (

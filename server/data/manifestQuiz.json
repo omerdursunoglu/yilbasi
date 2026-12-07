@@ -1,0 +1,237 @@
+[
+  {
+    "id": "mq-01",
+    "difficulty": "easy",
+    "category": "Köken",
+    "question": "Manifest grubu, Hypers New Media'nın YouTube'da yayınladığı hangi yarışma programıyla kuruldu?",
+    "options": ["Popstar Türkiye", "Big5 Türkiye", "Next Star TR", "Stage 6 Türkiye"],
+    "correctIndex": 1,
+    "funFact": "Manifest, 6 aylık yoğun kamp sürecinin ardından Big5 Türkiye finaliyle resmen kuruldu."
+  },
+  {
+    "id": "mq-02",
+    "difficulty": "easy",
+    "category": "Fandom",
+    "question": "Manifest grubunun hayran kitlesinin (fandom) resmi adı nedir?",
+    "options": ["Manisters", "Manifestors", "Manifam", "Manilove"],
+    "correctIndex": 2,
+    "funFact": "Fandom ismi 'Family of Manifest' anlamına gelen Manifam'dır; grubun resmi rengi ise turuncudur."
+  },
+  {
+    "id": "mq-03",
+    "difficulty": "easy",
+    "category": "Diskografi",
+    "question": "Manifest'in 7 Şubat 2025'te yayımlayarak müzik piyasasına giriş yaptığı ilk çıkış şarkısı hangisidir?",
+    "options": ["Snap", "Arıyo", "Zamansızdık", "KTS"],
+    "correctIndex": 2,
+    "funFact": "Zamansızdık, çıkış gününde Spotify Türkiye'de en iyi açılış yapan kadın şarkısı rekorunu kırdı."
+  },
+  {
+    "id": "mq-04",
+    "difficulty": "medium",
+    "category": "Spotify 2026",
+    "question": "8 Aralık 2026 itibarıyla Manifest'in Spotify'da en çok dinlenen ve 2026 Spotify Wrapped Türkiye'de yılın 1 numarası seçilen şarkısı hangisidir?",
+    "options": ["Snap", "Hileli (Ajda Pekkan ile)", "Toz Pembe", "Zamansızdık"],
+    "correctIndex": 1,
+    "funFact": "8 Mayıs 2026'da çıkan Hileli, 137 milyonun üzerinde Spotify dinlenmesiyle hem Manifest'in hem Türkiye'nin 2026 zirvesine yerleşti."
+  },
+  {
+    "id": "mq-05",
+    "difficulty": "hard",
+    "category": "Spotify 2026",
+    "question": "Spotify Wrapped 2026 Türkiye verilerine göre Manifest, yılın en çok dinlenen sanatçıları listesinde kaçıncı sırada yer aldı?",
+    "options": ["2. sıra", "4. sıra", "7. sıra", "9. sıra"],
+    "correctIndex": 1,
+    "funFact": "Manifest, 2026'da Motive, UZI ve BLOK3'ün hemen ardından 4. sıraya yerleşerek listeye damga vurdu."
+  },
+  {
+    "id": "mq-06",
+    "difficulty": "medium",
+    "category": "Üyeler",
+    "question": "Bazı eski haberlerde yılı karıştırılsa da, Lidya Pınar'ın resmi kayıtlardaki gerçek doğum tarihi nedir?",
+    "options": ["24 Haziran 2004", "14 Temmuz 2003", "24 Haziran 2003", "24 Mayıs 2002"],
+    "correctIndex": 2,
+    "funFact": "Lidya Pınar 24 Haziran 2003 İstanbul doğumludur ve Yengeç burcudur."
+  },
+  {
+    "id": "mq-07",
+    "difficulty": "easy",
+    "category": "Üyeler",
+    "question": "Manifest üyeleri arasında 'Pembe' rengi temsil eden başvokalist kimdir?",
+    "options": ["Sueda Uluca", "Lidya Pınar", "Mina Solak", "Esin Bahat"],
+    "correctIndex": 1,
+    "funFact": "Her üyenin bir imza rengi vardır: Lidya Pembe, Mina Kırmızı, Hilal Mor, Zeynep Mavi, Sueda Yeşil, Esin Sarı."
+  },
+  {
+    "id": "mq-08",
+    "difficulty": "medium",
+    "category": "Üyeler",
+    "question": "Grupta 'Sarı' rengi temsil eden ve Doğuş Üniversitesi Psikoloji bölümü mezunu üye kimdir?",
+    "options": ["Esin Bahat", "Zeynep Sude Oktay", "Hilal Yelekçi", "Mina Solak"],
+    "correctIndex": 0,
+    "funFact": "Esin Bahat aynı zamanda uluslararası dans sporunda lisanslı olarak yarışmış profesyonel bir dans eğitmenidir."
+  },
+  {
+    "id": "mq-09",
+    "difficulty": "medium",
+    "category": "Üyeler",
+    "question": "İTÜ Bilgisayar Mühendisliği mezunu olan ve Manifest'ten önce 'Pinkeu' adıyla K-pop tarzında solo çalışmalar yapan üye kimdir?",
+    "options": ["Sueda Uluca", "Lidya Pınar", "Hilal Yelekçi", "Esin Bahat"],
+    "correctIndex": 2,
+    "funFact": "Grupta mor rengi temsil eden Hilal Yelekçi, grubun başdansçılarından biridir."
+  },
+  {
+    "id": "mq-10",
+    "difficulty": "medium",
+    "category": "Üyeler",
+    "question": "Sahne adıyla 'Zoktay' olarak da bilinen, Marmara Üniversitesi mezunu ve 'Mavi' rengi temsil eden üye kimdir?",
+    "options": ["Zeynep Sude Oktay", "Esin Bahat", "Mina Solak", "Sueda Uluca"],
+    "correctIndex": 0,
+    "funFact": "18 Nisan 2001 doğumlu Zeynep Sude Oktay, Marmara Üniversitesi Halkla İlişkiler ve Tanıtım mezunudur."
+  },
+  {
+    "id": "mq-11",
+    "difficulty": "hard",
+    "category": "Üyeler",
+    "question": "Altı Manifest üyesi arasında İstanbul dışında (İzmir'de) doğan tek üye kimdir?",
+    "options": ["Esin Bahat", "Sueda Uluca", "Mina Solak", "Hilal Yelekçi"],
+    "correctIndex": 2,
+    "funFact": "16 Mayıs 2000 İzmir doğumlu Mina Solak, grupta kırmızı rengi temsil ediyor ve Bilgi Üniversitesi Sanat ve Kültür Yönetimi mezunu."
+  },
+  {
+    "id": "mq-12",
+    "difficulty": "medium",
+    "category": "Üyeler",
+    "question": "23 Ağustos 2004 doğumlu olup Manifest'in en genç (maknae) üyesi kimdir?",
+    "options": ["Lidya Pınar", "Sueda Uluca", "Zeynep Sude Oktay", "Hilal Yelekçi"],
+    "correctIndex": 1,
+    "funFact": "Yeşil rengi temsil eden Sueda Uluca, Özyeğin Üniversitesi İletişim Tasarımı mezunu ve eski Magma Gençlik Korosu üyesidir."
+  },
+  {
+    "id": "mq-13",
+    "difficulty": "easy",
+    "category": "Diskografi",
+    "question": "Manifest'in 13 Haziran 2025'te yayımlanan ilk stüdyo albümünün adı nedir?",
+    "options": ["Zamansız", "Manifestival", "Manifam Forever", "Başrol"],
+    "correctIndex": 1,
+    "funFact": "11 şarkılık Manifestival albümü, Spotify Wrapped 2026 Türkiye'de yılın en çok dinlenen 2. albümü oldu."
+  },
+  {
+    "id": "mq-14",
+    "difficulty": "easy",
+    "category": "İş Birlikleri",
+    "question": "Manifest, Ekim 2025'te yayımlanan 'RÜYA' klibinde orijinal peri kostümlerini kullanarak hangi dünyaca ünlü seriyle tarihte bir ilke imza attı?",
+    "options": ["Barbie", "Winx Club", "Bratz", "Sailor Moon"],
+    "correctIndex": 1,
+    "funFact": "Manifest, Winx Club'ın orijinal peri kostümlerini müzik klibinde kullanan ilk grup oldu."
+  },
+  {
+    "id": "mq-15",
+    "difficulty": "hard",
+    "category": "İş Birlikleri",
+    "question": "'RÜYA' klibindeki Winx Club iş birliğinde Lidya Pınar hangi periyi canlandırdı?",
+    "options": ["Bloom", "Flora", "Stella", "Musa"],
+    "correctIndex": 2,
+    "funFact": "Klipte Lidya Stella'yı, Mina Bloom'u, Hilal Aisha'yı, Sueda Flora'yı, Zeynep Musa'yı ve Esin Tecna'yı canlandırdı."
+  },
+  {
+    "id": "mq-16",
+    "difficulty": "hard",
+    "category": "İş Birlikleri",
+    "question": "Winx Club iş birliği olan 'RÜYA' klibinde 'Bloom' karakterini hangi Manifest üyesi temsil etti?",
+    "options": ["Mina Solak", "Esin Bahat", "Sueda Uluca", "Hilal Yelekçi"],
+    "correctIndex": 0,
+    "funFact": "Grupta kırmızı rengi temsil eden Mina Solak, ateş perisi Bloom kostümüyle büyük ilgi gördü."
+  },
+  {
+    "id": "mq-17",
+    "difficulty": "medium",
+    "category": "Köken",
+    "question": "Big5 Türkiye yarışmasında Manifest üyelerini seçen 3 kişilik jüri kadrosu kimlerden oluşuyordu?",
+    "options": [
+      "Tolga Akış, Gülçin Ergül ve Enes Abdulla",
+      "Tolga Akış, Hadise ve Ozan Çolakoğlu",
+      "Edis, Gülçin Ergül ve Arem Özgüç",
+      "Motive, Gülçin Ergül ve Enes Abdulla"
+    ],
+    "correctIndex": 0,
+    "funFact": "Jüri üyesi Gülçin Ergül, Şubat 2025'te Manifest'in İstanbul'daki ilk konserlerine de konuk olarak katıldı."
+  },
+  {
+    "id": "mq-18",
+    "difficulty": "medium",
+    "category": "Diskografi",
+    "question": "Manifest'in 5 Aralık 2025'te Türkçe yayımlayıp iki hafta sonra İngilizce versiyonunu çıkardığı şarkı hangisidir?",
+    "options": ["Zehir", "Durma", "Amatör", "Hayır"],
+    "correctIndex": 2,
+    "funFact": "'Amatör' 5 Aralık 2025'te, İngilizce versiyonu 'Amateur' ise 19 Aralık 2025'te dinleyiciyle buluştu."
+  },
+  {
+    "id": "mq-19",
+    "difficulty": "medium",
+    "category": "Diskografi",
+    "question": "Manifest'in kuruluşunun 1. yıl dönümüne özel olarak 13 Şubat 2026'da yayımladığı ve üyelerin kendi yazdığı şarkı hangisidir?",
+    "options": ["Daha İyi", "Başrol Sensin", "Toz Pembe", "TRALALA"],
+    "correctIndex": 1,
+    "funFact": "Başrol Sensin (1. Yıl Özel), kısa sürede 50 milyonun üzerinde Spotify dinlenmesine ulaştı."
+  },
+  {
+    "id": "mq-20",
+    "difficulty": "easy",
+    "category": "Diskografi",
+    "question": "Manifest'in 110 milyonun üzerinde dinlenen hit şarkısı 'KTS'nin açılımı nedir?",
+    "options": ["Kalbim Tek Sana", "Kalbimin Tek Sahibi", "Karanlıkta Tek Ses", "Kaderin Tam Saati"],
+    "correctIndex": 1,
+    "funFact": "KTS (Kalbimin Tek Sahibi), Manifestival albümünün en sevilen parçalarından biri oldu."
+  },
+  {
+    "id": "mq-21",
+    "difficulty": "hard",
+    "category": "Spotify 2026",
+    "question": "8 Aralık 2026 itibarıyla Manifest'in düetsiz (solo) şarkıları arasında Spotify'da en çok dinlenen parçası hangisidir?",
+    "options": ["Zamansızdık", "Yaşanacaksa", "Snap", "Arıyo"],
+    "correctIndex": 2,
+    "funFact": "Snap, 134,8 milyonun üzerindeki dinlenmesiyle Ajda Pekkan düeti Hileli'nin hemen arkasında 2. sırada yer alıyor."
+  },
+  {
+    "id": "mq-22",
+    "difficulty": "medium",
+    "category": "Global Sahne",
+    "question": "Manifest, 2026'da ilk büyük uluslararası festival sahnesine hangi dünyaca ünlü yıldızın Priştine'deki festivalinde çıktı?",
+    "options": ["Billie Eilish", "Dua Lipa", "Sabrina Carpenter", "Rosalía"],
+    "correctIndex": 1,
+    "funFact": "Manifest, Kosova'daki Sunny Hill Festivali'nde sahne aldı ve performans öncesi Dua Lipa ile bir araya geldi."
+  },
+  {
+    "id": "mq-23",
+    "difficulty": "easy",
+    "category": "Diskografi 2026",
+    "question": "Manifest'in 9 Ekim 2026'da yayımladığı ve 2026 sonbaharında günlük dinlenme rekorları kıran teklisi hangisidir?",
+    "options": ["TRALALA", "Toz Pembe", "Daha İyi", "pVg"],
+    "correctIndex": 0,
+    "funFact": "TRALALA, Aralık 2026 başı itibarıyla grubun Spotify'da günlük en yüksek dinlenme alan (400 bin+/gün) şarkısı oldu."
+  },
+  {
+    "id": "mq-24",
+    "difficulty": "hard",
+    "category": "Konserler",
+    "question": "28-29 Haziran 2025'te gerçekleşen Türkiye'nin ilk sanatçı liderliğindeki müzik festivali 'Manifestival', İstanbul'da hangi mekânda yapıldı?",
+    "options": ["KüçükÇiftlik Park", "LifePark", "Harbiye Açıkhava", "Volkswagen Arena"],
+    "correctIndex": 1,
+    "funFact": "İki gün süren Manifestival, LifePark'ta tamamen tükenen biletlerle (sold-out) gerçekleşti."
+  },
+  {
+    "id": "mq-25",
+    "difficulty": "hard",
+    "category": "Üyeler",
+    "question": "Lidya Pınar üniversite eğitimini hangi okul ve bölümde sürdürmektedir?",
+    "options": [
+      "Marmara Üniversitesi – İletişim",
+      "Yeditepe Üniversitesi – Rus Dili ve Edebiyatı",
+      "Bilgi Üniversitesi – Sahne Sanatları",
+      "İstanbul Üniversitesi – Müzikoloji"
+    ],
+    "correctIndex": 1,
+    "funFact": "Lidya Pınar aynı zamanda küçük yaşlardan itibaren piyano ve solfej eğitimi almış ve müzikallerde sahneye çıkmıştır."
+  }
+]

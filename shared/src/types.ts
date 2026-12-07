@@ -1,5 +1,6 @@
 export type GameId =
   | 'manifest-arena'
+  | 'manifest-quiz'
   | 'who-manifested'
   | 'common-mind'
   | 'emoji-cipher'
@@ -7,6 +8,9 @@ export type GameId =
   | 'midnight-panic';
 
 export type ManifestArenaCategory = 'music-pop' | 'gundem-2026' | 'mixed';
+export type ManifestQuizDifficulty = 'easy' | 'medium' | 'hard';
+export type ManifestQuizOrderMode = 'progressive' | 'shuffled';
+export type ManifestQuizQuestionCount = 10 | 15 | 25;
 
 export type BestNSetting = 3 | 4 | 5 | 'all';
 
@@ -31,6 +35,15 @@ export const GAME_CATALOG: Record<GameId, GameModuleMeta> = {
     minPlayers: 1,
     badge: 'Bilgi',
     accentHex: '#FF2E93',
+  },
+  'manifest-quiz': {
+    id: 'manifest-quiz',
+    title: 'Manifest Quiz',
+    subtitle: 'Gerçek Manifam Testi • 2026 Güncel',
+    description: '25 Güncel Soru • 2026 — Kolaydan zora 4 şıklı hız ve Manifam serisi (combo) bilgi yarışması!',
+    minPlayers: 1,
+    badge: '25 Güncel Soru • 2026',
+    accentHex: '#C5DF3A',
   },
   'who-manifested': {
     id: 'who-manifested',
@@ -82,6 +95,16 @@ export const GAME_CATALOG: Record<GameId, GameModuleMeta> = {
 export interface ManifestArenaSettings {
   category: ManifestArenaCategory;
   rounds: number;
+  /** 0 = Moderatör geçene kadar süresiz */
+  questionDurationSec: number;
+  /** 0 = Moderatör geçene kadar süresiz (sohbet modu) */
+  revealDurationSec: number;
+  autoAdvanceOnAllDone: boolean;
+}
+
+export interface ManifestQuizSettings {
+  questionCount: ManifestQuizQuestionCount;
+  orderMode: ManifestQuizOrderMode;
   /** 0 = Moderatör geçene kadar süresiz */
   questionDurationSec: number;
   /** 0 = Moderatör geçene kadar süresiz (sohbet modu) */
@@ -141,6 +164,7 @@ export interface MidnightPanicSettings {
 
 export interface AllGameSettings {
   'manifest-arena': ManifestArenaSettings;
+  'manifest-quiz': ManifestQuizSettings;
   'who-manifested': WhoManifestedSettings;
   'common-mind': CommonMindSettings;
   'emoji-cipher': EmojiCipherSettings;
@@ -154,6 +178,13 @@ export const DEFAULT_GAME_SETTINGS: AllGameSettings = {
     rounds: 5,
     questionDurationSec: 25,
     revealDurationSec: 0,
+    autoAdvanceOnAllDone: true,
+  },
+  'manifest-quiz': {
+    questionCount: 15,
+    orderMode: 'progressive',
+    questionDurationSec: 15,
+    revealDurationSec: 6,
     autoAdvanceOnAllDone: true,
   },
   'who-manifested': {
@@ -194,6 +225,7 @@ export const DEFAULT_GAME_SETTINGS: AllGameSettings = {
 export function cloneDefaultGameSettings(): AllGameSettings {
   return {
     'manifest-arena': { ...DEFAULT_GAME_SETTINGS['manifest-arena'] },
+    'manifest-quiz': { ...DEFAULT_GAME_SETTINGS['manifest-quiz'] },
     'who-manifested': { ...DEFAULT_GAME_SETTINGS['who-manifested'] },
     'common-mind': { ...DEFAULT_GAME_SETTINGS['common-mind'] },
     'emoji-cipher': { ...DEFAULT_GAME_SETTINGS['emoji-cipher'] },
@@ -209,6 +241,7 @@ export function mergeWithDefaultGameSettings(
   if (!raw) return base;
   return {
     'manifest-arena': { ...base['manifest-arena'], ...(raw['manifest-arena'] ?? {}) },
+    'manifest-quiz': { ...base['manifest-quiz'], ...(raw['manifest-quiz'] ?? {}) },
     'who-manifested': { ...base['who-manifested'], ...(raw['who-manifested'] ?? {}) },
     'common-mind': { ...base['common-mind'], ...(raw['common-mind'] ?? {}) },
     'emoji-cipher': { ...base['emoji-cipher'], ...(raw['emoji-cipher'] ?? {}) },
@@ -459,8 +492,50 @@ export interface MidnightPanicPublicState {
   survivorWinners?: Array<{ playerId: string; nickname: string; points: number }>;
 }
 
+export interface ManifestQuizPublicState {
+  gameId: 'manifest-quiz';
+  phase: 'question' | 'reveal' | 'finished';
+  roundId: string;
+  roundNumber: number;
+  totalRounds: number;
+  question: {
+    id: string;
+    difficulty: ManifestQuizDifficulty;
+    category: string;
+    question: string;
+    options: string[];
+  };
+  startedAt: number;
+  endsAt: number | null;
+  submittedPlayerIds: string[];
+  myStreak: number;
+  hotStreaks: Array<{ playerId: string; nickname: string; streak: number }>;
+  mySubmission: {
+    optionIndex: number;
+    pointsAwarded?: number;
+    basePoints?: number;
+    speedBonus?: number;
+    multiplier?: number;
+    isCorrect?: boolean;
+  } | null;
+  reveal?: {
+    correctIndex: number;
+    funFact: string;
+    optionCounts: number[];
+    totalAnswers: number;
+    roundWinners: Array<{
+      playerId: string;
+      nickname: string;
+      points: number;
+      streak: number;
+      multiplier: number;
+    }>;
+  };
+}
+
 export type GamePublicState =
   | ManifestArenaPublicState
+  | ManifestQuizPublicState
   | WhoManifestedPublicState
   | CommonMindPublicState
   | EmojiCipherPublicState

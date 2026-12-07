@@ -1,4 +1,5 @@
 import {
+  Crown,
   Flame,
   Layers,
   ScanEye,
@@ -21,6 +22,12 @@ export const STAGE_GAME_THEME: Record<GameId, GameVisualMeta> = {
     accentSoft: '#FCE6F0',
     tagline: 'Hız ve Pop Kültür Düellosu',
     formatLabel: '4 Şıklı Arena',
+  },
+  'manifest-quiz': {
+    accent: '#4F6603',
+    accentSoft: '#EFF7C9',
+    tagline: 'Gerçek Manifam Testi • 2026 Güncel',
+    formatLabel: '25 Güncel Soru • 2026',
   },
   'who-manifested': {
     accent: '#9F1254',
@@ -66,6 +73,8 @@ export function GameIcon({
   switch (gameId) {
     case 'manifest-arena':
       return <Zap className={className} style={style} strokeWidth={2.1} aria-hidden="true" />;
+    case 'manifest-quiz':
+      return <Crown className={className} style={style} strokeWidth={2.1} aria-hidden="true" />;
     case 'who-manifested':
       return <Sparkles className={className} style={style} strokeWidth={2.1} aria-hidden="true" />;
     case 'common-mind':

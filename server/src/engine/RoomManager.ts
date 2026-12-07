@@ -38,6 +38,11 @@ import {
 import type { GameInitOptions, GameModule, GameRuntimeContext } from '../games/GameModule.js';
 import { manifestArenaModule, type ManifestArenaInternalState } from '../games/manifestArena.js';
 import {
+  enrichManifestQuizNicknames,
+  manifestQuizModule,
+  type ManifestQuizInternalState,
+} from '../games/manifestQuiz.js';
+import {
   enrichWhoManifestedCandidates,
   whoManifestedModule,
   type WhoManifestedInternalState,
@@ -70,6 +75,7 @@ import { validateNickname, validateUserContent } from '../security/sanitizer.js'
 
 type AnyGameInternalState =
   | ManifestArenaInternalState
+  | ManifestQuizInternalState
   | WhoManifestedInternalState
   | CommonMindInternalState
   | EmojiCipherInternalState
@@ -78,6 +84,7 @@ type AnyGameInternalState =
 
 const GAME_MODULES: { [K in GameId]: GameModule<Extract<AnyGameInternalState, { gameId: K }>> } = {
   'manifest-arena': manifestArenaModule,
+  'manifest-quiz': manifestQuizModule,
   'who-manifested': whoManifestedModule,
   'common-mind': commonMindModule,
   'emoji-cipher': emojiCipherModule,
@@ -1883,7 +1890,9 @@ export class RoomManager {
         .filter((p) => !p.isAfk)
         .map((p) => p.id);
 
-      if (rawGameState.gameId === 'who-manifested') {
+      if (rawGameState.gameId === 'manifest-quiz') {
+        activeGamePublic = enrichManifestQuizNicknames(rawGameState, this.getPlayerNickname);
+      } else if (rawGameState.gameId === 'who-manifested') {
         activeGamePublic = enrichWhoManifestedCandidates(
           rawGameState,
           this.getPlayerNickname,

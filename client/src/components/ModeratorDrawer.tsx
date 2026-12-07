@@ -27,6 +27,7 @@ import {
   type DefaultBanScope,
   type GameId,
   type ManifestArenaCategory,
+  type ManifestQuizQuestionCount,
   type ModActionInput,
   type RoomPublicState,
 } from '@yilbasi/shared';
@@ -124,6 +125,7 @@ export function ModeratorDrawer({
 
   const safeGameSettings = mergeWithDefaultGameSettings(roomState.gameSettings);
   const arenaCategory = safeGameSettings['manifest-arena'].category;
+  const quizQuestionCount = safeGameSettings['manifest-quiz'].questionCount;
   const waitingCount = roomState.mod.waitingQueue?.length ?? 0;
   const securityAlertCount =
     (roomState.mod.bannedCount ?? 0) + (roomState.mod.bruteForceLockedCount ?? 0);
@@ -391,6 +393,38 @@ export function ModeratorDrawer({
                             <option value="mixed">Karışık (Hepsi)</option>
                             <option value="music-pop">Müzik &amp; Pop Kültür</option>
                             <option value="gundem-2026">2026 Gündem &amp; Yılbaşı</option>
+                          </Select>
+                        </div>
+                      )}
+
+                      {selectedGame === 'manifest-quiz' && (
+                        <div>
+                          <label
+                            htmlFor="mod-quiz-count"
+                            className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
+                          >
+                            Soru Sayısı
+                          </label>
+                          <Select
+                            id="mod-quiz-count"
+                            wrapperClassName="w-full"
+                            value={String(quizQuestionCount)}
+                            onChange={(e) =>
+                              void onModAction({
+                                kind: 'update-game-settings',
+                                payload: {
+                                  gameId: 'manifest-quiz',
+                                  settings: {
+                                    questionCount: Number(e.target.value) as ManifestQuizQuestionCount,
+                                  },
+                                },
+                              })
+                            }
+                            className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-white pl-3 text-sm font-bold text-[#240B18] dark:border-[#FF6BB0]/25 dark:bg-[#200E19] dark:text-[#FCEEF5]"
+                          >
+                            <option value="10">10 Soru (Hızlı)</option>
+                            <option value="15">15 Soru (Standart)</option>
+                            <option value="25">25 Soru (Tam Maraton)</option>
                           </Select>
                         </div>
                       )}

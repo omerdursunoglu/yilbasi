@@ -34,6 +34,10 @@ function summarizeGameSettings(gameId: GameId, rawAll?: AllGameSettings): string
       const s = all['manifest-arena'];
       return `${s.rounds} soru • ${formatSec(s.questionDurationSec)}`;
     }
+    case 'manifest-quiz': {
+      const s = all['manifest-quiz'];
+      return `${s.questionCount} soru • ${formatSec(s.questionDurationSec)}`;
+    }
     case 'who-manifested': {
       const s = all['who-manifested'];
       return `Yazma ${formatSec(s.collectDurationSec)} • Tahmin ${formatSec(s.guessDurationSec)}`;

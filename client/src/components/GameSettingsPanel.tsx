@@ -5,6 +5,8 @@ import {
   type AllGameSettings,
   type GameId,
   type ManifestArenaCategory,
+  type ManifestQuizOrderMode,
+  type ManifestQuizQuestionCount,
   type ModActionInput,
 } from '@yilbasi/shared';
 import { soundEngine } from '../lib/soundEngine.js';
@@ -303,6 +305,87 @@ export function GameSettingsPanel({
 
   const renderFields = () => {
     switch (gameId) {
+      case 'manifest-quiz': {
+        const s = allSettings['manifest-quiz'];
+        return (
+          <div className="divide-y divide-[#C91868]/10 dark:divide-[#FF6BB0]/15">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+              <label
+                htmlFor="quiz-count-select"
+                className="text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]"
+              >
+                Soru Sayısı
+              </label>
+              <Select
+                id="quiz-count-select"
+                value={String(s.questionCount)}
+                onChange={(e) =>
+                  update('manifest-quiz', {
+                    questionCount: Number(e.target.value) as ManifestQuizQuestionCount,
+                  })
+                }
+                className="min-h-[40px] rounded-xl bg-white pl-3 text-xs font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
+              >
+                <option value="10">10 Soru (Hızlı)</option>
+                <option value="15">15 Soru (Standart)</option>
+                <option value="25">25 Soru (Tam Maraton)</option>
+              </Select>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <label
+                htmlFor="quiz-order-select"
+                className="text-xs font-extrabold text-[#240B18] dark:text-[#FCEEF5]"
+              >
+                Soru Akışı
+              </label>
+              <Select
+                id="quiz-order-select"
+                value={s.orderMode}
+                onChange={(e) =>
+                  update('manifest-quiz', {
+                    orderMode: e.target.value as ManifestQuizOrderMode,
+                  })
+                }
+                className="min-h-[40px] rounded-xl bg-white pl-3 text-xs font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
+              >
+                <option value="progressive">Kolay → Orta → Zor</option>
+                <option value="shuffled">Karışık</option>
+              </Select>
+            </div>
+            <DurationField
+              id="quiz-question-sec"
+              label="Soru Süresi"
+              valueSec={s.questionDurationSec}
+              minSec={5}
+              maxSec={300}
+              allowManual
+              presets={[10, 15, 20, 30]}
+              onCommit={(questionDurationSec) =>
+                update('manifest-quiz', { questionDurationSec })
+              }
+            />
+            <DurationField
+              id="quiz-reveal-sec"
+              label="Biliyor Muydun? Süresi"
+              valueSec={s.revealDurationSec}
+              minSec={5}
+              maxSec={180}
+              allowManual
+              presets={[5, 6, 10, 15]}
+              onCommit={(revealDurationSec) => update('manifest-quiz', { revealDurationSec })}
+            />
+            <ToggleField
+              label="Herkes Cevaplayınca Cevabı Otomatik Aç"
+              hint="Kapalı olursa moderatörün açmasını bekler"
+              checked={s.autoAdvanceOnAllDone}
+              onChange={(autoAdvanceOnAllDone) =>
+                update('manifest-quiz', { autoAdvanceOnAllDone })
+              }
+            />
+          </div>
+        );
+      }
+
       case 'manifest-arena': {
         const s = allSettings['manifest-arena'];
         return (

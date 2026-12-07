@@ -32,6 +32,20 @@ function describeStep(game: GamePublicState): StepDescriptor {
         isFinished: game.phase === 'finished',
       };
     }
+    case 'manifest-quiz': {
+      const isLast = game.roundNumber >= game.totalRounds;
+      return {
+        nextLabel:
+          game.phase === 'question'
+            ? 'Cevabı Aç'
+            : isLast
+              ? 'Oyunu Bitir'
+              : 'Sonraki Soruya Geç',
+        isManual: game.endsAt == null,
+        canMakeManual: game.endsAt != null,
+        isFinished: game.phase === 'finished',
+      };
+    }
     case 'who-manifested': {
       const isLast =
         game.currentManifest !== null && game.currentManifest.index >= game.currentManifest.total;
