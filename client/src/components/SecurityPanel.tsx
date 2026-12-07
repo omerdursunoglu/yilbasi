@@ -31,6 +31,7 @@ import type {
   SecuritySettings,
 } from '@yilbasi/shared';
 import { soundEngine } from '../lib/soundEngine.js';
+import { Select } from './ui/Select.js';
 
 interface SecurityPanelProps {
   roomState: RoomPublicState;
@@ -158,17 +159,19 @@ export function BannedPlayersSection({
               >
                 Varsayılan Engelleme Türü
               </label>
-              <select
+              <Select
                 id="sec-default-ban-scope"
+                wrapperClassName="w-full"
+                iconClassName="text-[#C91868] dark:text-[#FF6BB0]"
                 value={defaultBanScope}
                 onChange={(e) =>
                   onChangeDefaultBanScope(e.target.value as SecuritySettings['defaultBanScope'])
                 }
-                className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2.5 text-xs font-extrabold text-[#C91868] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FF6BB0]"
+                className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] pl-2.5 text-xs font-extrabold text-[#C91868] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FF6BB0]"
               >
                 <option value="device">Sadece Cihaz (Aynı Wi-Fi&apos;daki diğerlerini etkilemez)</option>
                 <option value="ip-and-device">Cihaz + İnternet (IP Adresi)</option>
-              </select>
+              </Select>
             </>
           )}
 
@@ -714,19 +717,20 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
             >
               Saniyede En Fazla İşlem
             </label>
-            <select
+            <Select
               id="sec-rate-max"
+              wrapperClassName="w-full"
               value={sec.rateLimitMaxPerSec}
               disabled={!sec.rateLimitEnabled}
               onChange={(e) => patchSecurity({ rateLimitMaxPerSec: Number(e.target.value) })}
-              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] pl-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
             >
               {[5, 8, 10, 12, 15, 20, 30, 50].map((v) => (
                 <option key={v} value={v}>
                   {v} işlem / sn
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -736,19 +740,20 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
             >
               Ceza Öncesi Uyarı
             </label>
-            <select
+            <Select
               id="sec-rate-warn"
+              wrapperClassName="w-full"
               value={sec.rateLimitWarnings}
               disabled={!sec.rateLimitEnabled}
               onChange={(e) => patchSecurity({ rateLimitWarnings: Number(e.target.value) })}
-              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] pl-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
             >
               {[1, 2, 3, 5, 8].map((v) => (
                 <option key={v} value={v}>
                   {v} uyarı
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -758,8 +763,9 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
             >
               Sınırı Aşana Ne Olsun?
             </label>
-            <select
+            <Select
               id="sec-rate-action"
+              wrapperClassName="w-full"
               value={sec.rateLimitAction}
               disabled={!sec.rateLimitEnabled}
               onChange={(e) =>
@@ -767,11 +773,11 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
                   rateLimitAction: e.target.value as SecuritySettings['rateLimitAction'],
                 })
               }
-              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] pl-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
             >
               <option value="warn-only">Sadece Uyar</option>
               <option value="temp-ban">Geçici Engelle</option>
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -781,19 +787,20 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
             >
               Geçici Engel Süresi
             </label>
-            <select
+            <Select
               id="sec-rate-ban-min"
+              wrapperClassName="w-full"
               value={sec.rateLimitBanMinutes}
               disabled={!sec.rateLimitEnabled || sec.rateLimitAction !== 'temp-ban'}
               onChange={(e) => patchSecurity({ rateLimitBanMinutes: Number(e.target.value) })}
-              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] pl-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
             >
               {[1, 2, 5, 10, 15, 30, 60].map((v) => (
                 <option key={v} value={v}>
                   {v} dakika
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
       </section>
@@ -838,18 +845,19 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
               <Wifi className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>Aynı İnternetten Kişi</span>
             </label>
-            <select
+            <Select
               id="sec-max-ip"
+              wrapperClassName="w-full"
               value={sec.maxConnectionsPerIp}
               onChange={(e) => patchSecurity({ maxConnectionsPerIp: Number(e.target.value) })}
-              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] pl-2.5 text-xs font-extrabold text-[#240B18] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
             >
               {[3, 5, 10, 15, 25, 50, 100].map((v) => (
                 <option key={v} value={v}>
                   En fazla {v} kişi
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -859,19 +867,20 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
             >
               En Hızlı Giriş Süresi
             </label>
-            <select
+            <Select
               id="sec-min-form"
+              wrapperClassName="w-full"
               value={sec.minFormFillMs}
               disabled={!sec.botGuardEnabled}
               onChange={(e) => patchSecurity({ minFormFillMs: Number(e.target.value) })}
-              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] pl-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
             >
               {[0, 300, 600, 1000, 2000].map((v) => (
                 <option key={v} value={v}>
                   {v === 0 ? 'Sınır yok' : `${v} ms`}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -881,19 +890,20 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
             >
               Yanlış Şifre Hakkı
             </label>
-            <select
+            <Select
               id="sec-bf-attempts"
+              wrapperClassName="w-full"
               value={sec.bruteForceMaxAttempts}
               disabled={!sec.bruteForceEnabled}
               onChange={(e) => patchSecurity({ bruteForceMaxAttempts: Number(e.target.value) })}
-              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] pl-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
             >
               {[3, 5, 8, 10, 15].map((v) => (
                 <option key={v} value={v}>
                   {v} deneme
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -903,19 +913,20 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
             >
               Kilit Süresi
             </label>
-            <select
+            <Select
               id="sec-bf-lock-min"
+              wrapperClassName="w-full"
               value={sec.bruteForceLockMinutes}
               disabled={!sec.bruteForceEnabled}
               onChange={(e) => patchSecurity({ bruteForceLockMinutes: Number(e.target.value) })}
-              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-2 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
+              className="min-h-[40px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] pl-2.5 text-xs font-extrabold text-[#240B18] disabled:opacity-50 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5]"
             >
               {[1, 5, 10, 15, 30, 60].map((v) => (
                 <option key={v} value={v}>
                   {v} dakika
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 

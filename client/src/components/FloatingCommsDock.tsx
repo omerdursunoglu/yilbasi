@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { ActionAck, ChatMessagePublic, ModActionInput, VoicePeerPublic } from '@yilbasi/shared';
 import { resolveAvatarUrl } from '../lib/avatarUpload.js';
+import { Select } from './ui/Select.js';
 import type {
   AudioDeviceOption,
   PeerTransportKind,
@@ -618,35 +619,39 @@ export function FloatingCommsDock({
                   {!isListenOnly && audioInputs.length > 0 && (
                     <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
                       <span className="shrink-0">Mikrofon:</span>
-                      <select
+                      <Select
+                        compact
+                        wrapperClassName="min-w-0 flex-1"
                         value={selectedInputId}
                         onChange={(e) => void onSelectInputDevice(e.target.value)}
                         aria-label="Mikrofon aygıtı"
-                        className="min-w-0 flex-1 truncate rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
+                        className="w-full truncate rounded-lg bg-white pl-2 py-1 text-[11px] font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
                       >
                         {audioInputs.map((dev) => (
                           <option key={dev.deviceId} value={dev.deviceId}>
                             {dev.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   )}
                   {supportsOutputSelect && audioOutputs.length > 1 && (
                     <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
                       <span className="shrink-0">Çıkış:</span>
-                      <select
+                      <Select
+                        compact
+                        wrapperClassName="min-w-0 flex-1"
                         value={selectedOutputId}
                         onChange={(e) => onSelectOutputDevice(e.target.value)}
                         aria-label="Hoparlör veya kulaklık aygıtı"
-                        className="min-w-0 flex-1 truncate rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
+                        className="w-full truncate rounded-lg bg-white pl-2 py-1 text-[11px] font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
                       >
                         {audioOutputs.map((dev) => (
                           <option key={dev.deviceId} value={dev.deviceId}>
                             {dev.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   )}
                 </div>

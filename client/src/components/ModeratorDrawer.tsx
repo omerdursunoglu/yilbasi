@@ -33,6 +33,7 @@ import {
 import { GameSettingsPanel } from './GameSettingsPanel.js';
 import { BannedPlayersSection, SecurityPanel } from './SecurityPanel.js';
 import { TikTokIcon } from './TikTokLiveFloat.js';
+import { Select } from './ui/Select.js';
 import { VipAvatarBadge } from './ui/VipAvatarBadge.js';
 import { soundEngine } from '../lib/soundEngine.js';
 
@@ -340,18 +341,19 @@ export function ModeratorDrawer({
                         >
                           Oyun Seçimi
                         </label>
-                        <select
+                        <Select
                           id="mod-game-select"
+                          wrapperClassName="w-full"
                           value={selectedGame}
                           onChange={(e) => onSelectGame(e.target.value as GameId)}
-                          className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-white px-3 text-sm font-bold text-[#240B18] dark:border-[#FF6BB0]/25 dark:bg-[#200E19] dark:text-[#FCEEF5]"
+                          className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-white pl-3 text-sm font-bold text-[#240B18] dark:border-[#FF6BB0]/25 dark:bg-[#200E19] dark:text-[#FCEEF5]"
                         >
                           {GAME_IDS.map((gid) => (
                             <option key={gid} value={gid}>
                               {GAME_CATALOG[gid].title} — {GAME_CATALOG[gid].subtitle}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
 
                       {selectedMeta && (
@@ -371,8 +373,9 @@ export function ModeratorDrawer({
                           >
                             Soru Kategorisi
                           </label>
-                          <select
+                          <Select
                             id="mod-arena-category"
+                            wrapperClassName="w-full"
                             value={arenaCategory}
                             onChange={(e) =>
                               void onModAction({
@@ -383,12 +386,12 @@ export function ModeratorDrawer({
                                 },
                               })
                             }
-                            className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-white px-3 text-sm font-bold text-[#240B18] dark:border-[#FF6BB0]/25 dark:bg-[#200E19] dark:text-[#FCEEF5]"
+                            className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-white pl-3 text-sm font-bold text-[#240B18] dark:border-[#FF6BB0]/25 dark:bg-[#200E19] dark:text-[#FCEEF5]"
                           >
                             <option value="mixed">Karışık (Hepsi)</option>
                             <option value="music-pop">Müzik &amp; Pop Kültür</option>
                             <option value="gundem-2026">2026 Gündem &amp; Yılbaşı</option>
-                          </select>
+                          </Select>
                         </div>
                       )}
                     </div>
@@ -574,8 +577,10 @@ export function ModeratorDrawer({
                       <p className="mt-0.5 mb-2 text-[11px] font-semibold text-[#7D4B65] dark:text-[#B488A0]">
                         Oyuncunun toplam puanına tüm oyunları mı yoksa en yüksek puan aldığı oyunları mı sayılsın?
                       </p>
-                      <select
+                      <Select
                         id="mod-best-n"
+                        wrapperClassName="w-full"
+                        iconClassName="text-[#C91868] dark:text-[#FF6BB0]"
                         value={String(roomState.bestN)}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -583,14 +588,14 @@ export function ModeratorDrawer({
                             val === 'all' ? 'all' : (Number(val) as 3 | 4 | 5);
                           void onModAction({ kind: 'set-best-n', bestN });
                         }}
-                        className="min-h-[42px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#C91868] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FF6BB0]"
+                        className="min-h-[42px] w-full rounded-xl border border-[#C91868]/20 bg-[#FDF2F7] pl-3 text-xs font-extrabold text-[#C91868] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FF6BB0]"
                       >
                         {BEST_N_VALUES.map((v) => (
                           <option key={String(v)} value={String(v)}>
                             {v === 'all' ? 'Tüm oyunların toplamı' : `En yüksek ${v} oyunun toplamı`}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     <button
@@ -844,16 +849,20 @@ export function ModeratorDrawer({
                                   {p.nickname} nasıl engellensin?
                                 </div>
                                 <div className="grid grid-cols-2 gap-1.5">
-                                  <select
+                                  <Select
+                                    compact
+                                    wrapperClassName="w-full"
                                     aria-label="Engel kapsamı"
                                     value={banScope}
                                     onChange={(e) => setBanScope(e.target.value as DefaultBanScope)}
-                                    className="min-h-[36px] rounded-lg bg-white px-2 text-[11px] font-extrabold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
+                                    className="min-h-[36px] w-full rounded-lg bg-white pl-2 text-[11px] font-extrabold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
                                   >
                                     <option value="device">Sadece Bu Cihaz</option>
                                     <option value="ip-and-device">Cihaz + İnternet (IP)</option>
-                                  </select>
-                                  <select
+                                  </Select>
+                                  <Select
+                                    compact
+                                    wrapperClassName="w-full"
                                     aria-label="Engel süresi"
                                     value={banDurationMin === null ? 'perm' : String(banDurationMin)}
                                     onChange={(e) =>
@@ -861,13 +870,13 @@ export function ModeratorDrawer({
                                         e.target.value === 'perm' ? null : Number(e.target.value)
                                       )
                                     }
-                                    className="min-h-[36px] rounded-lg bg-white px-2 text-[11px] font-extrabold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
+                                    className="min-h-[36px] w-full rounded-lg bg-white pl-2 text-[11px] font-extrabold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
                                   >
                                     <option value="5">5 dakika</option>
                                     <option value="15">15 dakika</option>
                                     <option value="60">1 saat</option>
                                     <option value="perm">Kalıcı (Süresiz)</option>
-                                  </select>
+                                  </Select>
                                 </div>
                                 <div className="flex items-center justify-end gap-1.5">
                                   <button

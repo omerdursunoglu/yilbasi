@@ -8,6 +8,7 @@ import {
   type ModActionInput,
 } from '@yilbasi/shared';
 import { soundEngine } from '../lib/soundEngine.js';
+import { Select } from './ui/Select.js';
 
 interface GameSettingsPanelProps {
   gameId: GameId;
@@ -313,7 +314,7 @@ export function GameSettingsPanel({
               >
                 Soru Kategorisi
               </label>
-              <select
+              <Select
                 id="arena-category-select"
                 value={s.category}
                 onChange={(e) =>
@@ -321,12 +322,12 @@ export function GameSettingsPanel({
                     category: e.target.value as ManifestArenaCategory,
                   })
                 }
-                className="min-h-[40px] rounded-xl bg-white px-3 text-xs font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
+                className="min-h-[40px] rounded-xl bg-white pl-3 text-xs font-bold text-[#240B18] dark:bg-[#200E19] dark:text-[#FCEEF5]"
               >
                 <option value="mixed">Karışık</option>
                 <option value="music-pop">Müzik &amp; Pop Kültür</option>
                 <option value="gundem-2026">2026 Gündem &amp; Yılbaşı</option>
-              </select>
+              </Select>
             </div>
             <NumberStepperField
               id="arena-rounds"
