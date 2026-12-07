@@ -131,6 +131,72 @@ export function LobbyView({
                 : 'Önce bir parti başlat ve giriş PIN kodunu oluştur.'
               : 'Sıradaki oyun birazdan başlayacak.'}
           </p>
+
+          {roomState.players.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              {visiblePlayers.map((p) => {
+                const isMe = p.id === roomState.me?.playerId;
+                return (
+                  <div
+                    key={p.id}
+                    className={`inline-flex max-w-full items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2 text-[11px] transition ${
+                      isMe
+                        ? 'bg-[#FCE2EE] dark:bg-[#471F36]'
+                        : 'bg-[#FDF2F7] dark:bg-[#2B1422]'
+                    }`}
+                  >
+                    <VipAvatarBadge
+                      nickname={p.nickname}
+                      avatarUrl={p.avatarUrl}
+                      isModeratorPlayer={p.isModeratorPlayer}
+                      isMe={isMe}
+                      isAfk={p.isAfk}
+                      isConnected={p.isConnected}
+                      size="xs"
+                    />
+                    <span className="min-w-0 truncate font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+                      {p.nickname}
+                    </span>
+                    {isMe && (
+                      <span className="text-[10px] font-bold text-[#C91868] dark:text-[#FF6BB0]">
+                        (Sen)
+                      </span>
+                    )}
+                    {p.isAfk && !isMe && (
+                      <span className="text-[10px] font-bold text-[#7D4B65] dark:text-[#B488A0]">
+                        (İzleyici)
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+
+              {hiddenPlayersCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setShowAllPlayers(true);
+                  }}
+                  className="inline-flex min-h-[28px] items-center rounded-full bg-[#FCE6F0] px-2.5 text-[11px] font-extrabold text-[#C91868] hover:bg-[#FAD6E7] dark:bg-[#3B1A2D] dark:text-[#FF6BB0] dark:hover:bg-[#4A2038]"
+                >
+                  +{hiddenPlayersCount} kişi daha
+                </button>
+              )}
+              {showAllPlayers && roomState.players.length > 12 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setShowAllPlayers(false);
+                  }}
+                  className="inline-flex min-h-[28px] items-center rounded-full bg-[#FDF2F7] px-2.5 text-[11px] font-bold text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]"
+                >
+                  Daralt
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -444,77 +510,6 @@ export function LobbyView({
           </div>
         </>
       )}
-
-      {/* Odadaki Oyuncular */}
-      <div className="mt-6 border-t border-[#C91868]/10 pt-5 dark:border-[#FF6BB0]/15">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#7D4B65] dark:text-[#B488A0]">
-            Sahnede ({roomState.players.length})
-          </h3>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {visiblePlayers.map((p) => {
-            const isMe = p.id === roomState.me?.playerId;
-            return (
-              <div
-                key={p.id}
-                className={`inline-flex max-w-full items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs transition ${
-                  isMe
-                    ? 'bg-[#FCE2EE] dark:bg-[#471F36]'
-                    : 'bg-[#FDF2F7] dark:bg-[#2B1422]'
-                }`}
-              >
-                <VipAvatarBadge
-                  nickname={p.nickname}
-                  avatarUrl={p.avatarUrl}
-                  isModeratorPlayer={p.isModeratorPlayer}
-                  isMe={isMe}
-                  isAfk={p.isAfk}
-                  isConnected={p.isConnected}
-                  size="sm"
-                />
-                <span className="min-w-0 truncate font-extrabold text-[#240B18] dark:text-[#FCEEF5]">{p.nickname}</span>
-                {isMe && (
-                  <span className="text-[11px] font-bold text-[#C91868] dark:text-[#FF6BB0]">
-                    (Sen)
-                  </span>
-                )}
-                {p.isAfk && !isMe && (
-                  <span className="text-[11px] font-bold text-[#7D4B65] dark:text-[#B488A0]">
-                    (İzleyici)
-                  </span>
-                )}
-              </div>
-            );
-          })}
-
-          {hiddenPlayersCount > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                setShowAllPlayers(true);
-              }}
-              className="inline-flex min-h-[40px] items-center rounded-full bg-[#FCE6F0] px-3.5 text-xs font-extrabold text-[#C91868] hover:bg-[#FAD6E7] dark:bg-[#3B1A2D] dark:text-[#FF6BB0] dark:hover:bg-[#4A2038]"
-            >
-              +{hiddenPlayersCount} kişi daha
-            </button>
-          )}
-          {showAllPlayers && roomState.players.length > 12 && (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                setShowAllPlayers(false);
-              }}
-              className="inline-flex min-h-[40px] items-center rounded-full bg-[#FDF2F7] px-3.5 text-xs font-bold text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]"
-            >
-              Daralt
-            </button>
-          )}
-        </div>
-      </div>
     </div>
   );
 }

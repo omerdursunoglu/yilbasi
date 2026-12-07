@@ -10,7 +10,7 @@ interface VipAvatarBadgeProps {
   isMe?: boolean;
   isAfk?: boolean;
   isConnected?: boolean;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
 }
 
 const VIP_TONES = [
@@ -64,11 +64,13 @@ export function VipAvatarBadge({
   const showImage = Boolean(resolvedUrl) && !imgError;
 
   const sizeClasses =
-    size === 'sm'
-      ? 'h-8 w-8 rounded-full text-[11px]'
-      : size === 'lg'
-        ? 'h-12 w-12 rounded-2xl text-base'
-        : 'h-9 w-9 rounded-full text-xs';
+    size === 'xs'
+      ? 'h-6 w-6 rounded-full text-[9px]'
+      : size === 'sm'
+        ? 'h-8 w-8 rounded-full text-[11px]'
+        : size === 'lg'
+          ? 'h-12 w-12 rounded-2xl text-base'
+          : 'h-9 w-9 rounded-full text-xs';
 
   return (
     <div className="relative inline-flex shrink-0 items-center">
@@ -96,9 +98,11 @@ export function VipAvatarBadge({
       {isModeratorPlayer && (
         <span
           title="Ece — Sahne Sunucusu"
-          className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#F5C43D] text-[#240B18] shadow-xs"
+          className={`absolute -right-1 -top-1 flex items-center justify-center rounded-full bg-[#F5C43D] text-[#240B18] shadow-xs ${
+            size === 'xs' ? 'h-3.5 w-3.5' : 'h-4 w-4'
+          }`}
         >
-          <Crown className="h-2.5 w-2.5" strokeWidth={2.6} aria-hidden="true" />
+          <Crown className={size === 'xs' ? 'h-2 w-2' : 'h-2.5 w-2.5'} strokeWidth={2.6} aria-hidden="true" />
         </span>
       )}
     </div>
