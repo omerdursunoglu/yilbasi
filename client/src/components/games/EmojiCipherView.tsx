@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, Delete, Send, SmilePlus } from 'lucide-react';
 import {
   CURATED_EMOJI_KEYBOARD,
@@ -33,6 +33,9 @@ export function EmojiCipherView({
   const [guess, setGuess] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const solvedRoundRef = useRef<string | null>(null);
+  const emojisPublishedRoundRef = useRef<string | null>(null);
+  const revealedRoundRef = useRef<string | null>(null);
 
   useEffect(() => {
     setSelectedEmojis([]);
@@ -44,14 +47,44 @@ export function EmojiCipherView({
   const currentCat =
     CURATED_EMOJI_KEYBOARD.find((c) => c.id === activeCategoryId) ?? CURATED_EMOJI_KEYBOARD[0];
 
+  useEffect(() => {
+    if (
+      state.emojis.length > 0 &&
+      !isNarrator &&
+      emojisPublishedRoundRef.current !== state.roundId
+    ) {
+      emojisPublishedRoundRef.current = state.roundId;
+      soundEngine.playNotification();
+    }
+  }, [state.emojis.length, state.roundId, isNarrator]);
+
+  useEffect(() => {
+    if (state.mySolved && solvedRoundRef.current !== state.roundId) {
+      solvedRoundRef.current = state.roundId;
+      soundEngine.playSuccess();
+    }
+  }, [state.mySolved, state.roundId]);
+
+  useEffect(() => {
+    if (
+      (state.phase === 'reveal' || state.phase === 'finished') &&
+      revealedRoundRef.current !== state.roundId
+    ) {
+      revealedRoundRef.current = state.roundId;
+      if (!state.mySolved) {
+        soundEngine.playChime();
+      }
+    }
+  }, [state.phase, state.roundId, state.mySolved]);
+
   const toggleEmoji = (emoji: string) => {
     if (selectedEmojis.length >= 5) return;
-    soundEngine.playPop();
+    soundEngine.playEmojiPick(selectedEmojis.length);
     setSelectedEmojis((prev) => [...prev, emoji]);
   };
 
   const removeSlotAt = (idx: number) => {
-    soundEngine.playPop();
+    soundEngine.playRemove();
     setSelectedEmojis((prev) => prev.filter((_, i) => i !== idx));
   };
 
@@ -66,7 +99,7 @@ export function EmojiCipherView({
     });
     setSubmitting(false);
     if (res.ok) {
-      soundEngine.playChime();
+      soundEngine.playSuccess();
       setSelectedEmojis([]);
     }
   };
@@ -76,6 +109,7 @@ export function EmojiCipherView({
     setError(null);
     const trimmed = guess.trim();
     if (!trimmed) {
+      soundEngine.playWrong();
       setError('Lütfen bir tahmin yaz.');
       return;
     }
@@ -90,6 +124,7 @@ export function EmojiCipherView({
     if (res.ok) {
       setGuess('');
     } else if (res.message) {
+      soundEngine.playWrong();
       setError(res.message);
     }
   };
@@ -177,7 +212,7 @@ export function EmojiCipherView({
               <button
                 type="button"
                 onClick={() => {
-                  soundEngine.playPop();
+                  soundEngine.playRemove();
                   setSelectedEmojis((prev) => prev.slice(0, -1));
                 }}
                 disabled={selectedEmojis.length === 0}
@@ -204,7 +239,7 @@ export function EmojiCipherView({
                     role="tab"
                     aria-selected={active}
                     onClick={() => {
-                      soundEngine.playPop();
+                      soundEngine.playTap();
                       setActiveCategoryId(cat.id);
                     }}
                     className={`min-h-[44px] shrink-0 rounded-xl border px-3.5 text-xs font-extrabold transition ${

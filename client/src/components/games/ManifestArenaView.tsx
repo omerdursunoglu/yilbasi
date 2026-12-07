@@ -20,15 +20,16 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
   const chimePlayedRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (
-      isReveal &&
-      state.mySubmission?.isCorrect &&
-      chimePlayedRef.current !== state.roundId
-    ) {
-      chimePlayedRef.current = state.roundId;
+    if (!isReveal || chimePlayedRef.current === state.roundId) return;
+    chimePlayedRef.current = state.roundId;
+    if (state.mySubmission?.isCorrect) {
+      soundEngine.playSuccess();
+    } else if (state.mySubmission) {
+      soundEngine.playWrong();
+    } else {
       soundEngine.playChime();
     }
-  }, [isReveal, state.mySubmission?.isCorrect, state.roundId]);
+  }, [isReveal, state.mySubmission, state.roundId]);
 
   return (
     <div className="pink-stage-card space-y-6 rounded-3xl p-5 sm:p-8">

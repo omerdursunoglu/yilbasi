@@ -27,6 +27,7 @@ export function JoinScreen({ roomState, connected, onJoin, onOpenModLogin }: Joi
     setError(null);
     const trimmed = nickname.trim();
     if (trimmed.length < 2) {
+      soundEngine.playWrong();
       setError('Rumuz en az 2 karakter olmalıdır.');
       return;
     }
@@ -39,8 +40,9 @@ export function JoinScreen({ roomState, connected, onJoin, onOpenModLogin }: Joi
     });
     setSubmitting(false);
     if (res.ok) {
-      soundEngine.playChime();
+      soundEngine.playAdmitted();
     } else if (res.message) {
+      soundEngine.playWrong();
       setError(res.message);
     }
   };

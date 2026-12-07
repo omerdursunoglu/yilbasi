@@ -123,7 +123,7 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
           role="tab"
           aria-selected={tab === 'current'}
           onClick={() => {
-            soundEngine.playPop();
+            soundEngine.playTap();
             setTab('current');
           }}
           className={`relative z-10 min-h-[44px] rounded-xl px-2 text-xs font-extrabold transition-colors ${
@@ -145,7 +145,7 @@ export function LeaderboardPanel({ roomState }: LeaderboardPanelProps) {
           role="tab"
           aria-selected={tab === 'overall'}
           onClick={() => {
-            soundEngine.playPop();
+            soundEngine.playTap();
             setTab('overall');
           }}
           className={`relative z-10 min-h-[44px] rounded-xl px-2 text-xs font-extrabold transition-colors ${

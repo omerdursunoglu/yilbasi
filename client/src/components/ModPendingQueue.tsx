@@ -88,7 +88,7 @@ export function ModPendingQueue({
               <button
                 type="button"
                 onClick={() => {
-                  soundEngine.playPop();
+                  soundEngine.playRemove();
                   void onModAction({
                     kind: 'moderate-item',
                     itemId: item.id,

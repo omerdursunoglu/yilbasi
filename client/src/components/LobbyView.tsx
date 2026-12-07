@@ -110,7 +110,7 @@ export function LobbyView({
       soundEngine.playChime();
       setCopyStatus('copied');
     } else {
-      soundEngine.playPop();
+      soundEngine.playWrong();
       setCopyStatus('failed');
     }
     setTimeout(() => setCopyStatus('idle'), 2600);
@@ -188,7 +188,7 @@ export function LobbyView({
                     <button
                       type="button"
                       onClick={() => {
-                        soundEngine.playChime();
+                        soundEngine.playSuccess();
                         void onStartGame(featuredGameId);
                       }}
                       className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#C91868] px-6 text-sm font-extrabold uppercase tracking-wider text-white shadow-[0_12px_24px_-10px_rgba(201,24,104,0.55)] transition hover:bg-[#AD1258] active:scale-[0.97] md:flex-initial"
@@ -199,7 +199,7 @@ export function LobbyView({
                     <button
                       type="button"
                       onClick={() => {
-                        soundEngine.playPop();
+                        soundEngine.playTap();
                         setEditingGameId(editingGameId === featuredGameId ? null : featuredGameId);
                       }}
                       aria-label="Oyun Ayarları"
@@ -280,7 +280,7 @@ export function LobbyView({
                     type="button"
                     aria-label={`${g.title} oyununu incele`}
                     onClick={() => {
-                      soundEngine.playPop();
+                      soundEngine.playWhoosh();
                       onSelectFeaturedGame(gid);
                     }}
                     className="pink-card group relative flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left transition hover:border-[#C91868]/45 active:scale-[0.98]"

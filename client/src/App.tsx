@@ -237,6 +237,7 @@ export function App() {
                         {roomState.activeGame.gameId === 'who-manifested' && (
                           <WhoManifestedView
                             state={roomState.activeGame}
+                            myPlayerId={roomState.me?.playerId ?? null}
                             serverNow={serverNow}
                             isPaused={roomState.isPaused}
                             isAfk={Boolean(roomState.me?.isAfk)}
@@ -246,6 +247,7 @@ export function App() {
                         {roomState.activeGame.gameId === 'common-mind' && (
                           <CommonMindView
                             state={roomState.activeGame}
+                            myNickname={roomState.me?.nickname ?? null}
                             serverNow={serverNow}
                             isPaused={roomState.isPaused}
                             isAfk={Boolean(roomState.me?.isAfk)}
@@ -267,6 +269,7 @@ export function App() {
                         {roomState.activeGame.gameId === 'who-among-us' && (
                           <WhoAmongUsView
                             state={roomState.activeGame}
+                            myPlayerId={roomState.me?.playerId ?? null}
                             serverNow={serverNow}
                             isPaused={roomState.isPaused}
                             isAfk={Boolean(roomState.me?.isAfk)}

@@ -47,6 +47,7 @@ export function ModLoginModal({ open, onClose, onLogin }: ModLoginModalProps) {
       setPin('');
       onClose();
     } else {
+      soundEngine.playWrong();
       setError(res.message ?? 'Giriş başarısız.');
     }
   };

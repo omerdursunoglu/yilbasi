@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
+import { soundEngine } from '../lib/soundEngine.js';
 import {
   mergeWithDefaultGameSettings,
   type ActionAck,
@@ -103,6 +104,12 @@ export function useGameClient() {
   const clockOffsetRef = useRef(0);
   const socketRef = useRef<Socket | null>(null);
   const deviceIdRef = useRef<string>(getOrCreateDeviceId());
+  const prevStateMetaRef = useRef<{
+    roomPhase: RoomPublicState['roomPhase'];
+    activeRoundId: string | null;
+    pendingQueueLen: number;
+    waitingQueueLen: number;
+  } | null>(null);
 
   const showToast = useCallback((type: ToastMessage['type'], text: string) => {
     const id = Date.now();
@@ -166,6 +173,33 @@ export function useGameClient() {
 
     socket.on('room:state', (state: RoomPublicState) => {
       const normalized = normalizeRoomState(state);
+      const prevMeta = prevStateMetaRef.current;
+      const nextRoundId = normalized.activeGame?.roundId ?? null;
+      const nextPendingLen = normalized.mod?.pendingQueue.length ?? 0;
+      const nextWaitingLen = normalized.mod?.waitingQueue.length ?? 0;
+
+      if (prevMeta) {
+        if (normalized.roomPhase !== prevMeta.roomPhase && normalized.roomPhase !== 'podium') {
+          soundEngine.playWhoosh();
+        } else if (nextRoundId && nextRoundId !== prevMeta.activeRoundId) {
+          soundEngine.playWhoosh();
+        }
+
+        if (
+          normalized.mod?.authenticated &&
+          (nextPendingLen > prevMeta.pendingQueueLen || nextWaitingLen > prevMeta.waitingQueueLen)
+        ) {
+          soundEngine.playNotification();
+        }
+      }
+
+      prevStateMetaRef.current = {
+        roomPhase: normalized.roomPhase,
+        activeRoundId: nextRoundId,
+        pendingQueueLen: nextPendingLen,
+        waitingQueueLen: nextWaitingLen,
+      };
+
       clockOffsetRef.current = normalized.serverTime - Date.now();
       setServerNow(normalized.serverTime);
       setRoomState(normalized);
@@ -173,6 +207,7 @@ export function useGameClient() {
 
     socket.on('player:admitted', (payload: { playerId: string; reconnectToken: string }) => {
       writeStoredString('local', STORAGE_RECONNECT_TOKEN, payload.reconnectToken);
+      soundEngine.playAdmitted();
       showToast('success', 'Odaya kabul edildin! İyi eğlenceler 🎉');
     });
 
@@ -182,6 +217,7 @@ export function useGameClient() {
     });
 
     socket.on('rate_limit_warning', (payload: RateLimitWarningPayload) => {
+      soundEngine.playWrong();
       showToast('warning', `${payload.message} (Kalan uyarı: ${payload.warningsRemaining})`);
     });
 
@@ -250,6 +286,7 @@ export function useGameClient() {
       return new Promise((resolve) => {
         socket.emit('game:action', action, (ack: ActionAck) => {
           if (!ack.ok && ack.code !== 'DUPLICATE_OR_STALE' && ack.message) {
+            soundEngine.playWrong();
             showToast('error', ack.message);
           } else if (ack.ok && ack.message) {
             showToast('info', ack.message);

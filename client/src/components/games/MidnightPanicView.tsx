@@ -34,7 +34,10 @@ export function MidnightPanicView({
   const [word, setWord] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const lastExplodedAtRef = useRef<number>(0);
+  const lastEventAtRef = useRef<number>(0);
+  const wasMyTurnRef = useRef<boolean>(false);
+  const lastUrgentTickKeyRef = useRef<string | null>(null);
+  const roundOverPlayedRef = useRef<string | null>(null);
   const roundOverStartRef = useRef<{ roundId: string; startedAt: number } | null>(null);
 
   useEffect(() => {
@@ -58,11 +61,18 @@ export function MidnightPanicView({
     myPlayerId !== null && state.eliminatedPlayerIds.includes(myPlayerId);
 
   useEffect(() => {
-    if (
-      state.lastEvent?.type === 'exploded' &&
-      state.lastEvent.at !== lastExplodedAtRef.current
-    ) {
-      lastExplodedAtRef.current = state.lastEvent.at;
+    if (isMyTurn && !wasMyTurnRef.current) {
+      soundEngine.playMyTurn();
+    }
+    wasMyTurnRef.current = isMyTurn;
+  }, [isMyTurn]);
+
+  useEffect(() => {
+    const ev = state.lastEvent;
+    if (!ev || ev.at === lastEventAtRef.current) return;
+    lastEventAtRef.current = ev.at;
+
+    if (ev.type === 'exploded') {
       soundEngine.playPanic();
       void confetti({
         particleCount: 45,
@@ -71,14 +81,36 @@ export function MidnightPanicView({
         colors: ['#C81E3D', '#EC5298', '#C5DF3A'],
         disableForReducedMotion: true,
       });
+    } else if (ev.type === 'passed') {
+      soundEngine.playBombPass();
+    } else if (ev.type === 'rejected') {
+      soundEngine.playWrong();
     }
   }, [state.lastEvent]);
+
+  useEffect(() => {
+    if (
+      (state.phase === 'round-over' || state.phase === 'finished') &&
+      roundOverPlayedRef.current !== state.roundId
+    ) {
+      roundOverPlayedRef.current = state.roundId;
+      const survived =
+        myPlayerId !== null &&
+        Boolean(state.survivorWinners?.some((w) => w.playerId === myPlayerId));
+      if (survived) {
+        soundEngine.playSuccess();
+      } else {
+        soundEngine.playChime();
+      }
+    }
+  }, [state.phase, state.roundId, state.survivorWinners, myPlayerId]);
 
   const handleSubmitWord = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     const trimmed = word.trim();
     if (trimmed.length < 2) {
+      soundEngine.playWrong();
       setError('Kelime en az 2 harf olmalıdır.');
       return;
     }
@@ -91,9 +123,9 @@ export function MidnightPanicView({
     });
     setSubmitting(false);
     if (res.ok) {
-      soundEngine.playChime();
       setWord('');
     } else if (res.message) {
+      soundEngine.playWrong();
       setError(res.message);
     }
   };
@@ -109,6 +141,18 @@ export function MidnightPanicView({
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - ratio);
   const isCritical = state.phase === 'playing' && !isPaused && secondsLeft <= 3;
+
+  useEffect(() => {
+    if (!isCritical || secondsLeft < 1) {
+      lastUrgentTickKeyRef.current = null;
+      return;
+    }
+    const key = `${state.roundId}:${state.turnStartedAt}:${secondsLeft}`;
+    if (lastUrgentTickKeyRef.current !== key) {
+      lastUrgentTickKeyRef.current = key;
+      soundEngine.playTick(true);
+    }
+  }, [isCritical, secondsLeft, state.roundId, state.turnStartedAt]);
 
   return (
     <div className="pink-stage-card space-y-6 rounded-3xl p-5 sm:p-8">

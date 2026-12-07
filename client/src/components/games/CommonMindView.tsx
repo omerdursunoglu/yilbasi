@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, Check, Layers, Merge, X } from 'lucide-react';
 import type {
   ActionAck,
@@ -11,6 +11,7 @@ import { soundEngine } from '../../lib/soundEngine.js';
 
 interface Props {
   state: CommonMindPublicState;
+  myNickname?: string | null;
   serverNow: number;
   isPaused: boolean;
   isAfk: boolean;
@@ -21,6 +22,7 @@ interface Props {
 
 export function CommonMindView({
   state,
+  myNickname = null,
   serverNow,
   isPaused,
   isAfk,
@@ -32,6 +34,8 @@ export function CommonMindView({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [mergeSourceId, setMergeSourceId] = useState<string | null>(null);
+  const prevPhaseRef = useRef<CommonMindPublicState['phase']>(state.phase);
+  const revealedRoundRef = useRef<string | null>(null);
 
   useEffect(() => {
     setMergeSourceId(null);
@@ -39,11 +43,35 @@ export function CommonMindView({
     setError(null);
   }, [state.roundId]);
 
+  useEffect(() => {
+    if (state.phase === 'review' && prevPhaseRef.current !== 'review') {
+      soundEngine.playWhoosh();
+    }
+    if (
+      (state.phase === 'reveal' || state.phase === 'finished') &&
+      revealedRoundRef.current !== state.roundId
+    ) {
+      revealedRoundRef.current = state.roundId;
+      const inWinningGroup =
+        myNickname !== null &&
+        state.groups.some(
+          (g) => g.isWinningGroup && g.playerNicknames.includes(myNickname)
+        );
+      if (inWinningGroup) {
+        soundEngine.playSuccess();
+      } else {
+        soundEngine.playChime();
+      }
+    }
+    prevPhaseRef.current = state.phase;
+  }, [state.phase, state.roundId, state.groups, myNickname]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     const trimmed = text.trim();
     if (!trimmed) {
+      soundEngine.playWrong();
       setError('Lütfen bir cevap yaz.');
       return;
     }
@@ -59,21 +87,24 @@ export function CommonMindView({
       soundEngine.playChime();
       setText('');
     } else if (res.message) {
+      soundEngine.playWrong();
       setError(res.message);
     }
   };
 
   const handleGroupClickForMerge = (groupId: string) => {
     if (!isMod || state.phase !== 'review') return;
-    soundEngine.playPop();
     if (!mergeSourceId) {
+      soundEngine.playTap();
       setMergeSourceId(groupId);
       return;
     }
     if (mergeSourceId === groupId) {
+      soundEngine.playRemove();
       setMergeSourceId(null);
       return;
     }
+    soundEngine.playWhoosh();
     void onModAction({
       kind: 'common-mind:merge-groups',
       roundId: state.roundId,

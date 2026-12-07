@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScanEye, Search } from 'lucide-react';
 import type { ActionAck, GameActionInput, WhoAmongUsPublicState } from '@yilbasi/shared';
 import { RoundTimerBar } from './RoundTimerBar.js';
@@ -7,19 +7,43 @@ import { soundEngine } from '../../lib/soundEngine.js';
 
 interface Props {
   state: WhoAmongUsPublicState;
+  myPlayerId?: string | null;
   serverNow: number;
   isPaused: boolean;
   isAfk: boolean;
   onAction: (action: GameActionInput) => Promise<ActionAck>;
 }
 
-export function WhoAmongUsView({ state, serverNow, isPaused, isAfk, onAction }: Props) {
+export function WhoAmongUsView({
+  state,
+  myPlayerId = null,
+  serverNow,
+  isPaused,
+  isAfk,
+  onAction,
+}: Props) {
   const isReveal = state.phase === 'reveal' || state.phase === 'finished';
   const [candSearch, setCandSearch] = useState('');
+  const revealedRoundRef = useRef<string | null>(null);
 
   useEffect(() => {
     setCandSearch('');
   }, [state.roundId]);
+
+  useEffect(() => {
+    if (isReveal && state.reveal && revealedRoundRef.current !== state.roundId) {
+      revealedRoundRef.current = state.roundId;
+      const didWin =
+        myPlayerId !== null && state.reveal.winners.some((w) => w.playerId === myPlayerId);
+      if (didWin) {
+        soundEngine.playSuccess();
+      } else if (state.myVoteTargetId !== null) {
+        soundEngine.playWrong();
+      } else {
+        soundEngine.playChime();
+      }
+    }
+  }, [isReveal, state.reveal, state.roundId, state.myVoteTargetId, myPlayerId]);
 
   const filteredCandidates = candSearch.trim()
     ? state.candidates.filter((c) =>

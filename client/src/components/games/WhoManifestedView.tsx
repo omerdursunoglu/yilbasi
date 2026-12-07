@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, Eye, Search, Sparkles } from 'lucide-react';
 import type { ActionAck, GameActionInput, WhoManifestedPublicState } from '@yilbasi/shared';
 import { RoundTimerBar } from './RoundTimerBar.js';
@@ -7,27 +7,63 @@ import { soundEngine } from '../../lib/soundEngine.js';
 
 interface Props {
   state: WhoManifestedPublicState;
+  myPlayerId?: string | null;
   serverNow: number;
   isPaused: boolean;
   isAfk: boolean;
   onAction: (action: GameActionInput) => Promise<ActionAck>;
 }
 
-export function WhoManifestedView({ state, serverNow, isPaused, isAfk, onAction }: Props) {
+export function WhoManifestedView({
+  state,
+  myPlayerId = null,
+  serverNow,
+  isPaused,
+  isAfk,
+  onAction,
+}: Props) {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [candSearch, setCandSearch] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const prevManifestIdRef = useRef<string | null>(state.currentManifest?.manifestId ?? null);
+  const revealedManifestRef = useRef<string | null>(null);
 
   useEffect(() => {
     setCandSearch('');
+    const nextId = state.currentManifest?.manifestId ?? null;
+    if (nextId && prevManifestIdRef.current !== nextId) {
+      soundEngine.playWhoosh();
+    }
+    prevManifestIdRef.current = nextId;
   }, [state.currentManifest?.manifestId]);
+
+  useEffect(() => {
+    const manifestId = state.reveal?.manifestId;
+    if (state.phase === 'reveal' && state.reveal && manifestId && revealedManifestRef.current !== manifestId) {
+      revealedManifestRef.current = manifestId;
+      const wonGuess =
+        myPlayerId !== null && state.reveal.correctGuesserIds.includes(myPlayerId);
+      const wonMystery =
+        myPlayerId !== null &&
+        state.reveal.authorId === myPlayerId &&
+        state.reveal.mysteryBonusAwarded;
+      if (wonGuess || wonMystery) {
+        soundEngine.playSuccess();
+      } else if (state.myVoteAuthorId !== null) {
+        soundEngine.playWrong();
+      } else {
+        soundEngine.playChime();
+      }
+    }
+  }, [state.phase, state.reveal, state.myVoteAuthorId, myPlayerId]);
 
   const handleSubmitManifest = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     const trimmed = text.trim();
     if (trimmed.length < 2) {
+      soundEngine.playWrong();
       setError('Manifestin en az 2 karakter olmalıdır.');
       return;
     }
@@ -43,6 +79,7 @@ export function WhoManifestedView({ state, serverNow, isPaused, isAfk, onAction 
       soundEngine.playChime();
       setText('');
     } else if (res.message) {
+      soundEngine.playWrong();
       setError(res.message);
     }
   };
