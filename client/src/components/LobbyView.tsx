@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check, Copy, Dices, Eye, EyeOff, KeyRound, LogOut, Play, Plus, Power, SlidersHorizontal, Trophy, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Copy, Dices, Eye, EyeOff, KeyRound, LogOut, Play, Plus, Power, SlidersHorizontal, Trophy, X } from 'lucide-react';
 import {
   GAME_CATALOG,
   GAME_IDS,
@@ -71,6 +71,28 @@ export function LobbyView({
   const [customPinDraft, setCustomPinDraft] = useState('');
   const [pinCopied, setPinCopied] = useState(false);
   const [pinHidden, setPinHidden] = useState(false);
+  const [roomControlsOpen, setRoomControlsOpen] = useState(false);
+  const roomControlsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!roomControlsOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (roomControlsRef.current && !roomControlsRef.current.contains(e.target as Node)) {
+        setRoomControlsOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setRoomControlsOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [roomControlsOpen]);
 
   const handleCopyRoomPin = async () => {
     const pin = roomState.mod?.entryPin;
@@ -112,6 +134,121 @@ export function LobbyView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isMod && roomState.roomActive && (
+            <div ref={roomControlsRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTap();
+                  setRoomControlsOpen((prev) => !prev);
+                }}
+                aria-expanded={roomControlsOpen}
+                aria-haspopup="true"
+                aria-label="Oda ve PIN yönetimi"
+                title="Oda ve PIN yönetimi"
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl px-3.5 text-xs font-extrabold transition active:scale-95 ${
+                  roomControlsOpen
+                    ? 'bg-[#C91868] text-white shadow-sm'
+                    : 'bg-[#FDF2F7] text-[#5F2F48] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]'
+                }`}
+              >
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                <span>Oda &amp; PIN</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${roomControlsOpen ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {roomControlsOpen && (
+                <div className="absolute left-0 top-full z-30 mt-2 w-[min(calc(100vw-3rem),340px)] rounded-2xl border border-[#C91868]/20 bg-[#FDF2F7] p-3.5 shadow-[0_18px_40px_-12px_rgba(36,11,24,0.28)] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:shadow-[0_18px_40px_-12px_rgba(0,0,0,0.65)] sm:left-auto sm:right-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+                    <div className="flex items-center gap-2">
+                      <KeyRound className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+                      <span className="text-xs font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
+                        Giriş PIN&apos;i:
+                      </span>
+                      <span className="font-scoreboard rounded-xl bg-white px-2.5 py-1 text-sm font-extrabold tracking-widest text-[#C91868] dark:bg-[#200E19] dark:text-[#FF6BB0]">
+                        {pinHidden
+                          ? '•'.repeat(Math.max(4, roomState.mod?.entryPin?.length ?? 4))
+                          : roomState.mod?.entryPin}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playPop();
+                        setPinHidden((prev) => !prev);
+                      }}
+                      aria-label={pinHidden ? "Giriş PIN'ini göster" : "Giriş PIN'ini gizle"}
+                      aria-pressed={pinHidden}
+                      title={pinHidden ? "PIN'i göster" : "PIN'i gizle"}
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-xl bg-white px-2.5 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]"
+                    >
+                      {pinHidden ? (
+                        <>
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Göster</span>
+                        </>
+                      ) : (
+                        <>
+                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Gizle</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5 border-t border-[#C91868]/10 pt-3 dark:border-[#FF6BB0]/15">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyRoomPin()}
+                      className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]"
+                    >
+                      {pinCopied ? <Check className="h-3.5 w-3.5 text-[#0C7A4D]" /> : <Copy className="h-3.5 w-3.5" />}
+                      <span>{pinCopied ? 'Kopyalandı' : 'Kopyala'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const code = String(Math.floor(1000 + Math.random() * 9000));
+                        soundEngine.playChime();
+                        void onModAction({ kind: 'set-entry-pin', entryPin: code, enabled: true });
+                      }}
+                      className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]"
+                    >
+                      <Dices className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Yeni PIN</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playCelebration();
+                        setRoomControlsOpen(false);
+                        void onModAction({ kind: 'show-final-podium' });
+                      }}
+                      className="col-span-2 inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-[#C91868] px-3 text-xs font-extrabold text-white transition hover:bg-[#B0145A]"
+                    >
+                      <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Nihai Rankı Göster</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playPop();
+                        setRoomControlsOpen(false);
+                        void onModAction({ kind: 'close-room' });
+                      }}
+                      className="col-span-2 inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-[#FFF0F3] px-3 text-xs font-extrabold text-[#9F1239] transition hover:bg-[#FFE4E9] dark:bg-[#43121E] dark:text-[#FDA4AF]"
+                    >
+                      <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Odayı Kapat</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           {onLeaveRoom && (
             <button
               type="button"
@@ -171,89 +308,6 @@ export function LobbyView({
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Parti Başlat</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {isMod && roomState.roomActive && (
-        <div className="mb-5 flex flex-col items-stretch gap-3 rounded-2xl border border-[#C91868]/20 bg-[#FDF2F7] px-4 py-3 dark:border-[#FF6BB0]/20 dark:bg-[#2B1422] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <KeyRound className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
-            <span className="text-xs font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
-              Giriş PIN&apos;i:
-            </span>
-            <span className="font-scoreboard rounded-xl bg-white px-3 py-1 text-sm font-extrabold tracking-widest text-[#C91868] dark:bg-[#200E19] dark:text-[#FF6BB0]">
-              {pinHidden
-                ? '•'.repeat(Math.max(4, roomState.mod?.entryPin?.length ?? 4))
-                : roomState.mod?.entryPin}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                setPinHidden((prev) => !prev);
-              }}
-              aria-label={pinHidden ? "Giriş PIN'ini göster" : "Giriş PIN'ini gizle"}
-              aria-pressed={pinHidden}
-              title={pinHidden ? "PIN'i göster" : "PIN'i gizle"}
-              className="inline-flex min-h-[32px] items-center gap-1 rounded-xl bg-white px-2.5 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]"
-            >
-              {pinHidden ? (
-                <>
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Göster</span>
-                </>
-              ) : (
-                <>
-                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Gizle</span>
-                </>
-              )}
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => void handleCopyRoomPin()}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]"
-            >
-              {pinCopied ? <Check className="h-3.5 w-3.5 text-[#0C7A4D]" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{pinCopied ? 'Kopyalandı' : 'Kopyala'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const code = String(Math.floor(1000 + Math.random() * 9000));
-                soundEngine.playChime();
-                void onModAction({ kind: 'set-entry-pin', entryPin: code, enabled: true });
-              }}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]"
-            >
-              <Dices className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Yeni PIN</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playCelebration();
-                void onModAction({ kind: 'show-final-podium' });
-              }}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#C91868] px-3 text-xs font-extrabold text-white transition hover:bg-[#B0145A]"
-            >
-              <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Nihai Rankı Göster</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                void onModAction({ kind: 'close-room' });
-              }}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#FFF0F3] px-3 text-xs font-extrabold text-[#9F1239] transition hover:bg-[#FFE4E9] dark:bg-[#43121E] dark:text-[#FDA4AF]"
-            >
-              <Power className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Odayı Kapat</span>
             </button>
           </div>
         </div>
