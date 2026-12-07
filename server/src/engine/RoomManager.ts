@@ -1122,7 +1122,7 @@ export class RoomManager {
         this.store.logAudit(modSessionId, 'create-room', `pin_len=${nextPin.length}`, now);
         this.saveSnapshot('create-room', now);
         this.broadcaster.onStateChanged();
-        return { ok: true, message: `Parti başlatıldı! Giriş PIN'i: ${this.entryPin}` };
+        return { ok: true, message: 'Parti başlatıldı!' };
       }
 
       case 'close-room': {

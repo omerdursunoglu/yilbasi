@@ -70,7 +70,7 @@ export function LobbyView({
   const [showAllPlayers, setShowAllPlayers] = useState(false);
   const [customPinDraft, setCustomPinDraft] = useState('');
   const [pinCopied, setPinCopied] = useState(false);
-  const [pinHidden, setPinHidden] = useState(false);
+  const [pinHidden, setPinHidden] = useState(true);
   const [roomControlsOpen, setRoomControlsOpen] = useState(false);
   const roomControlsRef = useRef<HTMLDivElement>(null);
 
