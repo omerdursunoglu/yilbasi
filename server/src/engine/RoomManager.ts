@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import {
   cloneDefaultGameSettings,
+  cloneDefaultSecuritySettings,
   computeGamePlacements,
   computeOverallScoreForPlayer,
   COUNTDOWN_TARGET_ISO,
@@ -9,9 +10,12 @@ import {
   GAME_CATALOG,
   GameSettingsUpdatePayloadSchema,
   mergeWithDefaultGameSettings,
+  mergeWithDefaultSecuritySettings,
   sortLeaderboardEntries,
   type ActionAck,
   type AllGameSettings,
+  type BanRecordPublic,
+  type BanScope,
   type BestNSetting,
   type CompletedGameRecord,
   type GameActionInput,
@@ -26,6 +30,7 @@ import {
   type PodiumSummary,
   type RoomPhase,
   type RoomPublicState,
+  type SecuritySettings,
   type WaitingRoomEntry,
 } from '@yilbasi/shared';
 import type { GameInitOptions, GameModule, GameRuntimeContext } from '../games/GameModule.js';
@@ -122,6 +127,7 @@ interface PersistedRoomSnapshot {
   safeModeEnabled: boolean;
   bestN: BestNSetting;
   gameSettings?: Partial<AllGameSettings>;
+  securitySettings?: Partial<SecuritySettings>;
   celebrationTriggeredAt: number | null;
   celebrationAutoTriggered: boolean;
   players: Array<Omit<PlayerRecord, 'isConnected'>>;
@@ -133,7 +139,14 @@ interface PersistedRoomSnapshot {
 export interface RoomBroadcaster {
   onStateChanged: () => void;
   onPlayerAdmitted?: (waitingId: string, payload: { playerId: string; reconnectToken: string }) => void;
-  onPlayerBanned?: (playerId: string, ipHash: string, deviceId: string, reason: string) => void;
+  onPlayerBanned?: (
+    playerId: string,
+    ipHash: string,
+    deviceId: string,
+    scope: BanScope,
+    reason: string,
+    expiresAt: number | null
+  ) => void;
 }
 
 export class RoomManager {
@@ -150,6 +163,7 @@ export class RoomManager {
   private pausedAt: number | null = null;
   private bestN: BestNSetting = 3;
   private gameSettings: AllGameSettings = cloneDefaultGameSettings();
+  private securitySettings: SecuritySettings = cloneDefaultSecuritySettings();
   private panicNotice: string | null = null;
   private celebrationTriggeredAt: number | null = null;
   private celebrationAutoTriggered = false;
@@ -162,6 +176,9 @@ export class RoomManager {
   private activeGame: AnyGameInternalState | null = null;
 
   private activeConnectionsCountProvider: () => number = () => 0;
+  private bruteForceLockedCountProvider: () => number = () => 0;
+  private clearBruteForceLocksProvider: () => number = () => 0;
+  private onSecuritySettingsChangedHook?: (settings: SecuritySettings) => void;
   private tickHandle: NodeJS.Timeout | null = null;
 
   constructor(
@@ -179,6 +196,36 @@ export class RoomManager {
 
   setConnectionsCountProvider(provider: () => number): void {
     this.activeConnectionsCountProvider = provider;
+  }
+
+  setSecurityHooks(hooks: {
+    getBruteForceLockedCount: () => number;
+    clearBruteForceLocks: () => number;
+    onSecuritySettingsChanged: (settings: SecuritySettings) => void;
+  }): void {
+    this.bruteForceLockedCountProvider = hooks.getBruteForceLockedCount;
+    this.clearBruteForceLocksProvider = hooks.clearBruteForceLocks;
+    this.onSecuritySettingsChangedHook = hooks.onSecuritySettingsChanged;
+  }
+
+  getSecuritySettings(): SecuritySettings {
+    return mergeWithDefaultSecuritySettings(this.securitySettings);
+  }
+
+  initializeMaxConnectionsFromEnv(maxPerIp: number): void {
+    const snap = this.store.loadLatestSnapshot();
+    if (!snap) {
+      this.securitySettings.maxConnectionsPerIp = maxPerIp;
+    } else {
+      try {
+        const parsed = JSON.parse(snap.stateJson) as PersistedRoomSnapshot;
+        if (parsed.securitySettings?.maxConnectionsPerIp === undefined) {
+          this.securitySettings.maxConnectionsPerIp = maxPerIp;
+        }
+      } catch {
+        this.securitySettings.maxConnectionsPerIp = maxPerIp;
+      }
+    }
   }
 
   startTickLoop(intervalMs = 500): void {
@@ -209,6 +256,7 @@ export class RoomManager {
       this.safeModeEnabled = parsed.safeModeEnabled ?? true;
       this.bestN = parsed.bestN ?? 3;
       this.gameSettings = mergeWithDefaultGameSettings(parsed.gameSettings);
+      this.securitySettings = mergeWithDefaultSecuritySettings(parsed.securitySettings);
       this.celebrationTriggeredAt = parsed.celebrationTriggeredAt ?? null;
       this.celebrationAutoTriggered = Boolean(parsed.celebrationAutoTriggered);
       this.completedGames = Array.isArray(parsed.completedGames) ? parsed.completedGames : [];
@@ -236,6 +284,7 @@ export class RoomManager {
       safeModeEnabled: this.safeModeEnabled,
       bestN: this.bestN,
       gameSettings: this.gameSettings,
+      securitySettings: this.securitySettings,
       celebrationTriggeredAt: this.celebrationTriggeredAt,
       celebrationAutoTriggered: this.celebrationAutoTriggered,
       players: Array.from(this.players.values()).map(({ isConnected: _c, ...rest }) => rest),
@@ -278,14 +327,17 @@ export class RoomManager {
   ): ActionAck & { waitingId?: string } {
     const now = meta.now ?? Date.now();
 
-    // Kalıcı veya geçici ban kontrolü
-    const ban = this.store.isBanned(meta.ipHash, input.deviceId, now);
-    if (ban) {
-      return {
-        ok: false,
-        code: 'BANNED',
-        message: 'Bu odadan uzaklaştırıldığınız için giriş yapamazsınız.',
-      };
+    // Kalıcı veya geçici ban kontrolü (Yetkili moderatörler kendi odalarından engellenmez)
+    if (!meta.isModAuthenticated) {
+      const ban = this.store.isBanned(meta.ipHash, input.deviceId, now);
+      if (ban) {
+        return {
+          ok: false,
+          code: 'BANNED',
+          message: ban.reason || 'Bu odadan uzaklaştırıldığınız için giriş yapamazsınız.',
+          expiresAt: ban.expiresAt,
+        };
+      }
     }
 
     // 1) Reconnect token varsa önce oturum kurtarmayı dene
@@ -317,7 +369,11 @@ export class RoomManager {
         formOpenedAt: input.formOpenedAt,
         isReconnect: false,
       },
-      now
+      now,
+      {
+        botGuardEnabled: this.securitySettings.botGuardEnabled,
+        minFormFillMs: this.securitySettings.minFormFillMs,
+      }
     );
     if (!botCheck.ok) {
       return {
@@ -339,6 +395,10 @@ export class RoomManager {
     // 4) Rumuz validasyonu ve büyük/küçük harf duyarsız benzersizlik
     const nickCheck = validateNickname(input.nickname, {
       allowReservedForMod: meta.isModAuthenticated,
+      profanityFilterEnabled: this.securitySettings.profanityFilterEnabled,
+      spamLinkFilterEnabled: this.securitySettings.spamLinkFilterEnabled,
+      rejectMarkup: this.securitySettings.rejectHtmlMarkup,
+      customBlockedWords: this.securitySettings.customBlockedWords,
     });
     if (!nickCheck.ok) {
       return {
@@ -419,9 +479,16 @@ export class RoomManager {
     ipHash: string,
     isModAuthenticated: boolean
   ): ActionAck {
-    const ban = this.store.isBanned(ipHash, deviceId);
-    if (ban) {
-      return { ok: false, code: 'BANNED', message: 'Odaya erişiminiz engellenmiştir.' };
+    if (!isModAuthenticated) {
+      const ban = this.store.isBanned(ipHash, deviceId);
+      if (ban) {
+        return {
+          ok: false,
+          code: 'BANNED',
+          message: ban.reason || 'Odaya erişiminiz engellenmiştir.',
+          expiresAt: ban.expiresAt,
+        };
+      }
     }
 
     const payload = verifyReconnectToken(reconnectToken, this.roomEpoch, this.jwtSecret);
@@ -453,11 +520,19 @@ export class RoomManager {
   peekReconnectSession(
     reconnectToken: string,
     deviceId: string,
-    ipHash: string
+    ipHash: string,
+    isModAuthenticated = false
   ): ActionAck {
-    const ban = this.store.isBanned(ipHash, deviceId);
-    if (ban) {
-      return { ok: false, code: 'BANNED', message: 'Odaya erişiminiz engellenmiştir.' };
+    if (!isModAuthenticated) {
+      const ban = this.store.isBanned(ipHash, deviceId);
+      if (ban) {
+        return {
+          ok: false,
+          code: 'BANNED',
+          message: ban.reason || 'Odaya erişiminiz engellenmiştir.',
+          expiresAt: ban.expiresAt,
+        };
+      }
     }
 
     const payload = verifyReconnectToken(reconnectToken, this.roomEpoch, this.jwtSecret);
@@ -618,7 +693,14 @@ export class RoomManager {
       onGameFinished: (participantIds) => {
         this.finalizeCompletedGame(participantIds, now);
       },
-      validateText: (raw, opts) => validateUserContent(raw, opts),
+      validateText: (raw, opts) =>
+        validateUserContent(raw, {
+          ...opts,
+          rejectMarkup: this.securitySettings.rejectHtmlMarkup,
+          profanityFilterEnabled: this.securitySettings.profanityFilterEnabled,
+          spamLinkFilterEnabled: this.securitySettings.spamLinkFilterEnabled,
+          customBlockedWords: this.securitySettings.customBlockedWords,
+        }),
     };
   }
 
@@ -737,7 +819,12 @@ export class RoomManager {
     return { ok: true, message: result.message };
   }
 
-  handleModAction(action: ModActionInput, modSessionId: string, now = Date.now()): ActionAck {
+  handleModAction(
+    action: ModActionInput,
+    modSessionId: string,
+    now = Date.now(),
+    modMeta?: { ipHash?: string; deviceId?: string | null }
+  ): ActionAck {
     switch (action.kind) {
       case 'toggle-safe-mode': {
         this.safeModeEnabled = action.enabled;
@@ -911,6 +998,29 @@ export class RoomManager {
         if (!player) {
           return { ok: false, message: 'Oyuncu bulunamadı.' };
         }
+        if (player.isModeratorPlayer) {
+          return { ok: false, message: 'Moderatör hesabı engellenemez.' };
+        }
+
+        let scope: BanScope = action.scope ?? this.securitySettings.defaultBanScope;
+        let downgradedForSelfProtection = false;
+
+        // Kendi IP adresini engelleme koruması (aynı ağ veya localhost testinde kendini kilitlemeyi önler)
+        if (
+          scope === 'ip-and-device' &&
+          modMeta?.ipHash &&
+          player.ipHash === modMeta.ipHash
+        ) {
+          scope = 'device';
+          downgradedForSelfProtection = true;
+        }
+
+        const durationMinutes =
+          action.durationMinutes !== undefined ? action.durationMinutes : null;
+        const expiresAt =
+          durationMinutes && durationMinutes > 0
+            ? now + durationMinutes * 60_000
+            : null;
 
         const reason = action.reason?.trim() || 'Moderatör tarafından odadan uzaklaştırıldı.';
         this.store.addBan({
@@ -918,9 +1028,16 @@ export class RoomManager {
           deviceId: player.deviceId,
           nickname: player.nickname,
           reason,
-          expiresAt: null, // Kalıcı ban
+          scope,
+          bannedBy: modSessionId,
+          expiresAt,
         });
-        this.store.logAudit(modSessionId, 'kick-ban', `${player.nickname} (${player.id})`, now);
+        this.store.logAudit(
+          modSessionId,
+          'kick-ban',
+          `${player.nickname} (${player.id}) [${scope}${durationMinutes ? `, ${durationMinutes}dk` : ', kalıcı'}]`,
+          now
+        );
 
         // Oyuncunun bekleyen ön-onay içeriklerini temizle
         for (let i = this.pendingModeration.length - 1; i >= 0; i--) {
@@ -930,10 +1047,93 @@ export class RoomManager {
         }
         this.players.delete(player.id);
 
-        this.broadcaster.onPlayerBanned?.(player.id, player.ipHash, player.deviceId, reason);
+        this.broadcaster.onPlayerBanned?.(
+          player.id,
+          player.ipHash,
+          player.deviceId,
+          scope,
+          reason,
+          expiresAt
+        );
         this.saveSnapshot('kick-ban-player', now);
         this.broadcaster.onStateChanged();
+        return {
+          ok: true,
+          message: downgradedForSelfProtection
+            ? `${player.nickname} engellendi. Kendi IP adresiniz korunmak için yalnızca cihaz engeli uygulandı.`
+            : `${player.nickname} odadan engellendi.`,
+        };
+      }
+
+      case 'unban-record': {
+        const removed = this.store.removeBan(action.banId);
+        if (!removed) {
+          return { ok: false, message: 'Engel kaydı bulunamadı veya zaten kaldırılmış.' };
+        }
+        this.store.logAudit(modSessionId, 'unban', `banId=${action.banId}`, now);
+        this.broadcaster.onStateChanged();
+        return { ok: true, message: 'Engel kaldırıldı.' };
+      }
+
+      case 'clear-all-bans': {
+        const removedCount = this.store.clearAllBans();
+        this.store.logAudit(modSessionId, 'clear-all-bans', `count=${removedCount}`, now);
+        this.broadcaster.onStateChanged();
+        return {
+          ok: true,
+          message:
+            removedCount > 0
+              ? `${removedCount} engel kaydı temizlendi.`
+              : 'Temizlenecek aktif engel yok.',
+        };
+      }
+
+      case 'clear-brute-force-locks': {
+        const cleared = this.clearBruteForceLocksProvider();
+        this.store.logAudit(modSessionId, 'clear-brute-force-locks', `count=${cleared}`, now);
+        this.broadcaster.onStateChanged();
+        return {
+          ok: true,
+          message:
+            cleared > 0
+              ? `${cleared} PIN kilidi kaldırıldı.`
+              : 'Kilitli IP adresi bulunmuyor.',
+        };
+      }
+
+      case 'update-security-settings': {
+        const patch = { ...action.settings };
+        if (patch.customBlockedWords) {
+          const unique = new Set<string>();
+          for (const w of patch.customBlockedWords) {
+            const cleaned = w.trim().slice(0, 40);
+            if (cleaned.length > 0) unique.add(cleaned);
+          }
+          patch.customBlockedWords = Array.from(unique);
+        }
+        this.securitySettings = mergeWithDefaultSecuritySettings({
+          ...this.securitySettings,
+          ...patch,
+        });
+        this.onSecuritySettingsChangedHook?.(this.getSecuritySettings());
+        this.store.logAudit(
+          modSessionId,
+          'update-security-settings',
+          JSON.stringify(patch),
+          now
+        );
+        this.saveSnapshot('update-security-settings', now);
+        this.broadcaster.onStateChanged();
         return { ok: true };
+      }
+
+      case 'reset-security-settings': {
+        this.securitySettings = cloneDefaultSecuritySettings();
+        this.onSecuritySettingsChangedHook?.(this.getSecuritySettings());
+        this.store.logAudit(modSessionId, 'reset-security-settings', 'defaults restored', now);
+        this.saveSnapshot('reset-security-settings', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true, message: 'Güvenlik ayarları varsayılana sıfırlandı.' };
       }
 
       case 'common-mind:merge-groups':
@@ -1198,11 +1398,26 @@ export class RoomManager {
           requestedAt: w.requestedAt,
         })
       );
+      const activeBans: BanRecordPublic[] = this.store.listBans(now).map((b) => ({
+        id: b.id,
+        nickname: b.nickname,
+        reason: b.reason,
+        scope: b.scope,
+        createdAt: b.createdAt,
+        expiresAt: b.expiresAt,
+        bannedBy: b.bannedBy,
+        hasDeviceId: Boolean(b.deviceId),
+        ipHint: b.ipHash.slice(0, 8),
+      }));
       state.mod = {
         authenticated: true,
         pendingQueue: [...this.pendingModeration],
         waitingQueue: waitingEntries,
-        bannedCount: this.store.getActiveBanCount(now),
+        bannedCount: activeBans.length,
+        activeBans,
+        bruteForceLockedCount: this.bruteForceLockedCountProvider(),
+        auditLogs: this.store.getRecentAuditLogs(20),
+        securitySettings: this.getSecuritySettings(),
         activeConnectionsCount: this.activeConnectionsCountProvider(),
       };
     }

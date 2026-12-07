@@ -102,4 +102,25 @@ describe('XSS Sanitizasyon ve İçerik Güvenliği', () => {
     expect(isFuzzyAnswerMatch('evde tek basna', 'Evde Tek Başına')).toBe(true);
     expect(isFuzzyAnswerMatch('bambaşka bir şey', 'Evde Tek Başına')).toBe(false);
   });
+
+  it('Yapılandırılabilir içerik filtresi ve özel yasaklı kelimeler çalışır', () => {
+    // Özel yasaklı kelime eklendiğinde yakalanır
+    const customBlocked = validateUserContent('Bugün yasakliifade yazdım', {
+      customBlockedWords: ['yasaklıifade'],
+    });
+    expect(customBlocked.ok).toBe(false);
+
+    // Küfür filtresi kapatıldığında sadece aktif olan kontroller uygulanır
+    const profanityOff = validateUserContent('bok', {
+      profanityFilterEnabled: false,
+      spamLinkFilterEnabled: true,
+    });
+    expect(profanityOff.ok).toBe(true);
+
+    // Link filtresi kapatıldığında URL izni verilir, ancak XSS HTML yine temizlenir/reddedilir
+    const linkOff = validateUserContent('https://ornek.com', {
+      spamLinkFilterEnabled: false,
+    });
+    expect(linkOff.ok).toBe(true);
+  });
 });

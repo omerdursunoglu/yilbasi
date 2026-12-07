@@ -122,20 +122,67 @@ export function App() {
       ? roomState.celebrationTriggeredAt
       : null;
 
-  if (bannedReason) {
+  const banRemainingSec =
+    banState?.expiresAt != null
+      ? Math.max(0, Math.ceil((banState.expiresAt - serverNow) / 1000))
+      : null;
+
+  useEffect(() => {
+    if (banState?.expiresAt != null && banRemainingSec === 0) {
+      retryFromBan();
+    }
+  }, [banState?.expiresAt, banRemainingSec, retryFromBan]);
+
+  if (banState) {
+    const mins = banRemainingSec !== null ? Math.floor(banRemainingSec / 60) : 0;
+    const secs = banRemainingSec !== null ? banRemainingSec % 60 : 0;
     return (
       <MotionConfig reducedMotion="user">
         <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[#FBEAF2] p-6 text-center">
           <AuroraStage />
-          <div className="stage-surface relative z-10 max-w-md rounded-[28px] p-8">
+          <div className="stage-surface relative z-10 w-full max-w-md rounded-[28px] p-8">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F3] text-[#C81E3D]">
               <Ban className="h-7 w-7" aria-hidden="true" />
             </div>
             <h1 className="font-display text-2xl font-extrabold text-[#240B18]">
               Erişim Engellendi
             </h1>
-            <p className="mt-2 text-sm font-semibold text-[#5F2F48]">{bannedReason}</p>
+            <p className="mt-2 text-sm font-semibold text-[#5F2F48]">{banState.reason}</p>
+
+            {banRemainingSec !== null && (
+              <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3.5 py-2 text-xs font-extrabold text-[#5F2F48]">
+                <span>Kalan süre:</span>
+                <span className="font-scoreboard text-sm text-[#C91868]">
+                  {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
+                </span>
+              </div>
+            )}
+
+            <div className="mt-6 flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => retryFromBan()}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#C91868] px-4 text-xs font-extrabold uppercase tracking-wider text-white shadow-sm transition hover:bg-[#AD1258]"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                <span>Tekrar Dene / Bağlantıyı Yenile</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModModalOpen(true)}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#C91868]/25 bg-white px-4 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE9F2]"
+              >
+                <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Yayıncı / Moderatör Girişi</span>
+              </button>
+            </div>
           </div>
+
+          <ModLoginModal
+            open={modModalOpen}
+            onClose={() => setModModalOpen(false)}
+            onLogin={handleLoginModerator}
+          />
         </div>
       </MotionConfig>
     );
@@ -169,6 +216,7 @@ export function App() {
           <ModeratorDrawer
             open={modDrawerOpen}
             roomState={roomState}
+            serverNow={serverNow}
             selectedGame={featuredGameId}
             onSelectGame={setFeaturedGameId}
             onClose={() => setModDrawerOpen(false)}

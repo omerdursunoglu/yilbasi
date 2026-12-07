@@ -462,11 +462,112 @@ export type GamePublicState =
   | WhoAmongUsPublicState
   | MidnightPanicPublicState;
 
+export type BanScope = 'device' | 'ip' | 'ip-and-device';
+
+export type RateLimitAction = 'warn-only' | 'temp-ban';
+
+export type DefaultBanScope = 'device' | 'ip-and-device';
+
+export interface SecuritySettings {
+  // İçerik & Spam Koruması
+  profanityFilterEnabled: boolean;
+  spamLinkFilterEnabled: boolean;
+  rejectHtmlMarkup: boolean;
+  customBlockedWords: string[];
+
+  // Flood & Hız Limiti
+  rateLimitEnabled: boolean;
+  rateLimitMaxPerSec: number;
+  rateLimitWarnings: number;
+  rateLimitAction: RateLimitAction;
+  rateLimitBanMinutes: number;
+  rateLimitExemptMods: boolean;
+
+  // Bağlantı, Bot & PIN Güvenliği
+  maxConnectionsPerIp: number;
+  botGuardEnabled: boolean;
+  minFormFillMs: number;
+  bruteForceEnabled: boolean;
+  bruteForceMaxAttempts: number;
+  bruteForceLockMinutes: number;
+
+  // Engelleme Varsayılanları
+  defaultBanScope: DefaultBanScope;
+}
+
+export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
+  profanityFilterEnabled: true,
+  spamLinkFilterEnabled: true,
+  rejectHtmlMarkup: true,
+  customBlockedWords: [],
+
+  rateLimitEnabled: true,
+  rateLimitMaxPerSec: 10,
+  rateLimitWarnings: 2,
+  rateLimitAction: 'temp-ban',
+  rateLimitBanMinutes: 5,
+  rateLimitExemptMods: true,
+
+  maxConnectionsPerIp: 10,
+  botGuardEnabled: true,
+  minFormFillMs: 600,
+  bruteForceEnabled: true,
+  bruteForceMaxAttempts: 5,
+  bruteForceLockMinutes: 15,
+
+  defaultBanScope: 'ip-and-device',
+};
+
+export function cloneDefaultSecuritySettings(): SecuritySettings {
+  return {
+    ...DEFAULT_SECURITY_SETTINGS,
+    customBlockedWords: [...DEFAULT_SECURITY_SETTINGS.customBlockedWords],
+  };
+}
+
+export function mergeWithDefaultSecuritySettings(
+  raw?: Partial<SecuritySettings> | null
+): SecuritySettings {
+  const base = cloneDefaultSecuritySettings();
+  if (!raw) return base;
+  return {
+    ...base,
+    ...raw,
+    customBlockedWords: Array.isArray(raw.customBlockedWords)
+      ? raw.customBlockedWords.filter((w): w is string => typeof w === 'string' && w.trim().length > 0)
+      : base.customBlockedWords,
+  };
+}
+
+export interface BanRecordPublic {
+  id: number;
+  nickname: string | null;
+  reason: string;
+  scope: BanScope;
+  createdAt: number;
+  expiresAt: number | null;
+  bannedBy: string | null;
+  hasDeviceId: boolean;
+  ipHint: string;
+}
+
+export interface AuditLogEntry {
+  id: number;
+  createdAt: number;
+  actor: string;
+  action: string;
+  detail: string;
+}
+
 export interface ModDashboardState {
   authenticated: true;
   pendingQueue: PendingModerationItem[];
   waitingQueue: WaitingRoomEntry[];
   bannedCount: number;
+  activeBans: BanRecordPublic[];
+  bruteForceLockedCount: number;
+  auditLogs: AuditLogEntry[];
+  securitySettings: SecuritySettings;
   activeConnectionsCount: number;
 }
 
@@ -511,4 +612,5 @@ export interface ActionAck {
   playerId?: string;
   nickname?: string;
   waitingApproval?: boolean;
+  expiresAt?: number | null;
 }

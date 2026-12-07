@@ -85,12 +85,43 @@ export async function createServerApp(overrideConfig?: Partial<AppConfig>) {
     onPlayerAdmitted: (waitingId, payload) => {
       broadcasterProxy?.notifyAdmitted(waitingId, payload);
     },
-    onPlayerBanned: (playerId, ipHash, deviceId, reason) => {
-      broadcasterProxy?.disconnectBanned(playerId, ipHash, deviceId, reason);
+    onPlayerBanned: (playerId, ipHash, deviceId, scope, reason, expiresAt) => {
+      broadcasterProxy?.disconnectBanned(playerId, ipHash, deviceId, scope, reason, expiresAt);
     },
   });
 
-  registerHttpRoutes(app, { config, store, bruteForceGuard });
+  if (overrideConfig?.maxConnectionsPerIp !== undefined) {
+    room.initializeMaxConnectionsFromEnv(config.maxConnectionsPerIp);
+  }
+  const initialSecurity = room.getSecuritySettings();
+  ipTracker.setMaxPerIp(
+    overrideConfig?.maxConnectionsPerIp !== undefined
+      ? config.maxConnectionsPerIp
+      : initialSecurity.maxConnectionsPerIp
+  );
+  bruteForceGuard.configure({
+    maxFailures: initialSecurity.bruteForceMaxAttempts,
+    lockDurationMs: initialSecurity.bruteForceLockMinutes * 60_000,
+  });
+
+  room.setSecurityHooks({
+    getBruteForceLockedCount: () => bruteForceGuard.getLockedCount(),
+    clearBruteForceLocks: () => bruteForceGuard.clearAllLocks(),
+    onSecuritySettingsChanged: (settings) => {
+      ipTracker.setMaxPerIp(settings.maxConnectionsPerIp);
+      bruteForceGuard.configure({
+        maxFailures: settings.bruteForceMaxAttempts,
+        lockDurationMs: settings.bruteForceLockMinutes * 60_000,
+      });
+    },
+  });
+
+  registerHttpRoutes(app, {
+    config,
+    store,
+    bruteForceGuard,
+    getSecuritySettings: () => room.getSecuritySettings(),
+  });
 
   // Production build'de client/dist statik dosyalarını sun
   const clientDistPath = path.resolve(__dirname, '../../client/dist');

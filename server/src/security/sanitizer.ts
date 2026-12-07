@@ -153,16 +153,32 @@ export interface ContentFilterResult {
   reasons: string[];
 }
 
+export interface ContentValidationOptions {
+  minLength?: number;
+  maxLength?: number;
+  rejectMarkup?: boolean;
+  profanityFilterEnabled?: boolean;
+  spamLinkFilterEnabled?: boolean;
+  customBlockedWords?: readonly string[];
+}
+
+function normalizeWordForFilter(word: string): string {
+  return collapseRepeats(applyLeetMap(mapTurkishAndHomoglyphs(word))).replace(/[^a-z0-9]/g, '');
+}
+
 /**
- * Küfür, argo, URL/telefon/sosyal medya spam ve XSS güvenlik denetimi yapar.
+ * Küfür, argo, özel yasaklı kelimeler, URL/telefon/sosyal medya spam ve XSS güvenlik denetimi yapar.
  */
 export function validateUserContent(
   raw: string,
-  options: { minLength?: number; maxLength?: number; rejectMarkup?: boolean } = {}
+  options: ContentValidationOptions = {}
 ): ContentFilterResult {
   const minLength = options.minLength ?? 1;
   const maxLength = options.maxLength ?? 160;
   const rejectMarkup = options.rejectMarkup ?? true;
+  const profanityFilterEnabled = options.profanityFilterEnabled ?? true;
+  const spamLinkFilterEnabled = options.spamLinkFilterEnabled ?? true;
+  const customBlockedWords = options.customBlockedWords ?? [];
 
   const { sanitized, hadDangerousMarkup } = sanitizeUserText(raw, maxLength);
   const reasons: string[] = [];
@@ -176,73 +192,89 @@ export function validateUserContent(
   }
 
   // URL, telefon numarası ve sosyal medya spam kontrolü
-  for (const pattern of URL_AND_SPAM_PATTERNS) {
-    if (pattern.test(sanitized)) {
-      reasons.push('Link, telefon numarası veya sosyal medya yönlendirmesi yasaktır.');
-      break;
-    }
-  }
-
-  // Normalizasyon boru hattı: Türkçe harf -> homoglyph -> l33tspeak
-  const folded = mapTurkishAndHomoglyphs(sanitized);
-
-  // 1) Token bazlı analiz (s.i.k -> sik, f*ck -> fck, ş1k -> sik)
-  // Kelime içi ayırıcıları kaldır (boşluk hariç nokta, tire, alt çizgi, yıldız, kesme)
-  const wordParts = folded
-    .split(/\s+/)
-    .map((part) => collapseRepeats(applyLeetMap(part.replace(/[^a-z0-9@$!|+]/g, ''))))
-    .map((part) => part.replace(/[^a-z0-9]/g, ''))
-    .filter((part) => part.length > 0);
-
-  // 2) Tek harf aralarına boşluk konmuş kaçınma kalıplarını birleştir: "s i k" -> "sik", "a m k" -> "amk"
-  const rawTokens = folded
-    .split(/\s+/)
-    .map((t) => applyLeetMap(t).replace(/[^a-z0-9]/g, ''))
-    .filter((t) => t.length > 0);
-
-  const mergedSingleLetterTokens: string[] = [];
-  let singleRun = '';
-  for (const tok of rawTokens) {
-    if (tok.length === 1) {
-      singleRun += tok;
-    } else {
-      if (singleRun.length >= 2) {
-        mergedSingleLetterTokens.push(collapseRepeats(singleRun));
-      }
-      singleRun = '';
-      mergedSingleLetterTokens.push(collapseRepeats(tok));
-    }
-  }
-  if (singleRun.length >= 2) {
-    mergedSingleLetterTokens.push(collapseRepeats(singleRun));
-  }
-
-  // Ayrıca tek harf + kalan hece birleşmeleri için (örn: "o rospu" -> "orospu" veya "s ik")
-  const allCandidateTokens = new Set<string>([...wordParts, ...mergedSingleLetterTokens]);
-
-  let profanityDetected = false;
-  for (const token of allCandidateTokens) {
-    if (NORMALIZED_EXACT_SET.has(token)) {
-      profanityDetected = true;
-      break;
-    }
-  }
-
-  // 3) Boşluk/noktalama tamamen kaldırılmış birleşik dize içinde ağır kök araması (örn: "o r o s p u", "s.i.k.t.i.r")
-  if (!profanityDetected) {
-    const compacted = collapseRepeats(
-      applyLeetMap(folded).replace(/[^a-z0-9]/g, '')
-    );
-    for (const root of NORMALIZED_SUBSTRING_ROOTS) {
-      if (compacted.includes(root)) {
-        profanityDetected = true;
+  if (spamLinkFilterEnabled) {
+    for (const pattern of URL_AND_SPAM_PATTERNS) {
+      if (pattern.test(sanitized)) {
+        reasons.push('Link, telefon numarası veya sosyal medya yönlendirmesi yasaktır.');
         break;
       }
     }
   }
 
-  if (profanityDetected) {
-    reasons.push('Yayın kurallarına aykırı veya uygunsuz ifade algılandı.');
+  const needsWordCheck = profanityFilterEnabled || customBlockedWords.length > 0;
+  if (needsWordCheck) {
+    // Normalizasyon boru hattı: Türkçe harf -> homoglyph -> l33tspeak
+    const folded = mapTurkishAndHomoglyphs(sanitized);
+
+    // 1) Token bazlı analiz (s.i.k -> sik, f*ck -> fck, ş1k -> sik)
+    const wordParts = folded
+      .split(/\s+/)
+      .map((part) => collapseRepeats(applyLeetMap(part.replace(/[^a-z0-9@$!|+]/g, ''))))
+      .map((part) => part.replace(/[^a-z0-9]/g, ''))
+      .filter((part) => part.length > 0);
+
+    // 2) Tek harf aralarına boşluk konmuş kaçınma kalıplarını birleştir: "s i k" -> "sik", "a m k" -> "amk"
+    const rawTokens = folded
+      .split(/\s+/)
+      .map((t) => applyLeetMap(t).replace(/[^a-z0-9]/g, ''))
+      .filter((t) => t.length > 0);
+
+    const mergedSingleLetterTokens: string[] = [];
+    let singleRun = '';
+    for (const tok of rawTokens) {
+      if (tok.length === 1) {
+        singleRun += tok;
+      } else {
+        if (singleRun.length >= 2) {
+          mergedSingleLetterTokens.push(collapseRepeats(singleRun));
+        }
+        singleRun = '';
+        mergedSingleLetterTokens.push(collapseRepeats(tok));
+      }
+    }
+    if (singleRun.length >= 2) {
+      mergedSingleLetterTokens.push(collapseRepeats(singleRun));
+    }
+
+    const allCandidateTokens = new Set<string>([...wordParts, ...mergedSingleLetterTokens]);
+    const compacted = collapseRepeats(applyLeetMap(folded).replace(/[^a-z0-9]/g, ''));
+
+    let profanityDetected = false;
+    if (profanityFilterEnabled) {
+      for (const token of allCandidateTokens) {
+        if (NORMALIZED_EXACT_SET.has(token)) {
+          profanityDetected = true;
+          break;
+        }
+      }
+
+      // 3) Boşluk/noktalama tamamen kaldırılmış birleşik dize içinde ağır kök araması
+      if (!profanityDetected) {
+        for (const root of NORMALIZED_SUBSTRING_ROOTS) {
+          if (compacted.includes(root)) {
+            profanityDetected = true;
+            break;
+          }
+        }
+      }
+    }
+
+    // 4) Moderatörün eklediği özel yasaklı kelimeler
+    let customWordDetected = false;
+    if (!profanityDetected && customBlockedWords.length > 0) {
+      for (const rawWord of customBlockedWords) {
+        const normalized = normalizeWordForFilter(rawWord);
+        if (!normalized) continue;
+        if (allCandidateTokens.has(normalized) || (normalized.length >= 3 && compacted.includes(normalized))) {
+          customWordDetected = true;
+          break;
+        }
+      }
+    }
+
+    if (profanityDetected || customWordDetected) {
+      reasons.push('Yayın kurallarına aykırı veya uygunsuz ifade algılandı.');
+    }
   }
 
   return {
@@ -256,12 +288,18 @@ const NICKNAME_REGEX = /^[\p{L}\p{N}_ ]+$/u;
 
 export function validateNickname(
   raw: string,
-  options: { allowReservedForMod?: boolean } = {}
+  options: {
+    allowReservedForMod?: boolean;
+    profanityFilterEnabled?: boolean;
+    spamLinkFilterEnabled?: boolean;
+    rejectMarkup?: boolean;
+    customBlockedWords?: readonly string[];
+  } = {}
 ): ContentFilterResult {
   const { sanitized, hadDangerousMarkup } = sanitizeUserText(raw, 24);
   const reasons: string[] = [];
 
-  if (hadDangerousMarkup) {
+  if ((options.rejectMarkup ?? true) && hadDangerousMarkup) {
     reasons.push('Rumuzda HTML veya özel kod kullanılamaz.');
   }
 
@@ -276,7 +314,10 @@ export function validateNickname(
   const contentCheck = validateUserContent(sanitized, {
     minLength: 2,
     maxLength: 16,
-    rejectMarkup: true,
+    rejectMarkup: options.rejectMarkup ?? true,
+    profanityFilterEnabled: options.profanityFilterEnabled ?? true,
+    spamLinkFilterEnabled: options.spamLinkFilterEnabled ?? true,
+    customBlockedWords: options.customBlockedWords ?? [],
   });
   for (const r of contentCheck.reasons) {
     if (!reasons.includes(r)) {

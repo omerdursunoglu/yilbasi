@@ -8,6 +8,7 @@ import {
   PlayerReconnectSchema,
   PlayerReturnFromAfkSchema,
   type ActionAck,
+  type BanScope,
 } from '@yilbasi/shared';
 import type { AppConfig } from '../config/env.js';
 import type { RoomManager } from '../engine/RoomManager.js';
@@ -20,6 +21,7 @@ const MAX_PACKET_BYTES = 4096;
 
 interface SocketSessionData {
   ipHash: string;
+  countedInIpTracker: boolean;
   playerId: string | null;
   waitingId: string | null;
   deviceId: string | null;
@@ -67,12 +69,32 @@ export function attachSocketHandlers(
 ): {
   broadcastState: () => void;
   notifyAdmitted: (waitingId: string, payload: { playerId: string; reconnectToken: string }) => void;
-  disconnectBanned: (playerId: string, ipHash: string, deviceId: string, reason: string) => void;
+  disconnectBanned: (
+    playerId: string,
+    ipHash: string,
+    deviceId: string,
+    scope: BanScope,
+    reason: string,
+    expiresAt: number | null
+  ) => void;
 } {
   const { config, room, store, ipTracker } = deps;
   const sessions = new Map<string, SocketSessionData>();
 
   room.setConnectionsCountProvider(() => ipTracker.getTotalConnections());
+
+  function isSessionActiveMod(session: SocketSessionData, now = Date.now()): boolean {
+    return Boolean(session.modSessionId && session.modExpiresAt && session.modExpiresAt > now);
+  }
+
+  function hasActiveModOnIp(ipHash: string, now = Date.now()): boolean {
+    for (const s of sessions.values()) {
+      if (s.ipHash === ipHash && isSessionActiveMod(s, now)) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   function resolveSocketIp(socket: Socket): string {
     if (config.trustProxy) {
@@ -88,26 +110,40 @@ export function attachSocketHandlers(
     const ip = resolveSocketIp(socket);
     const ipHash = hashIp(ip, config.jwtSecret);
 
-    const ban = store.isBanned(ipHash);
-    if (ban) {
-      return next(new Error('BANNED'));
-    }
-
-    if (!ipTracker.tryAcquire(ipHash)) {
-      return next(new Error('IP_CONNECTION_LIMIT'));
-    }
-
+    // Önce moderatör kimliğini doğrula: moderatör kendi odasından asla ban/IP limitiyle kilitlenmez
     const token = parseModTokenFromHandshake(socket);
     const modPayload = verifyModeratorToken(token, config.jwtSecret);
+    const isMod = Boolean(modPayload);
+
+    if (!isMod) {
+      const ban = store.isBanned(ipHash);
+      if (ban) {
+        const err = new Error('BANNED') as Error & { data?: unknown };
+        err.data = { reason: ban.reason, expiresAt: ban.expiresAt };
+        return next(err);
+      }
+
+      if (!ipTracker.tryAcquire(ipHash)) {
+        return next(new Error('IP_CONNECTION_LIMIT'));
+      }
+    }
+
+    const countedInIpTracker = isMod ? ipTracker.tryAcquire(ipHash) : true;
+    const sec = room.getSecuritySettings();
 
     sessions.set(socket.id, {
       ipHash,
+      countedInIpTracker,
       playerId: null,
       waitingId: null,
       deviceId: null,
       modSessionId: modPayload ? modPayload.sid : null,
       modExpiresAt: modPayload ? modPayload.exp : null,
-      bucket: new SocketTokenBucket(8, 8, 2),
+      bucket: new SocketTokenBucket(
+        sec.rateLimitMaxPerSec,
+        sec.rateLimitMaxPerSec,
+        sec.rateLimitWarnings
+      ),
     });
 
     return next();
@@ -151,16 +187,22 @@ export function attachSocketHandlers(
     playerId: string,
     ipHash: string,
     deviceId: string,
-    reason: string
+    scope: BanScope,
+    reason: string,
+    expiresAt: number | null
   ): void {
+    const now = Date.now();
     for (const [socketId, session] of sessions.entries()) {
-      if (
-        session.playerId === playerId ||
-        session.ipHash === ipHash ||
-        (deviceId && session.deviceId === deviceId)
-      ) {
+      // Aktif moderatör oturumları asla yanlışlıkla aynı IP nedeniyle atılmaz
+      if (isSessionActiveMod(session, now)) continue;
+
+      const matchesPlayer = session.playerId === playerId;
+      const matchesDevice = Boolean(deviceId && session.deviceId === deviceId);
+      const matchesIp = scope !== 'device' && session.ipHash === ipHash;
+
+      if (matchesPlayer || matchesDevice || matchesIp) {
         const socket = io.sockets.sockets.get(socketId);
-        socket?.emit('player:banned', { reason });
+        socket?.emit('player:banned', { reason, expiresAt });
         socket?.disconnect(true);
       }
     }
@@ -177,7 +219,22 @@ export function attachSocketHandlers(
       return false;
     }
 
-    const bucketRes = session.bucket.consume();
+    const now = Date.now();
+    const sec = room.getSecuritySettings();
+    const isMod = isSessionActiveMod(session, now);
+
+    // Rate limit kapalıysa veya moderatör muafsa hız sınırını atla
+    if (!sec.rateLimitEnabled || (isMod && sec.rateLimitExemptMods)) {
+      return true;
+    }
+
+    session.bucket.configure(
+      sec.rateLimitMaxPerSec,
+      sec.rateLimitMaxPerSec,
+      sec.rateLimitWarnings
+    );
+
+    const bucketRes = session.bucket.consume(now);
     if (!bucketRes.allowed) {
       if (bucketRes.shouldWarn) {
         socket.emit('rate_limit_warning', {
@@ -186,17 +243,43 @@ export function attachSocketHandlers(
         });
       }
       if (bucketRes.shouldBan) {
-        // 5 dakikalık geçici IP/oturum banı
-        store.addBan({
-          ipHash: session.ipHash,
-          deviceId: session.deviceId,
-          reason: 'Rate limit aşımı (5 dk geçici engel)',
-          expiresAt: Date.now() + 5 * 60 * 1000,
-        });
-        socket.emit('player:banned', {
-          reason: 'Aşırı hızlı istek nedeniyle 5 dakika geçici engel aldınız.',
-        });
-        socket.disconnect(true);
+        if (sec.rateLimitAction === 'warn-only') {
+          socket.emit('rate_limit_warning', {
+            message: 'Çok hızlı istek gönderdiğiniz için isteğiniz geçici olarak durduruldu.',
+            warningsRemaining: 0,
+          });
+        } else {
+          const banMs = sec.rateLimitBanMinutes * 60_000;
+          const expiresAt = now + banMs;
+          const reason = `Aşırı hızlı istek nedeniyle ${sec.rateLimitBanMinutes} dakika geçici engel aldınız.`;
+
+          // Cihaz kimliği varsa sadece cihazı engelle; yoksa ve aynı IP'de moderatör yoksa IP'yi geçici engelle
+          if (session.deviceId) {
+            store.addBan({
+              ipHash: session.ipHash,
+              deviceId: session.deviceId,
+              reason: `Rate limit aşımı (${sec.rateLimitBanMinutes} dk geçici cihaz engeli)`,
+              scope: 'device',
+              bannedBy: 'system:rate-limit',
+              expiresAt,
+            });
+          } else if (!hasActiveModOnIp(session.ipHash, now)) {
+            store.addBan({
+              ipHash: session.ipHash,
+              deviceId: null,
+              reason: `Rate limit aşımı (${sec.rateLimitBanMinutes} dk geçici engel)`,
+              scope: 'ip',
+              bannedBy: 'system:rate-limit',
+              expiresAt,
+            });
+          }
+
+          socket.emit('player:banned', {
+            reason,
+            expiresAt,
+          });
+          socket.disconnect(true);
+        }
       }
       ack?.({ ok: false, code: 'RATE_LIMITED', message: 'Çok hızlı istek gönderildi.' });
       return false;
@@ -234,6 +317,7 @@ export function attachSocketHandlers(
 
       session.modSessionId = modPayload.sid;
       session.modExpiresAt = modPayload.exp;
+      session.bucket.resetWarnings();
       if (session.playerId) {
         room.setPlayerModerator(session.playerId, true);
       }
@@ -309,7 +393,8 @@ export function attachSocketHandlers(
       const res = room.peekReconnectSession(
         parsed.data.reconnectToken,
         parsed.data.deviceId,
-        session.ipHash
+        session.ipHash,
+        isSessionActiveMod(session)
       );
       ack?.(res);
     });
@@ -391,7 +476,10 @@ export function attachSocketHandlers(
         return;
       }
 
-      const res = room.handleModAction(parsed.data, session.modSessionId);
+      const res = room.handleModAction(parsed.data, session.modSessionId, Date.now(), {
+        ipHash: session.ipHash,
+        deviceId: session.deviceId,
+      });
       ack?.(res);
     });
 
@@ -399,7 +487,9 @@ export function attachSocketHandlers(
       const current = sessions.get(socket.id);
       sessions.delete(socket.id);
       if (current) {
-        ipTracker.release(current.ipHash);
+        if (current.countedInIpTracker) {
+          ipTracker.release(current.ipHash);
+        }
         if (current.playerId) {
           const stillConnected = Array.from(sessions.values()).some(
             (s) => s.playerId === current.playerId

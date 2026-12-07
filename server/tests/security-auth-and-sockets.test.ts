@@ -338,4 +338,170 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     });
     expect(rejoinSameNick.ok).toBe(true);
   });
+
+  it('Moderatör kendini rate-limit veya aynı IP banı ile kilitlemez ve unban/güvenlik ayarları canlı çalışır', async () => {
+    const { baseUrl } = await bootTestServer(2);
+
+    const loginRes = await fetch(`${baseUrl}/api/mod/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: 'TestPin2027!Strong' }),
+    });
+    expect(loginRes.status).toBe(200);
+    const { token: modToken } = (await loginRes.json()) as { token: string };
+
+    const modSocket = await connectSocket(baseUrl, { modToken });
+    const playerSocket = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      modSocket.disconnect();
+      playerSocket.disconnect();
+    });
+
+    // IP limiti max=2 doluyken bile moderatör yeni sekme/bağlantı açabilir
+    const extraModSocket = await connectSocket(baseUrl, { modToken });
+    cleanups.push(async () => {
+      extraModSocket.disconnect();
+    });
+
+    // 1) Moderatör 20 kez hızlı aksiyon gönderse de rate-limit ban yemez
+    let modGotBanned = false;
+    modSocket.on('player:banned', () => {
+      modGotBanned = true;
+    });
+    for (let i = 0; i < 20; i++) {
+      const ack = await new Promise<ActionAck>((resolve) => {
+        modSocket.emit('mod:action', { kind: 'panic-clear' }, resolve);
+      });
+      expect(ack.ok).toBe(true);
+    }
+    expect(modGotBanned).toBe(false);
+
+    // 2) Aynı IP'deki (localhost) oyuncuyu banlayınca moderatörün kendi IP'si korunur (device-only downgrade)
+    const pJoin = await new Promise<ActionAck>((resolve) => {
+      playerSocket.emit(
+        'player:join',
+        {
+          nickname: 'AyniAgTrol',
+          deviceId: 'dev-same-ip-trol',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(pJoin.ok).toBe(true);
+
+    const playerBannedEvent = new Promise<boolean>((resolve) => {
+      playerSocket.on('player:banned', () => resolve(true));
+    });
+
+    const banAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit(
+        'mod:action',
+        {
+          kind: 'kick-ban-player',
+          playerId: pJoin.playerId!,
+          scope: 'ip-and-device',
+          durationMinutes: 15,
+        },
+        resolve
+      );
+    });
+    expect(banAck.ok).toBe(true);
+    expect(banAck.message).toContain('cihaz engeli');
+    expect(await playerBannedEvent).toBe(true);
+    expect(modGotBanned).toBe(false);
+
+    // Aynı IP'deki başka bir temiz cihaz girebilmeli, engellenen cihaz ise reddedilmeli
+    const cleanPeer = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      cleanPeer.disconnect();
+    });
+    const cleanJoin = await new Promise<ActionAck>((resolve) => {
+      cleanPeer.emit(
+        'player:join',
+        {
+          nickname: 'TemizMisafir',
+          deviceId: 'dev-clean-guest-1',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(cleanJoin.ok).toBe(true);
+
+    const bannedDeviceRetry = await new Promise<ActionAck>((resolve) => {
+      cleanPeer.emit(
+        'player:join',
+        {
+          nickname: 'EngelliTekrar',
+          deviceId: 'dev-same-ip-trol',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(bannedDeviceRetry.ok).toBe(false);
+    expect(bannedDeviceRetry.code).toBe('BANNED');
+
+    // 3) Moderatör state içinde activeBans görür ve unban-record ile engeli kaldırır
+    const modState = await new Promise<RoomPublicState>((resolve) => {
+      modSocket.once('room:state', resolve);
+      modSocket.emit('mod:action', { kind: 'back-to-lobby' });
+    });
+    expect(modState.mod?.activeBans.length).toBe(1);
+    const banId = modState.mod!.activeBans[0]!.id;
+
+    const unbanAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit('mod:action', { kind: 'unban-record', banId }, resolve);
+    });
+    expect(unbanAck.ok).toBe(true);
+
+    const retryAfterUnban = await new Promise<ActionAck>((resolve) => {
+      cleanPeer.emit(
+        'player:join',
+        {
+          nickname: 'EngelliTekrar',
+          deviceId: 'dev-same-ip-trol',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(retryAfterUnban.ok).toBe(true);
+
+    // 4) Güvenlik ayarları panelinden IP bağlantı sınırı ve özel yasaklı kelime canlı güncellenir
+    const secAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit(
+        'mod:action',
+        {
+          kind: 'update-security-settings',
+          settings: {
+            maxConnectionsPerIp: 15,
+            customBlockedWords: ['spoilerkelime'],
+          },
+        },
+        resolve
+      );
+    });
+    expect(secAck.ok).toBe(true);
+
+    const blockedWordJoin = await new Promise<ActionAck>((resolve) => {
+      cleanPeer.emit(
+        'player:join',
+        {
+          nickname: 'SpoilerKelime',
+          deviceId: 'dev-spoiler-1234',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(blockedWordJoin.ok).toBe(false);
+    expect(blockedWordJoin.code).toBe('INVALID_NICKNAME');
+  });
 });

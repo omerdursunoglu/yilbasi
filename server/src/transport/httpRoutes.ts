@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { ModLoginHttpSchema } from '@yilbasi/shared';
+import { ModLoginHttpSchema, type SecuritySettings } from '@yilbasi/shared';
 import type { AppConfig } from '../config/env.js';
 import {
   hashIp,
@@ -35,9 +35,10 @@ export function registerHttpRoutes(
     config: AppConfig;
     store: PersistenceStore;
     bruteForceGuard: ModBruteForceGuard;
+    getSecuritySettings: () => SecuritySettings;
   }
 ): void {
-  const { config, store, bruteForceGuard } = deps;
+  const { config, store, bruteForceGuard, getSecuritySettings } = deps;
   const httpLimiter = new SlidingWindowLimiter(30, 10_000);
 
   app.get('/api/health', async () => {
@@ -49,13 +50,15 @@ export function registerHttpRoutes(
     const ipHash = hashIp(ip, config.jwtSecret);
     const token = extractModeratorTokenFromRequest(req);
     const modSession = verifyModeratorToken(token, config.jwtSecret);
-    const banned = Boolean(store.isBanned(ipHash));
+    const ban = modSession ? null : store.isBanned(ipHash);
 
     return {
       ok: true,
       serverTime: Date.now(),
       isModerator: Boolean(modSession),
-      isBanned: banned,
+      isBanned: Boolean(ban),
+      banReason: ban?.reason ?? null,
+      banExpiresAt: ban?.expiresAt ?? null,
     };
   });
 
@@ -70,7 +73,13 @@ export function registerHttpRoutes(
       });
     }
 
-    if (config.nodeEnv === 'production') {
+    const sec = getSecuritySettings();
+    bruteForceGuard.configure({
+      maxFailures: sec.bruteForceMaxAttempts,
+      lockDurationMs: sec.bruteForceLockMinutes * 60_000,
+    });
+
+    if (sec.bruteForceEnabled) {
       const lockCheck = bruteForceGuard.checkLock(ipHash);
       if (lockCheck.locked) {
         return reply.status(429).send({
@@ -92,7 +101,7 @@ export function registerHttpRoutes(
 
     const valid = verifyModeratorPin(parsed.data.pin, config.moderatorPin);
     if (!valid) {
-      if (config.nodeEnv === 'production') {
+      if (sec.bruteForceEnabled) {
         const failure = bruteForceGuard.recordFailure(ipHash);
         store.logAudit(ipHash, 'mod-login-failed', `remaining=${failure.remainingAttempts}`);
         if (failure.locked) {
@@ -100,7 +109,7 @@ export function registerHttpRoutes(
             ok: false,
             code: 'LOCKED',
             retryAfterSeconds: failure.retryAfterSeconds,
-            message: '5 hatalı deneme nedeniyle IP adresi 15 dakika kilitlendi.',
+            message: `${sec.bruteForceMaxAttempts} hatalı deneme nedeniyle IP adresi ${sec.bruteForceLockMinutes} dakika kilitlendi.`,
           });
         }
         return reply.status(401).send({

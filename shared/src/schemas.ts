@@ -223,6 +223,46 @@ export const ModActionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('kick-ban-player'),
     playerId: z.string().min(1).max(80),
     reason: z.string().max(120).optional(),
+    scope: z.enum(['device', 'ip-and-device']).optional(),
+    durationMinutes: z.number().int().min(1).max(1440).nullable().optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('unban-record'),
+    banId: z.number().int().positive(),
+  }),
+  z.strictObject({
+    kind: z.literal('clear-all-bans'),
+  }),
+  z.strictObject({
+    kind: z.literal('clear-brute-force-locks'),
+  }),
+  z.strictObject({
+    kind: z.literal('update-security-settings'),
+    settings: z.strictObject({
+      profanityFilterEnabled: z.boolean().optional(),
+      spamLinkFilterEnabled: z.boolean().optional(),
+      rejectHtmlMarkup: z.boolean().optional(),
+      customBlockedWords: z.array(z.string().min(1).max(40)).max(100).optional(),
+
+      rateLimitEnabled: z.boolean().optional(),
+      rateLimitMaxPerSec: z.number().int().min(3).max(60).optional(),
+      rateLimitWarnings: z.number().int().min(1).max(10).optional(),
+      rateLimitAction: z.enum(['warn-only', 'temp-ban']).optional(),
+      rateLimitBanMinutes: z.number().int().min(1).max(120).optional(),
+      rateLimitExemptMods: z.boolean().optional(),
+
+      maxConnectionsPerIp: z.number().int().min(1).max(100).optional(),
+      botGuardEnabled: z.boolean().optional(),
+      minFormFillMs: z.number().int().min(0).max(5000).optional(),
+      bruteForceEnabled: z.boolean().optional(),
+      bruteForceMaxAttempts: z.number().int().min(2).max(20).optional(),
+      bruteForceLockMinutes: z.number().int().min(1).max(120).optional(),
+
+      defaultBanScope: z.enum(['device', 'ip-and-device']).optional(),
+    }),
+  }),
+  z.strictObject({
+    kind: z.literal('reset-security-settings'),
   }),
   z.strictObject({
     kind: z.literal('common-mind:merge-groups'),

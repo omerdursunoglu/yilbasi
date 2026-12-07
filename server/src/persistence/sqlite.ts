@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import type { AuditLogEntry, BanScope } from '@yilbasi/shared';
 
 export interface BanRecord {
   id: number;
@@ -8,6 +9,8 @@ export interface BanRecord {
   deviceId: string | null;
   nickname: string | null;
   reason: string;
+  scope: BanScope;
+  bannedBy: string | null;
   createdAt: number;
   expiresAt: number | null;
 }
@@ -42,6 +45,8 @@ export class PersistenceStore {
         device_id TEXT,
         nickname TEXT,
         reason TEXT NOT NULL,
+        scope TEXT NOT NULL DEFAULT 'ip-and-device',
+        banned_by TEXT,
         created_at INTEGER NOT NULL,
         expires_at INTEGER
       );
@@ -57,6 +62,16 @@ export class PersistenceStore {
         detail TEXT NOT NULL
       );
     `);
+
+    // Mevcut veritabanı tablolarını güvenli şekilde yeni kolonlara geçir
+    const columns = this.db.prepare('PRAGMA table_info(bans)').all() as Array<{ name: string }>;
+    const colNames = new Set(columns.map((c) => c.name));
+    if (!colNames.has('scope')) {
+      this.db.exec("ALTER TABLE bans ADD COLUMN scope TEXT NOT NULL DEFAULT 'ip-and-device'");
+    }
+    if (!colNames.has('banned_by')) {
+      this.db.exec('ALTER TABLE bans ADD COLUMN banned_by TEXT');
+    }
   }
 
   saveSnapshot(stateJson: string, reason: string, now = Date.now()): void {
@@ -93,39 +108,83 @@ export class PersistenceStore {
     deviceId?: string | null;
     nickname?: string | null;
     reason: string;
+    scope?: BanScope;
+    bannedBy?: string | null;
     expiresAt?: number | null;
-  }): void {
+  }): number {
     const now = Date.now();
-    this.db
+    const scope: BanScope = input.scope ?? (input.deviceId ? 'device' : 'ip');
+    const result = this.db
       .prepare(
-        'INSERT INTO bans (ip_hash, device_id, nickname, reason, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)'
+        'INSERT INTO bans (ip_hash, device_id, nickname, reason, scope, banned_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
       )
       .run(
         input.ipHash,
         input.deviceId ?? null,
         input.nickname ?? null,
         input.reason,
+        scope,
+        input.bannedBy ?? null,
         now,
         input.expiresAt ?? null
       );
+    return Number(result.lastInsertRowid ?? 0);
   }
 
-  isBanned(ipHash: string, deviceId?: string | null, now = Date.now()): BanRecord | null {
-    // Süresi dolmuş geçici banları temizle
+  private mapBanRow(row: {
+    id: number;
+    ip_hash: string;
+    device_id: string | null;
+    nickname: string | null;
+    reason: string;
+    scope?: string | null;
+    banned_by?: string | null;
+    created_at: number;
+    expires_at: number | null;
+  }): BanRecord {
+    const scope: BanScope =
+      row.scope === 'device' || row.scope === 'ip' || row.scope === 'ip-and-device'
+        ? row.scope
+        : 'ip-and-device';
+    return {
+      id: row.id,
+      ipHash: row.ip_hash,
+      deviceId: row.device_id,
+      nickname: row.nickname,
+      reason: row.reason,
+      scope,
+      bannedBy: row.banned_by ?? null,
+      createdAt: row.created_at,
+      expiresAt: row.expires_at,
+    };
+  }
+
+  purgeExpiredBans(now = Date.now()): void {
     this.db
       .prepare('DELETE FROM bans WHERE expires_at IS NOT NULL AND expires_at <= ?')
       .run(now);
+  }
+
+  isBanned(ipHash: string, deviceId?: string | null, now = Date.now()): BanRecord | null {
+    this.purgeExpiredBans(now);
 
     const row = (
       deviceId
         ? this.db
             .prepare(
-              'SELECT id, ip_hash, device_id, nickname, reason, created_at, expires_at FROM bans WHERE ip_hash = ? OR device_id = ? ORDER BY id DESC LIMIT 1'
+              `SELECT id, ip_hash, device_id, nickname, reason, scope, banned_by, created_at, expires_at
+               FROM bans
+               WHERE (ip_hash = ? AND scope IN ('ip', 'ip-and-device'))
+                  OR (device_id = ? AND scope IN ('device', 'ip-and-device'))
+               ORDER BY id DESC LIMIT 1`
             )
             .get(ipHash, deviceId)
         : this.db
             .prepare(
-              'SELECT id, ip_hash, device_id, nickname, reason, created_at, expires_at FROM bans WHERE ip_hash = ? ORDER BY id DESC LIMIT 1'
+              `SELECT id, ip_hash, device_id, nickname, reason, scope, banned_by, created_at, expires_at
+               FROM bans
+               WHERE ip_hash = ? AND scope IN ('ip', 'ip-and-device')
+               ORDER BY id DESC LIMIT 1`
             )
             .get(ipHash)
     ) as
@@ -135,27 +194,49 @@ export class PersistenceStore {
           device_id: string | null;
           nickname: string | null;
           reason: string;
+          scope: string | null;
+          banned_by: string | null;
           created_at: number;
           expires_at: number | null;
         }
       | undefined;
 
     if (!row) return null;
-    return {
-      id: row.id,
-      ipHash: row.ip_hash,
-      deviceId: row.device_id,
-      nickname: row.nickname,
-      reason: row.reason,
-      createdAt: row.created_at,
-      expiresAt: row.expires_at,
-    };
+    return this.mapBanRow(row);
+  }
+
+  listBans(now = Date.now()): BanRecord[] {
+    this.purgeExpiredBans(now);
+    const rows = this.db
+      .prepare(
+        'SELECT id, ip_hash, device_id, nickname, reason, scope, banned_by, created_at, expires_at FROM bans ORDER BY id DESC LIMIT 100'
+      )
+      .all() as Array<{
+      id: number;
+      ip_hash: string;
+      device_id: string | null;
+      nickname: string | null;
+      reason: string;
+      scope: string | null;
+      banned_by: string | null;
+      created_at: number;
+      expires_at: number | null;
+    }>;
+    return rows.map((r) => this.mapBanRow(r));
+  }
+
+  removeBan(id: number): boolean {
+    const res = this.db.prepare('DELETE FROM bans WHERE id = ?').run(id);
+    return Number(res.changes ?? 0) > 0;
+  }
+
+  clearAllBans(): number {
+    const res = this.db.prepare('DELETE FROM bans').run();
+    return Number(res.changes ?? 0);
   }
 
   getActiveBanCount(now = Date.now()): number {
-    this.db
-      .prepare('DELETE FROM bans WHERE expires_at IS NOT NULL AND expires_at <= ?')
-      .run(now);
+    this.purgeExpiredBans(now);
     const row = this.db.prepare('SELECT COUNT(*) AS cnt FROM bans').get() as { cnt: number };
     return Number(row.cnt ?? 0);
   }
@@ -164,6 +245,25 @@ export class PersistenceStore {
     this.db
       .prepare('INSERT INTO audit_logs (created_at, actor, action, detail) VALUES (?, ?, ?, ?)')
       .run(now, actor, action, detail);
+  }
+
+  getRecentAuditLogs(limit = 20): AuditLogEntry[] {
+    const rows = this.db
+      .prepare('SELECT id, created_at, actor, action, detail FROM audit_logs ORDER BY id DESC LIMIT ?')
+      .all(limit) as Array<{
+      id: number;
+      created_at: number;
+      actor: string;
+      action: string;
+      detail: string;
+    }>;
+    return rows.map((r) => ({
+      id: r.id,
+      createdAt: r.created_at,
+      actor: r.actor,
+      action: r.action,
+      detail: r.detail,
+    }));
   }
 
   close(): void {

@@ -3,6 +3,7 @@ import { io, type Socket } from 'socket.io-client';
 import { soundEngine } from '../lib/soundEngine.js';
 import {
   mergeWithDefaultGameSettings,
+  mergeWithDefaultSecuritySettings,
   type ActionAck,
   type GameActionInput,
   type GameId,
@@ -84,6 +85,10 @@ function normalizeRoomState(state: RoomPublicState): RoomPublicState {
           ...state.mod,
           waitingQueue: Array.isArray(state.mod.waitingQueue) ? state.mod.waitingQueue : [],
           pendingQueue: Array.isArray(state.mod.pendingQueue) ? state.mod.pendingQueue : [],
+          activeBans: Array.isArray(state.mod.activeBans) ? state.mod.activeBans : [],
+          auditLogs: Array.isArray(state.mod.auditLogs) ? state.mod.auditLogs : [],
+          bruteForceLockedCount: state.mod.bruteForceLockedCount ?? 0,
+          securitySettings: mergeWithDefaultSecuritySettings(state.mod.securitySettings),
         }
       : undefined,
   };
@@ -100,10 +105,15 @@ export interface SavedPlayerSession {
   reconnectToken: string;
 }
 
+export interface BanState {
+  reason: string;
+  expiresAt: number | null;
+}
+
 export function useGameClient() {
   const [roomState, setRoomState] = useState<RoomPublicState | null>(null);
   const [connected, setConnected] = useState(false);
-  const [bannedReason, setBannedReason] = useState<string | null>(null);
+  const [banState, setBanState] = useState<BanState | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [savedSession, setSavedSession] = useState<SavedPlayerSession | null>(null);
   const [serverNow, setServerNow] = useState(() => Date.now());
@@ -153,7 +163,10 @@ export function useGameClient() {
             hasEnteredStageRef.current = false;
           }
           if (!ack.ok && ack.code === 'BANNED') {
-            setBannedReason(ack.message ?? 'Bu odadan uzaklaştırıldınız.');
+            setBanState({
+              reason: ack.message ?? 'Bu odadan uzaklaştırıldınız.',
+              expiresAt: ack.expiresAt ?? null,
+            });
           }
         }
       );
@@ -178,7 +191,10 @@ export function useGameClient() {
             }
             setSavedSession(null);
             if (ack.code === 'BANNED') {
-              setBannedReason(ack.message ?? 'Bu odadan uzaklaştırıldınız.');
+              setBanState({
+                reason: ack.message ?? 'Bu odadan uzaklaştırıldınız.',
+                expiresAt: ack.expiresAt ?? null,
+              });
             }
           }
         }
@@ -187,6 +203,7 @@ export function useGameClient() {
 
     socket.on('connect', () => {
       setConnected(true);
+      setBanState(null);
       const currentModToken = readStoredString('session', STORAGE_MOD_TOKEN);
       if (currentModToken) {
         socket.emit('mod:auth', { token: currentModToken });
@@ -205,7 +222,11 @@ export function useGameClient() {
     socket.on('connect_error', (err) => {
       setConnected(false);
       if (err.message === 'BANNED') {
-        setBannedReason('Odaya erişiminiz engellenmiştir.');
+        const errData = (err as Error & { data?: { reason?: string; expiresAt?: number | null } }).data;
+        setBanState({
+          reason: errData?.reason ?? 'Odaya erişiminiz engellenmiştir.',
+          expiresAt: errData?.expiresAt ?? null,
+        });
       } else if (err.message === 'IP_CONNECTION_LIMIT') {
         showToast('error', 'Aynı ağdan maksimum bağlantı sınırına ulaşıldı.');
       }
@@ -253,11 +274,14 @@ export function useGameClient() {
       showToast('success', 'Odaya kabul edildin! İyi eğlenceler 🎉');
     });
 
-    socket.on('player:banned', (payload: { reason?: string }) => {
+    socket.on('player:banned', (payload: { reason?: string; expiresAt?: number | null }) => {
       writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
       setSavedSession(null);
       hasEnteredStageRef.current = false;
-      setBannedReason(payload.reason ?? 'Odadan uzaklaştırıldınız.');
+      setBanState({
+        reason: payload.reason ?? 'Odadan uzaklaştırıldınız.',
+        expiresAt: payload.expiresAt ?? null,
+      });
     });
 
     socket.on('rate_limit_warning', (payload: RateLimitWarningPayload) => {
@@ -337,7 +361,10 @@ export function useGameClient() {
               setSavedSession(null);
             }
             if (ack.code === 'BANNED') {
-              setBannedReason(ack.message ?? 'Bu odadan uzaklaştırıldınız.');
+              setBanState({
+                reason: ack.message ?? 'Bu odadan uzaklaştırıldınız.',
+                expiresAt: ack.expiresAt ?? null,
+              });
             } else if (ack.message) {
               showToast('error', ack.message);
             }
@@ -418,11 +445,27 @@ export function useGameClient() {
 
         writeStoredString('session', STORAGE_MOD_TOKEN, data.token);
         hasEnteredStageRef.current = true;
+        setBanState(null);
         const socket = socketRef.current;
         if (socket) {
           socket.auth = { modToken: data.token };
+          if (!socket.connected) {
+            socket.connect();
+          }
           await new Promise<void>((resolve) => {
-            socket.emit('mod:auth', { token: data.token }, () => resolve());
+            if (socket.connected) {
+              socket.emit('mod:auth', { token: data.token }, () => resolve());
+            } else {
+              const onConn = () => {
+                socket.off('connect', onConn);
+                socket.emit('mod:auth', { token: data.token }, () => resolve());
+              };
+              socket.on('connect', onConn);
+              setTimeout(() => {
+                socket.off('connect', onConn);
+                resolve();
+              }, 2500);
+            }
           });
         }
         showToast('success', 'Moderatör paneli açıldı 👑');
@@ -465,7 +508,11 @@ export function useGameClient() {
       if (!socket) return { ok: false };
       return new Promise((resolve) => {
         socket.emit('mod:action', action, (ack: ActionAck) => {
-          if (!ack.ok && ack.message) showToast('error', ack.message);
+          if (!ack.ok && ack.message) {
+            showToast('error', ack.message);
+          } else if (ack.ok && ack.message) {
+            showToast('success', ack.message);
+          }
           resolve(ack);
         });
       });
@@ -473,10 +520,18 @@ export function useGameClient() {
     [showToast]
   );
 
+  const retryFromBan = useCallback(() => {
+    setBanState(null);
+    const socket = socketRef.current;
+    if (socket) {
+      socket.disconnect().connect();
+    }
+  }, []);
+
   return {
     roomState,
     connected,
-    bannedReason,
+    banState,
     toast,
     savedSession,
     serverNow,
@@ -491,6 +546,7 @@ export function useGameClient() {
     logoutModerator,
     startGame,
     sendModAction,
+    retryFromBan,
     showToast,
   };
 }

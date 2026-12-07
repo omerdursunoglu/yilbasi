@@ -9,12 +9,41 @@ export interface BruteForceEntry {
  */
 export class ModBruteForceGuard {
   private readonly entries = new Map<string, BruteForceEntry>();
-  private readonly maxFailures: number;
-  private readonly lockDurationMs: number;
+  private maxFailures: number;
+  private lockDurationMs: number;
 
   constructor(maxFailures = 5, lockDurationMs = 15 * 60 * 1000) {
     this.maxFailures = maxFailures;
     this.lockDurationMs = lockDurationMs;
+  }
+
+  configure(opts: { maxFailures?: number; lockDurationMs?: number }): void {
+    if (typeof opts.maxFailures === 'number' && opts.maxFailures >= 2) {
+      this.maxFailures = opts.maxFailures;
+    }
+    if (typeof opts.lockDurationMs === 'number' && opts.lockDurationMs >= 60_000) {
+      this.lockDurationMs = opts.lockDurationMs;
+    }
+  }
+
+  getLockedCount(now = Date.now()): number {
+    let count = 0;
+    for (const [key, entry] of this.entries.entries()) {
+      if (entry.lockedUntil !== null) {
+        if (now >= entry.lockedUntil) {
+          this.entries.delete(key);
+        } else {
+          count += 1;
+        }
+      }
+    }
+    return count;
+  }
+
+  clearAllLocks(): number {
+    const count = this.getLockedCount();
+    this.entries.clear();
+    return count;
   }
 
   checkLock(ipHash: string, now = Date.now()): { locked: boolean; retryAfterSeconds: number } {
@@ -71,10 +100,20 @@ export class ModBruteForceGuard {
  */
 export class IpConnectionTracker {
   private readonly counts = new Map<string, number>();
-  private readonly maxPerIp: number;
+  private maxPerIp: number;
 
   constructor(maxPerIp: number) {
     this.maxPerIp = maxPerIp;
+  }
+
+  setMaxPerIp(maxPerIp: number): void {
+    if (Number.isFinite(maxPerIp) && maxPerIp >= 1) {
+      this.maxPerIp = Math.floor(maxPerIp);
+    }
+  }
+
+  getMaxPerIp(): number {
+    return this.maxPerIp;
   }
 
   tryAcquire(ipHash: string): boolean {
@@ -116,9 +155,9 @@ export class SocketTokenBucket {
   private tokens: number;
   private lastRefillMs: number;
   private warnings = 0;
-  private readonly capacity: number;
-  private readonly refillPerSec: number;
-  private readonly maxWarningsBeforeBan: number;
+  private capacity: number;
+  private refillPerSec: number;
+  private maxWarningsBeforeBan: number;
 
   constructor(capacity = 8, refillPerSec = 8, maxWarningsBeforeBan = 2, now = Date.now()) {
     this.capacity = capacity;
@@ -126,6 +165,17 @@ export class SocketTokenBucket {
     this.maxWarningsBeforeBan = maxWarningsBeforeBan;
     this.tokens = capacity;
     this.lastRefillMs = now;
+  }
+
+  configure(capacity: number, refillPerSec: number, maxWarningsBeforeBan: number): void {
+    this.capacity = Math.max(1, capacity);
+    this.refillPerSec = Math.max(1, refillPerSec);
+    this.maxWarningsBeforeBan = Math.max(1, maxWarningsBeforeBan);
+    this.tokens = Math.min(this.tokens, this.capacity);
+  }
+
+  resetWarnings(): void {
+    this.warnings = 0;
   }
 
   consume(now = Date.now()): {
@@ -194,8 +244,13 @@ export class SlidingWindowLimiter {
 
 export function verifyJoinBotGuard(
   input: { honeypot?: string; formOpenedAt?: number; isReconnect: boolean },
-  now = Date.now()
+  now = Date.now(),
+  options: { botGuardEnabled?: boolean; minFormFillMs?: number } = {}
 ): { ok: boolean; reason?: string } {
+  if (options.botGuardEnabled === false) {
+    return { ok: true };
+  }
+
   if (input.honeypot && input.honeypot.trim().length > 0) {
     return { ok: false, reason: 'Otomatik bot doğrulamasından geçilemedi.' };
   }
@@ -204,9 +259,10 @@ export function verifyJoinBotGuard(
     if (typeof input.formOpenedAt !== 'number') {
       return { ok: false, reason: 'Geçersiz oturum başlatma zamanı.' };
     }
+    const minFillMs = options.minFormFillMs ?? 600;
     const elapsed = now - input.formOpenedAt;
-    // Çok hızlı (< 600ms) bot gönderimlerini veya gelecekteki saat manipülasyonlarını reddet
-    if (elapsed < 600 || elapsed > 24 * 60 * 60 * 1000) {
+    // Çok hızlı bot gönderimlerini veya gelecekteki saat manipülasyonlarını reddet
+    if (elapsed < minFillMs || elapsed > 24 * 60 * 60 * 1000) {
       return { ok: false, reason: 'Lütfen formu normal hızda doldurup tekrar deneyin.' };
     }
   }

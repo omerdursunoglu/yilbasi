@@ -4,15 +4,11 @@ import {
   Check,
   ChevronUp,
   Home,
-  Lock,
   LogOut,
   PartyPopper,
   Play,
-  ShieldCheck,
   SlidersHorizontal,
   Trophy,
-  Unlock,
-  UserCheck,
   X,
 } from 'lucide-react';
 import {
@@ -21,18 +17,21 @@ import {
   GAME_IDS,
   mergeWithDefaultGameSettings,
   type BestNSetting,
+  type DefaultBanScope,
   type GameId,
   type ManifestArenaCategory,
   type ModActionInput,
   type RoomPublicState,
 } from '@yilbasi/shared';
 import { GameSettingsPanel } from './GameSettingsPanel.js';
+import { SecurityPanel } from './SecurityPanel.js';
 import { VipAvatarBadge } from './ui/VipAvatarBadge.js';
 import { soundEngine } from '../lib/soundEngine.js';
 
 interface ModeratorDrawerProps {
   open: boolean;
   roomState: RoomPublicState;
+  serverNow: number;
   selectedGame: GameId;
   onSelectGame: (gameId: GameId) => void;
   onClose: () => void;
@@ -46,6 +45,7 @@ type DrawerTab = 'stage' | 'security' | 'players';
 export function ModeratorDrawer({
   open,
   roomState,
+  serverNow,
   selectedGame,
   onSelectGame,
   onClose,
@@ -56,6 +56,8 @@ export function ModeratorDrawer({
   const [activeTab, setActiveTab] = useState<DrawerTab>('stage');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmBanId, setConfirmBanId] = useState<string | null>(null);
+  const [banScope, setBanScope] = useState<DefaultBanScope>('device');
+  const [banDurationMin, setBanDurationMin] = useState<number | null>(null);
   const [confirmAction, setConfirmAction] = useState<'end-game' | 'back-to-lobby' | 'logout' | null>(null);
 
   useEffect(() => {
@@ -79,6 +81,8 @@ export function ModeratorDrawer({
   const safeGameSettings = mergeWithDefaultGameSettings(roomState.gameSettings);
   const arenaCategory = safeGameSettings['manifest-arena'].category;
   const waitingCount = roomState.mod.waitingQueue?.length ?? 0;
+  const securityAlertCount =
+    (roomState.mod.bannedCount ?? 0) + (roomState.mod.bruteForceLockedCount ?? 0);
 
   return (
     <div
@@ -167,13 +171,18 @@ export function ModeratorDrawer({
               soundEngine.playPop();
               setActiveTab('security');
             }}
-            className={`min-h-[42px] rounded-xl px-2 text-xs font-extrabold transition ${
+            className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition ${
               activeTab === 'security'
                 ? 'bg-white text-[#C91868] shadow-xs'
                 : 'text-[#5F2F48] hover:text-[#240B18]'
             }`}
           >
-            Oda &amp; Güvenlik
+            <span>Güvenlik &amp; Oda</span>
+            {securityAlertCount > 0 && (
+              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#C81E3D] px-1 text-[10px] font-extrabold text-white">
+                {securityAlertCount}
+              </span>
+            )}
           </button>
           <button
             type="button"
@@ -369,105 +378,49 @@ export function ModeratorDrawer({
         )}
 
         {activeTab === 'security' && (
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#FDF2F7] p-4">
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                void onModAction({
-                  kind: 'toggle-safe-mode',
-                  enabled: !roomState.safeModeEnabled,
-                });
-              }}
-              aria-pressed={roomState.safeModeEnabled}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
-                roomState.safeModeEnabled
-                  ? 'bg-[#DDF6EB] text-[#06472C]'
-                  : 'bg-[#FFF3DC] text-[#78350F]'
-              }`}
-            >
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              Güvenli Mod: {roomState.safeModeEnabled ? 'Açık' : 'Kapalı'}
-            </button>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#FDF2F7] p-4">
+              <div className="flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-3">
+                <label htmlFor="mod-best-n" className="text-xs font-bold text-[#5F2F48]">
+                  Genel Skor:
+                </label>
+                <select
+                  id="mod-best-n"
+                  value={String(roomState.bestN)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    const bestN: BestNSetting =
+                      val === 'all' ? 'all' : (Number(val) as 3 | 4 | 5);
+                    void onModAction({ kind: 'set-best-n', bestN });
+                  }}
+                  className="min-h-[36px] rounded-lg bg-[#FDF2F7] px-2 text-xs font-extrabold text-[#C91868]"
+                >
+                  {BEST_N_VALUES.map((v) => (
+                    <option key={String(v)} value={String(v)}>
+                      {v === 'all' ? 'Tümü' : `En İyi ${v} Oyun`}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                void onModAction({
-                  kind: 'toggle-room-lock',
-                  locked: !roomState.roomLocked,
-                });
-              }}
-              aria-pressed={roomState.roomLocked}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
-                roomState.roomLocked
-                  ? 'bg-[#FFF3DC] text-[#78350F]'
-                  : 'bg-white text-[#240B18]'
-              }`}
-            >
-              {roomState.roomLocked ? (
-                <Lock className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Unlock className="h-4 w-4" aria-hidden="true" />
-              )}
-              Oda: {roomState.roomLocked ? 'Kilitli' : 'Açık'}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                void onModAction({
-                  kind: 'toggle-waiting-room',
-                  enabled: !roomState.waitingRoomEnabled,
-                });
-              }}
-              aria-pressed={roomState.waitingRoomEnabled}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
-                roomState.waitingRoomEnabled
-                  ? 'bg-[#C5DF3A] text-[#1A2603]'
-                  : 'bg-white text-[#240B18]'
-              }`}
-            >
-              <UserCheck className="h-4 w-4" aria-hidden="true" />
-              Bekleme Odası: {roomState.waitingRoomEnabled ? 'Açık' : 'Kapalı'}
-            </button>
-
-            <div className="flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-3">
-              <label htmlFor="mod-best-n" className="text-xs font-bold text-[#5F2F48]">
-                Genel Skor:
-              </label>
-              <select
-                id="mod-best-n"
-                value={String(roomState.bestN)}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  const bestN: BestNSetting =
-                    val === 'all' ? 'all' : (Number(val) as 3 | 4 | 5);
-                  void onModAction({ kind: 'set-best-n', bestN });
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playCelebration();
+                  void onModAction({ kind: 'test-celebration' });
                 }}
-                className="min-h-[36px] rounded-lg bg-[#FDF2F7] px-2 text-xs font-extrabold text-[#C91868]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE2EE]"
               >
-                {BEST_N_VALUES.map((v) => (
-                  <option key={String(v)} value={String(v)}>
-                    {v === 'all' ? 'Tümü' : `En İyi ${v} Oyun`}
-                  </option>
-                ))}
-              </select>
+                <PartyPopper className="h-4 w-4" aria-hidden="true" />
+                Kutlama Testi
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playCelebration();
-                void onModAction({ kind: 'test-celebration' });
-              }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE2EE]"
-            >
-              <PartyPopper className="h-4 w-4" aria-hidden="true" />
-              Kutlama Testi
-            </button>
+            <SecurityPanel
+              roomState={roomState}
+              serverNow={serverNow}
+              onModAction={onModAction}
+            />
           </div>
         )}
 
@@ -549,7 +502,31 @@ export function ModeratorDrawer({
 
                       {!p.isModeratorPlayer &&
                         (confirmBanId === p.id ? (
-                          <div className="flex items-center gap-1">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <select
+                              aria-label="Engel kapsamı"
+                              value={banScope}
+                              onChange={(e) => setBanScope(e.target.value as DefaultBanScope)}
+                              className="min-h-[36px] rounded-full bg-[#FDF2F7] px-2 text-[11px] font-extrabold text-[#240B18]"
+                            >
+                              <option value="device">Sadece Cihaz</option>
+                              <option value="ip-and-device">Cihaz + IP</option>
+                            </select>
+                            <select
+                              aria-label="Engel süresi"
+                              value={banDurationMin === null ? 'perm' : String(banDurationMin)}
+                              onChange={(e) =>
+                                setBanDurationMin(
+                                  e.target.value === 'perm' ? null : Number(e.target.value)
+                                )
+                              }
+                              className="min-h-[36px] rounded-full bg-[#FDF2F7] px-2 text-[11px] font-extrabold text-[#240B18]"
+                            >
+                              <option value="5">5 dk</option>
+                              <option value="15">15 dk</option>
+                              <option value="60">1 saat</option>
+                              <option value="perm">Kalıcı</option>
+                            </select>
                             <button
                               type="button"
                               onClick={() => {
@@ -558,11 +535,13 @@ export function ModeratorDrawer({
                                 void onModAction({
                                   kind: 'kick-ban-player',
                                   playerId: p.id,
+                                  scope: banScope,
+                                  durationMinutes: banDurationMin,
                                 });
                               }}
                               className="min-h-[36px] rounded-full bg-[#C81E3D] px-2.5 font-extrabold text-white"
                             >
-                              Banla
+                              Engelle
                             </button>
                             <button
                               type="button"
@@ -575,9 +554,15 @@ export function ModeratorDrawer({
                         ) : (
                           <button
                             type="button"
-                            onClick={() => setConfirmBanId(p.id)}
-                            aria-label={`${p.nickname} oyuncusunu odadan çıkar ve kalıcı yasakla`}
-                            title="Kick & Kalıcı Ban"
+                            onClick={() => {
+                              setBanScope(
+                                roomState.mod?.securitySettings?.defaultBanScope ?? 'device'
+                              );
+                              setBanDurationMin(null);
+                              setConfirmBanId(p.id);
+                            }}
+                            aria-label={`${p.nickname} oyuncusunu odadan çıkar ve engelle`}
+                            title="Oyuncuyu Engelle"
                             className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-[#C81E3D] transition hover:bg-[#FFF0F3]"
                           >
                             <Ban className="h-3.5 w-3.5" aria-hidden="true" />
