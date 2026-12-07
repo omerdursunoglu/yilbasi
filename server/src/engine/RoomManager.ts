@@ -1809,9 +1809,10 @@ export class RoomManager {
           };
         }
         this.tiktokLiveUrl = normalized;
+        this.store.logAudit(modSessionId, 'set-tiktok-live-url', normalized, now);
         this.saveSnapshot('set-tiktok-live-url', now);
         this.broadcaster.onStateChanged();
-        return { ok: true };
+        return { ok: true, message: 'TikTok yayın linki güncellendi.' };
       }
 
       case 'add-bots': {
@@ -1846,13 +1847,6 @@ export class RoomManager {
       }
     }
   }
-        this.store.logAudit(modSessionId, 'set-tiktok-live-url', normalized, now);
-        this.saveSnapshot('set-tiktok-live-url', now);
-        this.broadcaster.onStateChanged();
-        return { ok: true, message: 'TikTok yayın linki güncellendi.' };
-      }
-    }
-  }
 
   tick(now = Date.now()): void {
     let changed = false;
@@ -1878,6 +1872,116 @@ export class RoomManager {
     if (changed) {
       this.broadcaster.onStateChanged();
     }
+  }
+
+  private addBots(count: number, now = Date.now()): number {
+    const botNames = [
+      'Bot Ada',
+      'Bot Berk',
+      'Bot Can',
+      'Bot Deniz',
+      'Bot Ece',
+      'Bot Fırat',
+      'Bot Gizem',
+      'Bot Hakan',
+      'Bot İrem',
+      'Bot Kaan',
+      'Bot Lara',
+      'Bot Mert',
+    ];
+    const existingBots = Array.from(this.players.values()).filter((p) => p.isBot).length;
+    const availableSlots = Math.max(0, 12 - existingBots);
+    const toAdd = Math.min(count, availableSlots);
+    let added = 0;
+
+    for (let i = 0; i < toAdd; i += 1) {
+      let nickname = botNames[(existingBots + i) % botNames.length] ?? `Bot ${existingBots + i + 1}`;
+      let suffix = 2;
+      while (
+        Array.from(this.players.values()).some(
+          (p) => p.normalizedNickname === nickname.toLocaleLowerCase('tr-TR')
+        )
+      ) {
+        nickname = `${botNames[(existingBots + i) % botNames.length] ?? 'Bot'} ${suffix}`;
+        suffix += 1;
+      }
+
+      const id = `bot-${crypto.randomUUID().slice(0, 8)}`;
+      const color = AVATAR_PALETTE[(this.players.size + i) % AVATAR_PALETTE.length] ?? '#FF2E93';
+      this.players.set(id, {
+        id,
+        nickname,
+        normalizedNickname: nickname.toLocaleLowerCase('tr-TR'),
+        avatarColor: color,
+        ipHash: 'bot',
+        deviceId: 'bot',
+        isConnected: true,
+        isAfk: false,
+        isBot: true,
+        consecutiveMissedRounds: 0,
+        isModeratorPlayer: false,
+        currentGameScore: 0,
+        participatedCurrentGame: false,
+        joinedAt: now + i,
+      });
+      added += 1;
+    }
+
+    return added;
+  }
+
+  private clearBots(): number {
+    let removed = 0;
+    for (const [id, player] of this.players.entries()) {
+      if (player.isBot) {
+        this.players.delete(id);
+        removed += 1;
+      }
+    }
+    this.botRunner.reset();
+    return removed;
+  }
+
+  private runBotTurns(now: number): boolean {
+    if (!this.botsAutoAnswer || !this.activeGame || this.roomPhase !== 'in-game' || this.isPaused) {
+      return false;
+    }
+
+    const bots = Array.from(this.players.values()).filter((p) => p.isBot && !p.isAfk);
+    if (bots.length === 0) {
+      return false;
+    }
+
+    let changed = false;
+    const ctx = this.buildGameContext(now);
+    const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
+
+    for (const bot of bots) {
+      if (!this.activeGame || this.roomPhase !== 'in-game') break;
+      const botView = mod.getPublicState(this.activeGame, bot.id, false);
+      const action = this.botRunner.buildAction(bot.id, botView);
+      if (!action) continue;
+
+      const res = mod.handlePlayerAction(ctx, this.activeGame, bot.id, action);
+      if (res.accepted) {
+        changed = true;
+      }
+    }
+
+    if (this.pendingModeration.length > 0 && this.activeGame) {
+      for (let i = this.pendingModeration.length - 1; i >= 0; i -= 1) {
+        const item = this.pendingModeration[i];
+        if (!item) continue;
+        const owner = this.players.get(item.playerId);
+        if (owner?.isBot && item.gameId === this.activeGame.gameId) {
+          this.pendingModeration.splice(i, 1);
+          mod.onModerateItem?.(ctx, this.activeGame, item, 'approve');
+          changed = true;
+        }
+      }
+    }
+
+    return changed;
   }
 
   private finalizeCompletedGame(participantIds: string[], now: number): void {

@@ -1389,6 +1389,8 @@ export interface ModDashboardState {
   auditLogs: AuditLogEntry[];
   securitySettings: SecuritySettings;
   activeConnectionsCount: number;
+  botCount: number;
+  botsAutoAnswer: boolean;
 }
 
 export interface RoomPublicState {

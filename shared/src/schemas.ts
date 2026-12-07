@@ -611,6 +611,17 @@ export const ModActionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('set-tiktok-live-url'),
     url: z.string().max(300),
   }),
+  z.strictObject({
+    kind: z.literal('add-bots'),
+    count: z.number().int().min(1).max(12),
+  }),
+  z.strictObject({
+    kind: z.literal('clear-bots'),
+  }),
+  z.strictObject({
+    kind: z.literal('toggle-bot-auto-answer'),
+    enabled: z.boolean(),
+  }),
 ]);
 
 export const ChatSendSchema = z.strictObject({
