@@ -600,11 +600,28 @@ export function useGameClient() {
   );
 
   const logoutModerator = useCallback(async () => {
+    hasEnteredStageRef.current = false;
     writeStoredString('session', STORAGE_MOD_TOKEN, null);
+    writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+    setSavedSession(null);
+    setChatMessages([]);
+    setUnreadChatCount(0);
+    chatOpenRef.current = false;
+    setChatOpenState(false);
+    setRoomState((prev) => (prev ? { ...prev, mod: undefined, me: null } : null));
     const apiBase = import.meta.env.VITE_API_URL ?? '';
     await fetch(`${apiBase}/api/mod/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
     const socket = socketRef.current;
     if (socket) {
+      if (socket.connected) {
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 600);
+          socket.emit('player:leave', {}, () => {
+            clearTimeout(timer);
+            resolve();
+          });
+        });
+      }
       socket.auth = {};
       socket.disconnect().connect();
     }

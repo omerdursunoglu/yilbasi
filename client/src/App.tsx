@@ -111,17 +111,19 @@ export function App() {
   };
 
   const handleLogoutModerator = async () => {
-    await logoutModerator();
     setModDrawerOpen(false);
-    if (!isJoined) {
-      setStageEntered(false);
-    }
+    setStageEntered(false);
+    await logoutModerator();
   };
 
   const handleLeaveRoom = async () => {
-    await leaveRoom();
     setModDrawerOpen(false);
     setStageEntered(false);
+    if (isMod) {
+      await logoutModerator();
+    } else {
+      await leaveRoom();
+    }
   };
 
   const activeCelebrationAt =
