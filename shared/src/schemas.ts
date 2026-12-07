@@ -622,6 +622,17 @@ export const ModActionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('toggle-bot-auto-answer'),
     enabled: z.boolean(),
   }),
+  z.strictObject({
+    kind: z.literal('add-test-seats'),
+    count: z.number().int().min(1).max(12),
+  }),
+  z.strictObject({
+    kind: z.literal('clear-test-seats'),
+  }),
+  z.strictObject({
+    kind: z.literal('switch-test-seat'),
+    playerId: z.string().min(1).max(80),
+  }),
 ]);
 
 export const ChatSendSchema = z.strictObject({

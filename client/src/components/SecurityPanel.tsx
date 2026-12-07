@@ -21,6 +21,7 @@ import {
   Trash2,
   Unlock,
   UserCheck,
+  Users,
   Wifi,
   X,
 } from 'lucide-react';
@@ -409,6 +410,177 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
           </div>
         </div>
       </div>
+
+      {/* Test Modu (Botlu & Botsuz) */}
+      <section className="space-y-3 rounded-2xl border border-[#E9D8F8] bg-[#F8F3FF] p-4 dark:border-[#3D2459] dark:bg-[#221333]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Bot className="h-4 w-4 text-[#7C3AED] dark:text-[#C4B5FD]" aria-hidden="true" />
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#4C1D95] dark:text-[#DDD6FE]">
+              Test Modu (Bot: {mod.botCount}/12 • Koltuk: {mod.testSeatCount}/12)
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              void onModAction({
+                kind: 'toggle-bot-auto-answer',
+                enabled: !mod.botsAutoAnswer,
+              });
+            }}
+            className={`min-h-[32px] rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+              mod.botsAutoAnswer
+                ? 'bg-[#0C7A4D] text-white'
+                : 'bg-white text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]'
+            }`}
+          >
+            {mod.botsAutoAnswer ? 'Bot Oto-Cevap: Açık' : 'Bot Oto-Cevap: Kapalı'}
+          </button>
+        </div>
+
+        {/* Botlu Test */}
+        <div className="space-y-2">
+          <p className="text-[11px] font-semibold text-[#5B21B6]/80 dark:text-[#C4B5FD]/80">
+            Botlu Test: 0 maliyetle oyunları otomatik test etmek için anında cevaplayan botlar ekle.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playChime();
+                void onModAction({ kind: 'add-bots', count: 1 });
+              }}
+              disabled={mod.botCount >= 12}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#7C3AED] px-3 text-xs font-extrabold text-white transition hover:bg-[#6D28D9] disabled:opacity-40"
+            >
+              <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>+1 Bot</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playChime();
+                void onModAction({ kind: 'add-bots', count: 4 });
+              }}
+              disabled={mod.botCount >= 12}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#5B21B6] px-3 text-xs font-extrabold text-white transition hover:bg-[#4C1D95] disabled:opacity-40"
+            >
+              <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>+4 Bot</span>
+            </button>
+            {mod.botCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  void onModAction({ kind: 'clear-bots' });
+                }}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#C81E3D] transition hover:bg-[#FFF0F3] dark:bg-[#2B1422] dark:text-[#FB7185] dark:hover:bg-[#43121E]"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Botları Temizle</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Botsuz Test (Hepsi Ben) */}
+        <div className="space-y-2 border-t border-[#7C3AED]/15 pt-3 dark:border-[#C4B5FD]/15">
+          <div className="flex items-center gap-1.5">
+            <Users className="h-3.5 w-3.5 text-[#0C7A4D] dark:text-[#34D399]" aria-hidden="true" />
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0C7A4D] dark:text-[#34D399]">
+              Botsuz Test Modu (Hepsi Ben)
+            </span>
+          </div>
+          <p className="text-[11px] font-semibold text-[#5B21B6]/80 dark:text-[#C4B5FD]/80">
+            2-3 kişilik oyunları botsuz ve tek başına oynamak için kendi kontrolünde koltuklar ekle, aralarında geçiş yap.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playChime();
+                void onModAction({ kind: 'add-test-seats', count: 1 });
+              }}
+              disabled={mod.testSeatCount >= 12}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#0C7A4D] px-3 text-xs font-extrabold text-white transition hover:bg-[#09623D] disabled:opacity-40"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>+1 Koltuk</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playChime();
+                void onModAction({ kind: 'add-test-seats', count: 2 });
+              }}
+              disabled={mod.testSeatCount >= 12}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#047857] px-3 text-xs font-extrabold text-white transition hover:bg-[#065F46] disabled:opacity-40"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>+2 Koltuk</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playChime();
+                void onModAction({ kind: 'add-test-seats', count: 3 });
+              }}
+              disabled={mod.testSeatCount >= 12}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#065F46] px-3 text-xs font-extrabold text-white transition hover:bg-[#064E3B] disabled:opacity-40"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>+3 Koltuk</span>
+            </button>
+            {mod.testSeatCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  void onModAction({ kind: 'clear-test-seats' });
+                }}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#C81E3D] transition hover:bg-[#FFF0F3] dark:bg-[#2B1422] dark:text-[#FB7185] dark:hover:bg-[#43121E]"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Koltukları Temizle</span>
+              </button>
+            )}
+          </div>
+
+          {mod.testSeatCount > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              {roomState.players
+                .filter((p) => p.isTestSeat || p.isModeratorPlayer)
+                .map((seat) => {
+                  const isActiveSeat = roomState.me?.playerId === seat.id;
+                  return (
+                    <button
+                      key={seat.id}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playPop();
+                        void onModAction({ kind: 'switch-test-seat', playerId: seat.id });
+                      }}
+                      className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                        isActiveSeat
+                          ? 'bg-[#C91868] text-white shadow-sm'
+                          : 'bg-white text-[#240B18] hover:bg-[#FDF0F6] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#3B1A2D]'
+                      }`}
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: seat.avatarColor }}
+                      />
+                      <span>{seat.nickname}</span>
+                      {isActiveSeat && <span className="text-[10px] opacity-85">(Aktif)</span>}
+                    </button>
+                  );
+                })}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* 0. Oda Giriş Şifresi (İzleyici PIN) */}
       <section className="space-y-3 rounded-2xl border border-[#C91868]/20 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/22 dark:bg-[#2B1422]">

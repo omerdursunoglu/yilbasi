@@ -182,6 +182,7 @@ export interface PlayerRecord {
   isConnected: boolean;
   isAfk: boolean;
   isBot?: boolean;
+  isTestSeat?: boolean;
   consecutiveMissedRounds: number;
   isModeratorPlayer: boolean;
   currentGameScore: number;
@@ -501,6 +502,7 @@ export class RoomManager {
   setPlayerConnected(playerId: string, connected: boolean): void {
     const player = this.players.get(playerId);
     if (!player) return;
+    if (player.isTestSeat && !connected) return;
     if (player.isConnected !== connected) {
       player.isConnected = connected;
       this.broadcaster.onStateChanged();
@@ -1845,6 +1847,34 @@ export class RoomManager {
             : 'Bot otomatik cevaplama kapatıldı.',
         };
       }
+
+      case 'add-test-seats': {
+        const added = this.addTestSeats(action.count, now);
+        if (added === 0) {
+          return { ok: false, message: 'Maksimum test koltuğu sayısına (12) ulaşıldı.' };
+        }
+        this.store.logAudit(modSessionId, 'add-test-seats', `added=${added}`, now);
+        this.broadcaster.onStateChanged();
+        return { ok: true, message: `${added} botsuz test koltuğu odaya eklendi.` };
+      }
+
+      case 'clear-test-seats': {
+        const removed = this.clearTestSeats();
+        this.store.logAudit(modSessionId, 'clear-test-seats', `removed=${removed}`, now);
+        this.broadcaster.onStateChanged();
+        return { ok: true, message: `${removed} test koltuğu odadan çıkarıldı.` };
+      }
+
+      case 'switch-test-seat': {
+        if (!this.canSwitchToTestSeat(action.playerId)) {
+          return { ok: false, message: 'Geçiş yapılacak test koltuğu bulunamadı.' };
+        }
+        const target = this.players.get(action.playerId);
+        return {
+          ok: true,
+          message: `${target?.nickname ?? 'Koltuk'} kontrolüne geçildi.`,
+        };
+      }
     }
   }
 
@@ -1939,6 +1969,75 @@ export class RoomManager {
       }
     }
     this.botRunner.reset();
+    return removed;
+  }
+
+  canSwitchToTestSeat(playerId: string): boolean {
+    const player = this.players.get(playerId);
+    if (!player) return false;
+    return Boolean(player.isTestSeat || player.isModeratorPlayer);
+  }
+
+  getFirstTestSeatId(): string | null {
+    for (const player of this.players.values()) {
+      if (player.isTestSeat) {
+        return player.id;
+      }
+    }
+    return null;
+  }
+
+  private addTestSeats(count: number, now = Date.now()): number {
+    const existingSeats = Array.from(this.players.values()).filter((p) => p.isTestSeat).length;
+    const availableSlots = Math.max(0, 12 - existingSeats);
+    const toAdd = Math.min(count, availableSlots);
+    let added = 0;
+
+    for (let i = 0; i < toAdd; i += 1) {
+      let index = existingSeats + i + 1;
+      let nickname = `Ben ${index}`;
+      while (
+        Array.from(this.players.values()).some(
+          (p) => p.normalizedNickname === nickname.toLocaleLowerCase('tr-TR')
+        )
+      ) {
+        index += 1;
+        nickname = `Ben ${index}`;
+      }
+
+      const id = `seat-${crypto.randomUUID().slice(0, 8)}`;
+      const color = AVATAR_PALETTE[(this.players.size + i) % AVATAR_PALETTE.length] ?? '#FF2E93';
+      this.players.set(id, {
+        id,
+        nickname,
+        normalizedNickname: nickname.toLocaleLowerCase('tr-TR'),
+        avatarColor: color,
+        ipHash: 'test-seat',
+        deviceId: 'test-seat',
+        isConnected: true,
+        isAfk: false,
+        isBot: false,
+        isTestSeat: true,
+        consecutiveMissedRounds: 0,
+        isModeratorPlayer: false,
+        currentGameScore: 0,
+        participatedCurrentGame: false,
+        joinedAt: now + i,
+      });
+      added += 1;
+    }
+
+    return added;
+  }
+
+  private clearTestSeats(): number {
+    let removed = 0;
+    for (const [id, player] of this.players.entries()) {
+      if (player.isTestSeat) {
+        this.players.delete(id);
+        removed += 1;
+      }
+    }
     return removed;
   }
 
@@ -2090,6 +2189,7 @@ export class RoomManager {
           isConnected: p.isConnected,
           isAfk: p.isAfk,
           isBot: p.isBot,
+          isTestSeat: p.isTestSeat,
           isModeratorPlayer: viewer.isMod ? p.isModeratorPlayer : false,
           currentGameScore: p.currentGameScore,
           overallPoints: overall.overallPoints,
@@ -2242,6 +2342,7 @@ export class RoomManager {
         activeConnectionsCount: this.activeConnectionsCountProvider(),
         botCount: Array.from(this.players.values()).filter((p) => p.isBot).length,
         botsAutoAnswer: this.botsAutoAnswer,
+        testSeatCount: Array.from(this.players.values()).filter((p) => p.isTestSeat).length,
       };
     }
 

@@ -83,4 +83,53 @@ describe('Test Bot Modu', () => {
 
     store.close();
   });
+
+  it('Botsuz test koltukları eklenebilir, geçiş yapılabilir, oyun başlatılabilir ve temizlenebilir', () => {
+    const { store, room } = createTestRoom();
+    const now = 1_700_000_000_000;
+
+    const addRes = room.handleModAction({ kind: 'add-test-seats', count: 3 }, 'mod-1', now);
+    expect(addRes.ok).toBe(true);
+
+    const modState = room.getPublicStateForViewer({
+      playerId: null,
+      waitingId: null,
+      isMod: true,
+      now,
+    });
+    expect(modState.players).toHaveLength(3);
+    expect(modState.players.every((p) => p.isTestSeat && !p.isBot)).toBe(true);
+    expect(modState.mod?.testSeatCount).toBe(3);
+    expect(modState.mod?.botCount).toBe(0);
+
+    const firstSeatId = room.getFirstTestSeatId();
+    expect(firstSeatId).toBeTruthy();
+    expect(room.canSwitchToTestSeat(firstSeatId!)).toBe(true);
+
+    const switchRes = room.handleModAction(
+      { kind: 'switch-test-seat', playerId: firstSeatId! },
+      'mod-1',
+      now
+    );
+    expect(switchRes.ok).toBe(true);
+
+    // 3 koltukla en az 3 kişi isteyen oyun başlatılabilir
+    const startRes = room.startGame('silent-agent', { modSessionId: 'mod-1', now });
+    expect(startRes.ok).toBe(true);
+
+    room.handleModAction({ kind: 'back-to-lobby' }, 'mod-1', now);
+    const clearRes = room.handleModAction({ kind: 'clear-test-seats' }, 'mod-1', now);
+    expect(clearRes.ok).toBe(true);
+
+    const afterClear = room.getPublicStateForViewer({
+      playerId: null,
+      waitingId: null,
+      isMod: true,
+      now,
+    });
+    expect(afterClear.players).toHaveLength(0);
+    expect(afterClear.mod?.testSeatCount).toBe(0);
+
+    store.close();
+  });
 });

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Ban,
-  Bot,
   Check,
   Copy,
   Crown,
@@ -700,77 +699,6 @@ export function ModeratorDrawer({
 
               {activeTab === 'players' && (
                 <div className="space-y-4">
-                  {/* Test Bot Modu */}
-                  <section className="rounded-2xl border border-[#E9D8F8] bg-[#F8F3FF] p-4 dark:border-[#3D2459] dark:bg-[#221333]">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Bot className="h-4 w-4 text-[#7C3AED] dark:text-[#C4B5FD]" aria-hidden="true" />
-                        <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#4C1D95] dark:text-[#DDD6FE]">
-                          Test Bot Modu ({roomState.mod.botCount}/12)
-                        </h3>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundEngine.playPop();
-                          void onModAction({
-                            kind: 'toggle-bot-auto-answer',
-                            enabled: !roomState.mod?.botsAutoAnswer,
-                          });
-                        }}
-                        className={`min-h-[32px] rounded-lg px-2.5 text-[11px] font-extrabold transition ${
-                          roomState.mod.botsAutoAnswer
-                            ? 'bg-[#0C7A4D] text-white'
-                            : 'bg-white text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]'
-                        }`}
-                      >
-                        {roomState.mod.botsAutoAnswer ? 'Otomatik Cevap: Açık' : 'Otomatik Cevap: Kapalı'}
-                      </button>
-                    </div>
-                    <p className="mt-1 mb-3 text-[11px] font-semibold text-[#5B21B6]/80 dark:text-[#C4B5FD]/80">
-                      0 maliyetle oyunları test etmek için odaya anında cevaplayan botlar ekle.
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundEngine.playChime();
-                          void onModAction({ kind: 'add-bots', count: 1 });
-                        }}
-                        disabled={roomState.mod.botCount >= 12}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#7C3AED] px-3 text-xs font-extrabold text-white transition hover:bg-[#6D28D9] disabled:opacity-40"
-                      >
-                        <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>+1 Bot</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundEngine.playChime();
-                          void onModAction({ kind: 'add-bots', count: 4 });
-                        }}
-                        disabled={roomState.mod.botCount >= 12}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#5B21B6] px-3 text-xs font-extrabold text-white transition hover:bg-[#4C1D95] disabled:opacity-40"
-                      >
-                        <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>+4 Bot</span>
-                      </button>
-                      {roomState.mod.botCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            soundEngine.playPop();
-                            void onModAction({ kind: 'clear-bots' });
-                          }}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#C81E3D] transition hover:bg-[#FFF0F3] dark:bg-[#2B1422] dark:text-[#FB7185] dark:hover:bg-[#43121E]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Botları Temizle</span>
-                        </button>
-                      )}
-                    </div>
-                  </section>
-
                   {/* Bekleme Odası */}
                   {roomState.mod.waitingQueue.length > 0 && (
                     <section className="rounded-2xl bg-[#EAF4B6] p-4 dark:bg-[#2B3709]">

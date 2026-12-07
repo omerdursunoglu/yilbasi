@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { Ban, PauseCircle, RefreshCw, WifiOff } from 'lucide-react';
+import { Ban, PauseCircle, RefreshCw, Users, WifiOff } from 'lucide-react';
 import { DEFAULT_TIKTOK_LIVE_URL, type GameId } from '@yilbasi/shared';
 import { useGameClient } from './hooks/useGameClient.js';
 import { useFullscreen } from './hooks/useFullscreen.js';
@@ -318,6 +318,41 @@ export function App() {
 
                 {roomState.me?.isAfk && <AfkBanner onReturn={returnFromAfk} />}
 
+                {isMod && (roomState.mod?.testSeatCount ?? 0) > 0 && (
+                  <div className="mx-auto mb-3 flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#0C7A4D]/25 bg-[#ECFDF5] px-3.5 py-2.5 dark:border-[#34D399]/25 dark:bg-[#0B291E]">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#065F46] dark:text-[#6EE7B7]">
+                      <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Botsuz Test (Koltuk Seç):</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {roomState.players
+                        .filter((p) => p.isTestSeat || p.isModeratorPlayer)
+                        .map((seat) => {
+                          const isActiveSeat = roomState.me?.playerId === seat.id;
+                          return (
+                            <button
+                              key={seat.id}
+                              type="button"
+                              onClick={() => void sendModAction({ kind: 'switch-test-seat', playerId: seat.id })}
+                              className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold transition ${
+                                isActiveSeat
+                                  ? 'bg-[#0C7A4D] text-white shadow-sm ring-2 ring-[#34D399]/50'
+                                  : 'bg-white text-[#064E3B] hover:bg-[#D1FAE5] dark:bg-[#133A2C] dark:text-[#D1FAE5] dark:hover:bg-[#1A4D3A]'
+                              }`}
+                            >
+                              <span
+                                className="h-2 w-2 rounded-full"
+                                style={{ backgroundColor: seat.avatarColor }}
+                              />
+                              <span>{seat.nickname}</span>
+                              {isActiveSeat && <span className="text-[10px] opacity-90">(Aktif)</span>}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
                 <section className="mx-auto w-full max-w-4xl min-w-0">
                     {roomState.roomPhase === 'safe-waiting' && (
                       <SafeWaitingScreen
@@ -368,6 +403,7 @@ export function App() {
                           </div>
                         )}
 
+                        <div key={roomState.me?.playerId ?? 'anon'}>
                         {roomState.activeGame.gameId === 'manifest-arena' && (
                           <ManifestArenaView
                             state={roomState.activeGame}
@@ -539,6 +575,7 @@ export function App() {
                             onAction={sendGameAction}
                           />
                         )}
+                        </div>
                       </div>
                     )}
                   </section>

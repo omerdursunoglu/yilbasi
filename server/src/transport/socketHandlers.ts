@@ -736,6 +736,30 @@ export function attachSocketHandlers(
         ipHash: session.ipHash,
         deviceId: session.deviceId,
       });
+
+      if (res.ok) {
+        if (parsed.data.kind === 'switch-test-seat') {
+          session.playerId = parsed.data.playerId;
+          session.waitingId = null;
+          sendStateToSocket(socket, session);
+        } else if (parsed.data.kind === 'add-test-seats') {
+          if (!session.playerId || !room.hasPlayer(session.playerId)) {
+            const firstSeatId = room.getFirstTestSeatId();
+            if (firstSeatId) {
+              session.playerId = firstSeatId;
+              session.waitingId = null;
+              sendStateToSocket(socket, session);
+            }
+          }
+        } else if (parsed.data.kind === 'clear-test-seats') {
+          if (session.playerId && !room.hasPlayer(session.playerId)) {
+            session.playerId = null;
+            ensureModSessionPlayer(session);
+            sendStateToSocket(socket, session);
+          }
+        }
+      }
+
       ack?.(res);
     });
 

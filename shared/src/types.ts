@@ -569,6 +569,7 @@ export interface PlayerPublic {
   isConnected: boolean;
   isAfk: boolean;
   isBot?: boolean;
+  isTestSeat?: boolean;
   isModeratorPlayer: boolean;
   currentGameScore: number;
   overallPoints: number;
@@ -587,6 +588,7 @@ export interface LeaderboardEntry {
   isConnected: boolean;
   isAfk: boolean;
   isBot?: boolean;
+  isTestSeat?: boolean;
   isModeratorPlayer: boolean;
   gamesPlayedCount?: number;
   bestGamePoints?: number[];
@@ -1391,6 +1393,7 @@ export interface ModDashboardState {
   activeConnectionsCount: number;
   botCount: number;
   botsAutoAnswer: boolean;
+  testSeatCount: number;
 }
 
 export interface RoomPublicState {
