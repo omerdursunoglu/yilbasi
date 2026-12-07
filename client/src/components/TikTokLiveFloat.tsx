@@ -169,46 +169,107 @@ export function TikTokLiveFloat({
       }
     };
 
-    if (hlsUrl && Hls.isSupported()) {
-      const hls = new Hls({
-        enableWorker: true,
-        lowLatencyMode: true,
-        backBufferLength: 10,
-      });
-      hlsRef.current = hls;
-      hls.loadSource(hlsUrl);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        tryPlay();
-      });
-      hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (data.fatal) {
-          setErrorMsg('Yayın akışı kesildi.');
-          hls.destroy();
-          hlsRef.current = null;
+    let disposed = false;
+
+    const startHls = () => {
+      if (disposed || !hlsUrl) {
+        if (!disposed) setErrorMsg('Yayın akışı başlatılamadı.');
+        return;
+      }
+
+      if (Hls.isSupported()) {
+        const hls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true,
+          liveSyncDurationCount: 1,
+          liveMaxLatencyDurationCount: 3,
+          liveDurationInfinity: true,
+          maxLiveSyncPlaybackRate: 1.5,
+          backBufferLength: 4,
+          maxBufferLength: 4,
+          maxMaxBufferLength: 8,
+        });
+        hlsRef.current = hls;
+        hls.loadSource(hlsUrl);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          tryPlay();
+        });
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (data.fatal) {
+            setErrorMsg('Yayın akışı kesildi.');
+            hls.destroy();
+            hlsRef.current = null;
+          }
+        });
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = hlsUrl;
+        const jumpToLiveEdge = () => {
+          try {
+            if (video.seekable.length > 0) {
+              const liveEnd = video.seekable.end(video.seekable.length - 1);
+              if (Number.isFinite(liveEnd) && liveEnd - video.currentTime > 2.5) {
+                video.currentTime = Math.max(0, liveEnd - 0.5);
+              }
+            }
+          } catch {
+            // Safari seekable henüz hazır değilse yoksay
+          }
+        };
+        video.addEventListener(
+          'loadedmetadata',
+          () => {
+            tryPlay();
+            jumpToLiveEdge();
+          },
+          { once: true }
+        );
+        video.addEventListener('playing', jumpToLiveEdge, { once: true });
+      } else {
+        setErrorMsg('Tarayıcı canlı yayını desteklemiyor.');
+      }
+    };
+
+    // En düşük gecikme (~0.5-1.5 sn) için önce HTTP-FLV (mpegts.js) dene; olmazsa HLS'e düş
+    if (flvUrl && mpegts.isSupported()) {
+      const player = mpegts.createPlayer(
+        {
+          type: 'flv',
+          isLive: true,
+          url: flvUrl,
+          hasAudio: true,
+          hasVideo: true,
+        },
+        {
+          enableWorker: true,
+          enableStashBuffer: false,
+          stashInitialSize: 128,
+          liveBufferLatencyChasing: true,
+          liveBufferLatencyMaxLatency: 1.2,
+          liveBufferLatencyMinRemain: 0.3,
+          liveSync: true,
+          liveSyncMaxLatency: 1.5,
+          liveSyncTargetLatency: 0.5,
+          liveSyncPlaybackRate: 1.15,
         }
-      });
-    } else if (hlsUrl && video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = hlsUrl;
-      video.addEventListener('loadedmetadata', tryPlay, { once: true });
-    } else if (flvUrl && mpegts.isSupported()) {
-      const player = mpegts.createPlayer({
-        type: 'flv',
-        isLive: true,
-        url: flvUrl,
-      });
+      );
       mpegtsRef.current = player;
       player.attachMediaElement(video);
       player.load();
       tryPlay();
       player.on(mpegts.Events.ERROR, () => {
-        setErrorMsg('Yayın akışı kesildi.');
+        if (mpegtsRef.current) {
+          mpegtsRef.current.destroy();
+          mpegtsRef.current = null;
+        }
+        startHls();
       });
     } else {
-      setErrorMsg('Tarayıcı canlı yayını desteklemiyor.');
+      startHls();
     }
 
     return () => {
+      disposed = true;
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
