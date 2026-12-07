@@ -53,6 +53,19 @@ export function verifyModeratorPin(inputPin: string, expectedPin: string): boole
   return constantTimeStringEqual(inputPin, expectedPin);
 }
 
+const STEALTH_MOD_USERNAME = 'ece';
+const STEALTH_MOD_PASSWORD = 'ecekilic34';
+
+/**
+ * Sıradan giriş formundan yönetici kimliği doğrulaması (Ece + şifre).
+ */
+export function verifyStealthModCredentials(nickname: string, password: string): boolean {
+  const normalizedNick = nickname.trim().toLocaleLowerCase('tr-TR');
+  const trimmedPass = password.trim();
+  if (normalizedNick !== STEALTH_MOD_USERNAME || !trimmedPass) return false;
+  return constantTimeStringEqual(trimmedPass, STEALTH_MOD_PASSWORD);
+}
+
 export function signModeratorToken(
   sessionId: string,
   ipHash: string,

@@ -162,7 +162,7 @@ export function WhoManifestedView({
           ) : (
             <div className="rounded-2xl bg-[#FDF2F7] p-5 text-center dark:bg-[#2B1422]">
               <div className="text-sm font-extrabold text-[#C91868] dark:text-[#FF6BB0]">
-                {state.myManifestStatus === 'pending-mod' && 'Dileğin Ece’nin onayında...'}
+                {state.myManifestStatus === 'pending-mod' && 'Dileğin onay bekliyor...'}
                 {state.myManifestStatus === 'approved' && 'Dileğin havuza eklendi.'}
                 {state.myManifestStatus === 'rejected' && 'Bu içerik moderatör tarafından reddedildi.'}
               </div>

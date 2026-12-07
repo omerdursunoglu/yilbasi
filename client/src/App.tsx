@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { Ban, Crown, PauseCircle, RefreshCw, WifiOff } from 'lucide-react';
+import { Ban, PauseCircle, RefreshCw, WifiOff } from 'lucide-react';
 import type { GameId } from '@yilbasi/shared';
 import { useGameClient } from './hooks/useGameClient.js';
 import { useFullscreen } from './hooks/useFullscreen.js';
@@ -10,7 +10,6 @@ import { AuroraStage } from './components/ui/AuroraStage.js';
 import { TopBar } from './components/TopBar.js';
 import { FloatingCommsDock } from './components/FloatingCommsDock.js';
 import { JoinScreen } from './components/JoinScreen.js';
-import { ModLoginModal } from './components/ModLoginModal.js';
 import { ModeratorDrawer } from './components/ModeratorDrawer.js';
 import { ModPendingQueue } from './components/ModPendingQueue.js';
 import { LeaderboardPanel } from './components/LeaderboardPanel.js';
@@ -48,7 +47,6 @@ export function App() {
     markStageEntered,
     returnFromAfk,
     sendGameAction,
-    loginModerator,
     logoutModerator,
     startGame,
     sendModAction,
@@ -59,7 +57,6 @@ export function App() {
   const { isFullscreen, toggleFullscreen } = useFullscreen();
   const { isDark, toggleTheme } = useTheme();
   const [stageEntered, setStageEntered] = useState(false);
-  const [modModalOpen, setModModalOpen] = useState(false);
   const [modDrawerOpen, setModDrawerOpen] = useState(false);
   const [cameraSafeMode, setCameraSafeMode] = useState(false);
   const [featuredGameId, setFeaturedGameId] = useState<GameId>('manifest-arena');
@@ -68,7 +65,14 @@ export function App() {
   const isMod = Boolean(roomState?.mod?.authenticated);
   const isWaitingApproval = Boolean(roomState?.me?.isWaitingApproval);
   const isJoined = Boolean(roomState?.me && !isWaitingApproval);
-  const canAccessStage = stageEntered && (isJoined || isMod);
+  const canAccessStage = stageEntered && (isMod || (isJoined && Boolean(roomState?.roomActive)));
+
+  useEffect(() => {
+    if (isMod && !stageEntered) {
+      markStageEntered();
+      setStageEntered(true);
+    }
+  }, [isMod, stageEntered, markStageEntered]);
 
   const voice = useVoiceChat({
     socket,
@@ -85,17 +89,9 @@ export function App() {
     prevWaitingRef.current = isWaitingApproval;
   }, [isWaitingApproval, isJoined]);
 
-  const handleOpenModEntry = () => {
-    if (isMod && !stageEntered) {
-      markStageEntered();
-      setStageEntered(true);
-      return;
-    }
-    setModModalOpen(true);
-  };
-
   const handleJoinRoom = async (input: {
     nickname: string;
+    entryPin?: string;
     honeypot: string;
     formOpenedAt: number;
   }) => {
@@ -108,14 +104,6 @@ export function App() {
 
   const handleResumeSavedSession = async () => {
     const res = await resumeSavedSession();
-    if (res.ok) {
-      setStageEntered(true);
-    }
-    return res;
-  };
-
-  const handleLoginModerator = async (pin: string) => {
-    const res = await loginModerator(pin);
     if (res.ok) {
       setStageEntered(true);
     }
@@ -189,22 +177,8 @@ export function App() {
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 <span>Tekrar Dene / Bağlantıyı Yenile</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setModModalOpen(true)}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#C91868]/25 bg-white px-4 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE9F2] dark:border-[#FF6BB0]/30 dark:bg-[#2B1422] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]"
-              >
-                <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Yayıncı / Moderatör Girişi</span>
-              </button>
             </div>
           </div>
-
-          <ModLoginModal
-            open={modModalOpen}
-            onClose={() => setModModalOpen(false)}
-            onLogin={handleLoginModerator}
-          />
         </div>
       </MotionConfig>
     );
@@ -226,7 +200,6 @@ export function App() {
           roomState={roomState}
           connected={connected}
           showModControls={canAccessStage && isMod}
-          onOpenModLogin={handleOpenModEntry}
           onToggleModDrawer={() => setModDrawerOpen((v) => !v)}
           modDrawerOpen={modDrawerOpen}
           cameraSafeMode={cameraSafeMode}
@@ -370,7 +343,7 @@ export function App() {
                             className="flex items-center justify-center gap-2 rounded-2xl bg-[#FFF0F6] px-4 py-3 text-xs font-extrabold text-[#9F1254] dark:bg-[#3B1A2D] dark:text-[#FF8CC2] sm:text-sm"
                           >
                             <PauseCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            <span>Yayın Duraklatıldı — Ece devam ettirdiğinde açılacak</span>
+                            <span>Oyun Duraklatıldı — Kısa süre içinde devam edecek</span>
                           </div>
                         )}
 
@@ -449,12 +422,6 @@ export function App() {
             )
           )}
         </main>
-
-        <ModLoginModal
-          open={modModalOpen}
-          onClose={() => setModModalOpen(false)}
-          onLogin={handleLoginModerator}
-        />
 
         <CelebrationOverlay
           triggeredAt={activeCelebrationAt}

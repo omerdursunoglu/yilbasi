@@ -17,7 +17,10 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
 
   async function bootTestServer(
     maxConn = 5,
-    entryPinOpts: { entryPin?: string; entryPinEnabled?: boolean } = { entryPinEnabled: false }
+    entryPinOpts: { entryPin?: string; entryPinEnabled?: boolean; roomActive?: boolean } = {
+      entryPinEnabled: false,
+      roomActive: true,
+    }
   ) {
     const srv = await createServerApp({
       port: 0,
@@ -29,6 +32,7 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
       maxConnectionsPerIp: maxConn,
       sqlitePath: ':memory:',
       trustProxy: false,
+      roomActive: true,
       ...entryPinOpts,
     });
     const address = await srv.app.listen({ port: 0, host: '127.0.0.1' });
@@ -953,5 +957,135 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
       );
     });
     expect(openJoinAck.ok).toBe(true);
+  });
+
+  it('Oyun yokken sıradan kullanıcı giremez; Ece + ecekilic34 ile mod açılır, oyun/PIN kurar ve mod ibareleri gizlenir', async () => {
+    const { baseUrl } = await bootTestServer(5, {
+      roomActive: false,
+      entryPinEnabled: true,
+      entryPin: '1111',
+    });
+
+    const userSocket = await connectSocket(baseUrl);
+    const eceSocket = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      userSocket.disconnect();
+      eceSocket.disconnect();
+    });
+
+    let lastUserState: RoomPublicState | null = null;
+    userSocket.on('room:state', (st: RoomPublicState) => {
+      lastUserState = st;
+    });
+
+    // 1) Oyun yokken sıradan kullanıcı giremez
+    const blockedJoin = await new Promise<ActionAck>((resolve) => {
+      userSocket.emit(
+        'player:join',
+        {
+          nickname: 'Deniz',
+          entryPin: '1111',
+          deviceId: 'device-user-no-room',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(blockedJoin.ok).toBe(false);
+    expect(blockedJoin.code).toBe('NO_ACTIVE_ROOM');
+
+    // 2) Ece + ecekilic34 sıradan giriş formundan girdiğinde yönetici modu aktif olur
+    let lastEceState: RoomPublicState | null = null;
+    eceSocket.on('room:state', (st: RoomPublicState) => {
+      lastEceState = st;
+    });
+
+    const eceAck = await new Promise<ActionAck>((resolve) => {
+      eceSocket.emit(
+        'player:join',
+        {
+          nickname: 'Ece',
+          entryPin: 'ecekilic34',
+          deviceId: 'device-ece-stealth',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(eceAck.ok).toBe(true);
+    expect(eceAck.modToken).toBeTruthy();
+    expect((lastEceState as RoomPublicState | null)?.mod?.authenticated).toBe(true);
+    expect((lastEceState as RoomPublicState | null)?.roomActive).toBe(false);
+
+    // 3) Mod yeni oyun kurar ve PIN oluşturur
+    const createAck = await new Promise<ActionAck>((resolve) => {
+      eceSocket.emit(
+        'mod:action',
+        { kind: 'create-room', entryPin: '7788' },
+        resolve
+      );
+    });
+    expect(createAck.ok).toBe(true);
+
+    // 4) Sıradan kullanıcı yeni PIN ile katılabilir ama moderatör ibaresi görmez
+    const userJoinAck = await new Promise<ActionAck>((resolve) => {
+      userSocket.emit(
+        'player:join',
+        {
+          nickname: 'Deniz',
+          entryPin: '7788',
+          deviceId: 'device-user-no-room',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(userJoinAck.ok).toBe(true);
+
+    await new Promise((r) => setTimeout(r, 30));
+    const userView = lastUserState as RoomPublicState | null;
+    expect(userView?.roomActive).toBe(true);
+    expect(userView?.mod).toBeUndefined();
+    expect(userView?.players.every((p) => p.isModeratorPlayer === false)).toBe(true);
+    expect(userView?.overallLeaderboard.every((e) => e.isModeratorPlayer === false)).toBe(true);
+
+    // Sohbet mesajında da moderatör rozeti sıradan kullanıcıya gizli olmalı
+    const chatPromise = new Promise<ChatMessagePublic>((resolve) => {
+      userSocket.once('chat:message', resolve);
+    });
+    await new Promise<ActionAck>((resolve) => {
+      eceSocket.emit('chat:send', { text: 'Hoş geldiniz!' }, resolve);
+    });
+    const chatMsg = await chatPromise;
+    expect(chatMsg.isModerator).toBe(false);
+
+    // 5) Mod odayı kapattığında roomActive false olur ve sıradan kullanıcı tekrar giremez
+    const closeAck = await new Promise<ActionAck>((resolve) => {
+      eceSocket.emit('mod:action', { kind: 'close-room' }, resolve);
+    });
+    expect(closeAck.ok).toBe(true);
+
+    await new Promise((r) => setTimeout(r, 30));
+    expect((lastUserState as RoomPublicState | null)?.roomActive).toBe(false);
+    expect((lastUserState as RoomPublicState | null)?.me).toBeNull();
+
+    const rejoinAfterClose = await new Promise<ActionAck>((resolve) => {
+      userSocket.emit(
+        'player:join',
+        {
+          nickname: 'Deniz',
+          entryPin: '7788',
+          deviceId: 'device-user-no-room',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(rejoinAfterClose.ok).toBe(false);
+    expect(rejoinAfterClose.code).toBe('NO_ACTIVE_ROOM');
   });
 });

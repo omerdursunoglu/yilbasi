@@ -41,7 +41,7 @@ export function RoundTimerBar({
           <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
           {isPaused ? 'Duraklatıldı' : (manualLabel ?? 'Sohbet Modu')}
         </span>
-        <span className="font-scoreboard text-[11px]">Moderatör Geçişli</span>
+        <span className="font-scoreboard text-[11px]">Süresiz</span>
       </div>
     );
   }

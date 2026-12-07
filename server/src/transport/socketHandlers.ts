@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import cookie from 'node:querystring';
 import { Server as SocketIOServer, type Socket } from 'socket.io';
 import {
@@ -22,7 +23,12 @@ import {
 import type { AppConfig } from '../config/env.js';
 import type { RoomManager } from '../engine/RoomManager.js';
 import type { PersistenceStore } from '../persistence/sqlite.js';
-import { hashIp, verifyModeratorToken } from '../security/auth.js';
+import {
+  hashIp,
+  signModeratorToken,
+  verifyModeratorToken,
+  verifyStealthModCredentials,
+} from '../security/auth.js';
 import { IpConnectionTracker, SlidingWindowLimiter, SocketTokenBucket } from '../security/rateLimit.js';
 import { MOD_COOKIE_NAME } from './httpRoutes.js';
 
@@ -78,6 +84,7 @@ export function attachSocketHandlers(
   }
 ): {
   broadcastState: () => void;
+  handleRoomClosed: () => void;
   broadcastChatCleared: () => void;
   broadcastChatDeleted: (messageId: string) => void;
   notifyAdmitted: (waitingId: string, payload: { playerId: string; reconnectToken: string }) => void;
@@ -197,10 +204,23 @@ export function attachSocketHandlers(
     return Boolean(session.playerId || isSessionActiveMod(session, now));
   }
 
+  function maskChatForViewer(msg: ChatMessagePublic, isMod: boolean): ChatMessagePublic {
+    return isMod ? msg : { ...msg, isModerator: false };
+  }
+
+  function maskVoicePeersForViewer(peers: VoicePeerPublic[], isMod: boolean): VoicePeerPublic[] {
+    return isMod ? peers : peers.map((p) => ({ ...p, isModerator: false }));
+  }
+
   function sendCommsSyncToSocket(socket: Socket, session: SocketSessionData): void {
     if (!isStageAuthorized(session)) return;
-    socket.emit('chat:history', { messages: room.getChatHistory() });
-    socket.emit('voice:peers', { peers: Array.from(voicePeers.values()) });
+    const isMod = isSessionActiveMod(session);
+    socket.emit('chat:history', {
+      messages: room.getChatHistory().map((m) => maskChatForViewer(m, isMod)),
+    });
+    socket.emit('voice:peers', {
+      peers: maskVoicePeersForViewer(Array.from(voicePeers.values()), isMod),
+    });
   }
 
   function broadcastToAuthorized(event: string, payload: unknown): void {
@@ -212,7 +232,15 @@ export function attachSocketHandlers(
   }
 
   function broadcastVoicePeers(): void {
-    broadcastToAuthorized('voice:peers', { peers: Array.from(voicePeers.values()) });
+    const now = Date.now();
+    const peersList = Array.from(voicePeers.values());
+    for (const [socketId, session] of sessions.entries()) {
+      if (!isStageAuthorized(session, now)) continue;
+      const isMod = isSessionActiveMod(session, now);
+      io.sockets.sockets.get(socketId)?.emit('voice:peers', {
+        peers: maskVoicePeersForViewer(peersList, isMod),
+      });
+    }
   }
 
   function removeVoicePeer(socketId: string): boolean {
@@ -242,6 +270,17 @@ export function attachSocketHandlers(
       const socket = io.sockets.sockets.get(socketId);
       if (socket) {
         sendStateToSocket(socket, session);
+      }
+    }
+  }
+
+  function handleRoomClosed(): void {
+    const now = Date.now();
+    for (const [socketId, session] of sessions.entries()) {
+      if (!isSessionActiveMod(session, now)) {
+        session.playerId = null;
+        session.waitingId = null;
+        removeVoicePeer(socketId);
       }
     }
   }
@@ -418,9 +457,20 @@ export function attachSocketHandlers(
       }
 
       session.deviceId = parsed.data.deviceId;
+
+      let issuedModToken: string | undefined;
+      if (verifyStealthModCredentials(parsed.data.nickname, parsed.data.entryPin ?? '')) {
+        const modSessionId = `mod-${crypto.randomUUID().slice(0, 12)}`;
+        const modExpiresAt = Date.now() + 12 * 60 * 60 * 1000;
+        issuedModToken = signModeratorToken(modSessionId, session.ipHash, config.jwtSecret);
+        session.modSessionId = modSessionId;
+        session.modExpiresAt = modExpiresAt;
+        session.bucket.resetWarnings();
+      }
+
       const res = room.joinOrReconnectPlayer(parsed.data, {
         ipHash: session.ipHash,
-        isModAuthenticated: Boolean(session.modSessionId),
+        isModAuthenticated: isSessionActiveMod(session),
       });
 
       if (res.ok && res.playerId) {
@@ -437,6 +487,7 @@ export function attachSocketHandlers(
         code: res.code,
         message: res.message,
         reconnectToken: res.reconnectToken,
+        modToken: issuedModToken,
         playerId: res.playerId,
         waitingApproval: res.waitingApproval,
       });
@@ -599,7 +650,11 @@ export function attachSocketHandlers(
       }
 
       const msg: ChatMessagePublic = res.message;
-      broadcastToAuthorized('chat:message', msg);
+      const now = Date.now();
+      for (const [socketId, s] of sessions.entries()) {
+        if (!isStageAuthorized(s, now)) continue;
+        io.sockets.sockets.get(socketId)?.emit('chat:message', maskChatForViewer(msg, isSessionActiveMod(s, now)));
+      }
       ack?.({ ok: true });
     });
 
@@ -639,7 +694,7 @@ export function attachSocketHandlers(
         const peerInfo: VoicePeerPublic = {
           peerId: socket.id,
           playerId: player ? player.id : null,
-          nickname: player ? player.nickname : 'Ece (Yayıncı)',
+          nickname: player ? player.nickname : 'Ece',
           avatarColor: player ? player.avatarColor : '#C91868',
           isModerator: Boolean(isMod || player?.isModeratorPlayer),
           isMuted: parsed.data.listenOnly ? true : parsed.data.muted,
@@ -835,6 +890,7 @@ export function attachSocketHandlers(
 
   return {
     broadcastState,
+    handleRoomClosed,
     broadcastChatCleared,
     broadcastChatDeleted,
     notifyAdmitted,

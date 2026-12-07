@@ -36,7 +36,7 @@ export function SafeWaitingScreen({ notice, isMod, onModAction }: SafeWaitingScr
       ) : (
         <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#FDF2F7] px-4 py-2 text-xs font-extrabold text-[#C91868] dark:bg-[#2B1422] dark:text-[#FF6BB0]">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          <span>Ece yeni turu başlatmak üzere</span>
+          <span>Yeni tur birazdan başlıyor</span>
         </div>
       )}
     </div>

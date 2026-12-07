@@ -183,7 +183,7 @@ export function CommonMindView({
           ) : (
             <div className="rounded-2xl bg-[#FDF2F7] p-5 text-center dark:bg-[#2B1422]">
               <div className="text-sm font-extrabold text-[#C91868] dark:text-[#FF6BB0]">
-                {state.myAnswerStatus === 'pending-mod' && 'Cevabın Ece’nin onayında...'}
+                {state.myAnswerStatus === 'pending-mod' && 'Cevabın onay bekliyor...'}
                 {state.myAnswerStatus === 'approved' && 'Cevabın kilitlendi!'}
                 {state.myAnswerStatus === 'rejected' && 'Cevabın moderatör tarafından reddedildi.'}
               </div>
@@ -211,7 +211,7 @@ export function CommonMindView({
                   ? mergeSourceId
                     ? 'Birleştirmek için hedef cevaba dokun.'
                     : 'Aynı anlama gelen 2 cevaba sırayla dokunup birleştir.'
-                  : 'Ece benzer cevapları inceliyor...'}
+                  : 'Cevaplar inceleniyor...'}
               </span>
               {isMod && (
                 <div className="flex items-center gap-2">

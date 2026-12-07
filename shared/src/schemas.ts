@@ -173,6 +173,13 @@ export const ModStartGameSchema = z.strictObject({
 
 export const ModActionSchema = z.discriminatedUnion('kind', [
   z.strictObject({
+    kind: z.literal('create-room'),
+    entryPin: z.string().trim().min(2).max(32).optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('close-room'),
+  }),
+  z.strictObject({
     kind: z.literal('toggle-safe-mode'),
     enabled: z.boolean(),
   }),

@@ -578,6 +578,7 @@ export interface RoomPublicState {
   countdownTargetIso: string;
   countdownTargetMs: number;
   celebrationTriggeredAt: number | null;
+  roomActive: boolean;
   roomPhase: RoomPhase;
   roomLocked: boolean;
   entryPinRequired: boolean;
@@ -612,6 +613,7 @@ export interface ActionAck {
   code?: string;
   message?: string;
   reconnectToken?: string;
+  modToken?: string;
   playerId?: string;
   nickname?: string;
   waitingApproval?: boolean;

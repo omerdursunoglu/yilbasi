@@ -46,7 +46,11 @@ function isOriginAllowed(origin: string | undefined, allowedOrigins: string[], i
 }
 
 export async function createServerApp(
-  overrideConfig?: Partial<AppConfig> & { entryPin?: string; entryPinEnabled?: boolean }
+  overrideConfig?: Partial<AppConfig> & {
+    entryPin?: string;
+    entryPinEnabled?: boolean;
+    roomActive?: boolean;
+  }
 ) {
   const config: AppConfig = {
     ...loadEnvConfig(),
@@ -84,6 +88,9 @@ export async function createServerApp(
     onStateChanged: () => {
       broadcasterProxy?.broadcastState();
     },
+    onRoomClosed: () => {
+      broadcasterProxy?.handleRoomClosed();
+    },
     onChatCleared: () => {
       broadcasterProxy?.broadcastChatCleared();
     },
@@ -106,6 +113,9 @@ export async function createServerApp(
       overrideConfig.entryPin ?? '2027',
       overrideConfig.entryPinEnabled ?? true
     );
+  }
+  if (overrideConfig?.roomActive !== undefined) {
+    room.setRoomActive(overrideConfig.roomActive);
   }
   const initialSecurity = room.getSecuritySettings();
   ipTracker.setMaxPerIp(

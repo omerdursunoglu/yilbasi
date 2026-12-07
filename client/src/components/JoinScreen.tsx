@@ -35,7 +35,9 @@ export function JoinScreen({
   const openedAtRef = useRef<number>(Date.now());
 
   const isWaiting = Boolean(roomState?.me?.isWaitingApproval);
+  const roomActive = Boolean(roomState?.roomActive);
   const needsEntryPin = Boolean(roomState?.entryPinRequired) && !roomState?.mod?.authenticated;
+  const showPinField = needsEntryPin || !roomActive;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -47,9 +49,9 @@ export function JoinScreen({
       return;
     }
     const trimmedPin = entryPin.trim();
-    if (needsEntryPin && trimmedPin.length < 2) {
+    if (showPinField && trimmedPin.length < 2) {
       soundEngine.playWrong();
-      setError("Yayın sahibinden TikTok DM ile aldığınız giriş PIN kodunu girin.");
+      setError('Oyun PIN kodunu girin.');
       return;
     }
     soundEngine.playPop();
@@ -88,7 +90,7 @@ export function JoinScreen({
             Adınız: <strong className="text-[#C91868] dark:text-[#FF6BB0]">{roomState?.me?.nickname}</strong>
           </p>
           <p className="mt-3 text-sm leading-relaxed text-[#7D4B65] dark:text-[#B488A0]">
-            Ece seni onayladığında sahne otomatik açılacak.
+            Onaylandığında sahne otomatik açılacak.
           </p>
         </motion.div>
       </div>
@@ -157,7 +159,14 @@ export function JoinScreen({
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-              {roomState?.roomLocked && !roomState?.mod?.authenticated && (
+              {roomState && !roomActive && (
+                <div className="flex items-center gap-2.5 rounded-2xl bg-[#FFF8EB] p-3.5 text-xs font-bold text-[#78350F] dark:bg-[#3B2609] dark:text-[#FCD34D]">
+                  <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Şu an aktif bir oyun yok. Oyun kurulduğunda PIN ile katılabilirsiniz.</span>
+                </div>
+              )}
+
+              {roomActive && roomState?.roomLocked && !roomState?.mod?.authenticated && (
                 <div className="flex items-center gap-2.5 rounded-2xl bg-[#FFF8EB] p-3.5 text-xs font-bold text-[#78350F] dark:bg-[#3B2609] dark:text-[#FCD34D]">
                   <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Oda şu an yeni girişlere kilitli.</span>
@@ -206,7 +215,7 @@ export function JoinScreen({
                   autoComplete="name"
                   aria-invalid={Boolean(error)}
                   aria-describedby={error ? 'nickname-error' : undefined}
-                  placeholder="Örn: Ece"
+                  placeholder="Örn: Deniz"
                   value={nickname}
                   onChange={(e) => {
                     setNickname(e.target.value);
@@ -216,7 +225,7 @@ export function JoinScreen({
                 />
               </div>
 
-              {needsEntryPin && (
+              {showPinField && (
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
                     <label
@@ -227,7 +236,7 @@ export function JoinScreen({
                       <span>Giriş PIN&apos;i</span>
                     </label>
                     <span className="text-[11px] font-bold text-[#7D4B65] dark:text-[#B488A0]">
-                      TikTok DM&apos;den alınan özel kod
+                      Oyun giriş kodu
                     </span>
                   </div>
                   <input
@@ -239,7 +248,7 @@ export function JoinScreen({
                     autoCorrect="off"
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? 'nickname-error' : undefined}
-                    placeholder="Özel giriş PIN kodunu girin"
+                    placeholder="Oyun PIN kodunu girin"
                     value={entryPin}
                     onChange={(e) => {
                       setEntryPin(e.target.value);

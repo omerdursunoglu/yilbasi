@@ -19,7 +19,6 @@ interface TopBarProps {
   roomState: RoomPublicState | null;
   connected: boolean;
   showModControls?: boolean;
-  onOpenModLogin: () => void;
   onToggleModDrawer: () => void;
   modDrawerOpen: boolean;
   cameraSafeMode: boolean;
@@ -35,7 +34,6 @@ export function TopBar({
   roomState,
   connected,
   showModControls,
-  onOpenModLogin,
   onToggleModDrawer,
   modDrawerOpen,
   cameraSafeMode,
@@ -161,21 +159,7 @@ export function TopBar({
             )}
           </button>
 
-          {!isMod ? (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                onOpenModLogin();
-              }}
-              aria-label="Yayıncı Girişi"
-              title="Yayıncı / Moderatör Girişi"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FCE2EE] active:scale-95 dark:bg-[#2B1422] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]"
-            >
-              <Crown className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Yayıncı</span>
-            </button>
-          ) : (
+          {isMod && (
             <>
               <button
                 type="button"

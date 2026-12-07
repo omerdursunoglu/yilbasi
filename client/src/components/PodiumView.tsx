@@ -134,7 +134,7 @@ export function PodiumView({ podium, isMod, onModAction }: PodiumViewProps) {
       ) : (
         <div className="inline-flex items-center gap-2 rounded-full bg-[#FDF2F7] px-4 py-2 text-xs font-bold text-[#5F2F48] dark:bg-[#2B1422] dark:text-[#DAB5C9]">
           <Sparkles className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
-          <span>Ece yeni oyunu seçtiğinde sahne otomatik açılacak.</span>
+          <span>Yeni oyun seçildiğinde sahne otomatik açılacak.</span>
         </div>
       )}
     </div>

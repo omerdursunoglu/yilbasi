@@ -166,7 +166,12 @@ export function useGameClient() {
         'player:reconnect',
         { reconnectToken: recon, deviceId: deviceIdRef.current },
         (ack: ActionAck) => {
-          if (!ack.ok && (ack.code === 'INVALID_TOKEN' || ack.code === 'NOT_FOUND')) {
+          if (
+            !ack.ok &&
+            (ack.code === 'INVALID_TOKEN' ||
+              ack.code === 'NOT_FOUND' ||
+              ack.code === 'NO_ACTIVE_ROOM')
+          ) {
             writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
             setSavedSession(null);
             hasEnteredStageRef.current = false;
@@ -195,7 +200,11 @@ export function useGameClient() {
           if (ack.ok && ack.nickname) {
             setSavedSession({ nickname: ack.nickname, reconnectToken: recon });
           } else {
-            if (ack.code === 'INVALID_TOKEN' || ack.code === 'NOT_FOUND') {
+            if (
+              ack.code === 'INVALID_TOKEN' ||
+              ack.code === 'NOT_FOUND' ||
+              ack.code === 'NO_ACTIVE_ROOM'
+            ) {
               writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
             }
             setSavedSession(null);
@@ -274,6 +283,12 @@ export function useGameClient() {
       setServerNow(normalized.serverTime);
       roomStateRef.current = normalized;
       setRoomState(normalized);
+
+      if (!normalized.roomActive && !normalized.mod?.authenticated) {
+        hasEnteredStageRef.current = false;
+        writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
+        setSavedSession(null);
+      }
     });
 
     socket.on('chat:history', (payload: { messages?: ChatMessagePublic[] }) => {
@@ -371,6 +386,11 @@ export function useGameClient() {
             formOpenedAt: input.formOpenedAt,
           },
           (ack: ActionAck) => {
+            if (ack.ok && ack.modToken) {
+              writeStoredString('session', STORAGE_MOD_TOKEN, ack.modToken);
+              socket.auth = { modToken: ack.modToken };
+              showToast('success', 'Yönetici modu aktif 👑');
+            }
             if (ack.ok && ack.reconnectToken) {
               writeStoredString('local', STORAGE_RECONNECT_TOKEN, ack.reconnectToken);
               setSavedSession(null);
@@ -410,7 +430,11 @@ export function useGameClient() {
             setSavedSession(null);
             showToast('success', `${ack.nickname ?? 'Oyuncu'} olarak sahneye dönüldü!`);
           } else {
-            if (ack.code === 'INVALID_TOKEN' || ack.code === 'NOT_FOUND') {
+            if (
+              ack.code === 'INVALID_TOKEN' ||
+              ack.code === 'NOT_FOUND' ||
+              ack.code === 'NO_ACTIVE_ROOM'
+            ) {
               writeStoredString('local', STORAGE_RECONNECT_TOKEN, null);
               setSavedSession(null);
             }

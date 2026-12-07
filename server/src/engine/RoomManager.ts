@@ -122,6 +122,7 @@ interface WaitingRecord {
 
 interface PersistedRoomSnapshot {
   roomEpoch: string;
+  roomActive?: boolean;
   roomPhase: RoomPhase;
   roomLocked: boolean;
   waitingRoomEnabled: boolean;
@@ -142,6 +143,7 @@ interface PersistedRoomSnapshot {
 
 export interface RoomBroadcaster {
   onStateChanged: () => void;
+  onRoomClosed?: () => void;
   onChatCleared?: () => void;
   onChatDeleted?: (messageId: string) => void;
   onPlayerAdmitted?: (waitingId: string, payload: { playerId: string; reconnectToken: string }) => void;
@@ -161,6 +163,7 @@ export class RoomManager {
   private readonly broadcaster: RoomBroadcaster;
 
   private roomEpoch: string;
+  private roomActive = false;
   private roomPhase: RoomPhase = 'lobby';
   private roomLocked = false;
   private waitingRoomEnabled = false;
@@ -234,6 +237,14 @@ export class RoomManager {
     this.entryPinEnabled = enabled;
   }
 
+  setRoomActive(active: boolean): void {
+    this.roomActive = active;
+  }
+
+  isRoomActive(): boolean {
+    return this.roomActive;
+  }
+
   initializeMaxConnectionsFromEnv(maxPerIp: number): void {
     const snap = this.store.loadLatestSnapshot();
     if (!snap) {
@@ -272,6 +283,7 @@ export class RoomManager {
     try {
       const parsed = JSON.parse(snap.stateJson) as PersistedRoomSnapshot;
       this.roomEpoch = parsed.roomEpoch || this.roomEpoch;
+      this.roomActive = Boolean(parsed.roomActive);
       this.roomPhase = parsed.roomPhase ?? 'lobby';
       this.roomLocked = Boolean(parsed.roomLocked);
       this.waitingRoomEnabled = Boolean(parsed.waitingRoomEnabled);
@@ -310,6 +322,7 @@ export class RoomManager {
   saveSnapshot(reason: string, now = Date.now()): void {
     const snapshot: PersistedRoomSnapshot = {
       roomEpoch: this.roomEpoch,
+      roomActive: this.roomActive,
       roomPhase: this.roomPhase,
       roomLocked: this.roomLocked,
       waitingRoomEnabled: this.waitingRoomEnabled,
@@ -467,6 +480,15 @@ export class RoomManager {
       };
     }
 
+    // 2.5) Aktif oyun odası yoksa sıradan kullanıcı giremez (Moderatör her zaman girebilir)
+    if (!this.roomActive && !meta.isModAuthenticated) {
+      return {
+        ok: false,
+        code: 'NO_ACTIVE_ROOM',
+        message: 'Şu an aktif bir oyun yok. Oyun kurulduğunda PIN ile katılabilirsiniz.',
+      };
+    }
+
     // 3) Oda kilidi kontrolü (Moderatör her zaman girebilir)
     if (this.roomLocked && !meta.isModAuthenticated) {
       return {
@@ -510,6 +532,21 @@ export class RoomManager {
 
     for (const p of this.players.values()) {
       if (p.normalizedNickname === normalizedNick) {
+        if (meta.isModAuthenticated) {
+          p.isConnected = true;
+          p.ipHash = meta.ipHash;
+          p.deviceId = input.deviceId;
+          p.isModeratorPlayer = true;
+          const reconnectToken = signReconnectToken(p.id, this.roomEpoch, this.jwtSecret);
+          this.saveSnapshot('mod-player-rejoined', now);
+          this.broadcaster.onStateChanged();
+          return {
+            ok: true,
+            playerId: p.id,
+            nickname: p.nickname,
+            reconnectToken,
+          };
+        }
         return {
           ok: false,
           code: 'NICKNAME_TAKEN',
@@ -576,6 +613,9 @@ export class RoomManager {
     ipHash: string,
     isModAuthenticated: boolean
   ): ActionAck {
+    if (!this.roomActive && !isModAuthenticated) {
+      return { ok: false, code: 'NO_ACTIVE_ROOM', message: 'Şu an aktif bir oyun yok.' };
+    }
     if (!isModAuthenticated) {
       const ban = this.store.isBanned(ipHash, deviceId);
       if (ban) {
@@ -620,6 +660,9 @@ export class RoomManager {
     ipHash: string,
     isModAuthenticated = false
   ): ActionAck {
+    if (!this.roomActive && !isModAuthenticated) {
+      return { ok: false, code: 'NO_ACTIVE_ROOM' };
+    }
     if (!isModAuthenticated) {
       const ban = this.store.isBanned(ipHash, deviceId);
       if (ban) {
@@ -923,6 +966,64 @@ export class RoomManager {
     modMeta?: { ipHash?: string; deviceId?: string | null }
   ): ActionAck {
     switch (action.kind) {
+      case 'create-room': {
+        const requestedPin = action.entryPin?.trim();
+        const nextPin =
+          requestedPin && requestedPin.length >= 2 && requestedPin.length <= 32
+            ? requestedPin
+            : String(crypto.randomInt(1000, 10000));
+        this.roomActive = true;
+        this.entryPin = nextPin;
+        this.entryPinEnabled = true;
+        this.roomPhase = 'lobby';
+        this.roomLocked = false;
+        this.isPaused = false;
+        this.pausedAt = null;
+        this.activeGame = null;
+        this.podium = null;
+        this.panicNotice = null;
+        this.completedGames = [];
+        this.pendingModeration.length = 0;
+        for (const p of this.players.values()) {
+          p.currentGameScore = 0;
+          p.participatedCurrentGame = false;
+        }
+        this.store.logAudit(modSessionId, 'create-room', `pin_len=${nextPin.length}`, now);
+        this.saveSnapshot('create-room', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true, message: `Yeni oyun odası kuruldu! Giriş PIN'i: ${this.entryPin}` };
+      }
+
+      case 'close-room': {
+        this.roomActive = false;
+        this.roomPhase = 'lobby';
+        this.roomLocked = false;
+        this.isPaused = false;
+        this.pausedAt = null;
+        this.activeGame = null;
+        this.podium = null;
+        this.panicNotice = null;
+        this.completedGames = [];
+        this.waitingQueue.clear();
+        this.pendingModeration.length = 0;
+        this.chatMessages.length = 0;
+        for (const [id, p] of this.players.entries()) {
+          if (!p.isModeratorPlayer) {
+            this.players.delete(id);
+          } else {
+            p.currentGameScore = 0;
+            p.participatedCurrentGame = false;
+          }
+        }
+        this.roomEpoch = crypto.randomUUID().slice(0, 12);
+        this.broadcaster.onRoomClosed?.();
+        this.broadcaster.onChatCleared?.();
+        this.store.logAudit(modSessionId, 'close-room', 'closed', now);
+        this.saveSnapshot('close-room', now);
+        this.broadcaster.onStateChanged();
+        return { ok: true, message: 'Oyun odası kapatıldı.' };
+      }
+
       case 'toggle-safe-mode': {
         this.safeModeEnabled = action.enabled;
         this.store.logAudit(modSessionId, 'toggle-safe-mode', String(action.enabled), now);
@@ -1476,7 +1577,7 @@ export class RoomManager {
           avatarColor: p.avatarColor,
           isConnected: p.isConnected,
           isAfk: p.isAfk,
-          isModeratorPlayer: p.isModeratorPlayer,
+          isModeratorPlayer: viewer.isMod ? p.isModeratorPlayer : false,
           currentGameScore: p.currentGameScore,
           overallPoints: overall.overallPoints,
           gamesPlayedCount: overall.gamesPlayedCount,
@@ -1516,11 +1617,24 @@ export class RoomManager {
     const mePlayer = viewer.playerId ? this.players.get(viewer.playerId) : undefined;
     const meWaiting = viewer.waitingId ? this.waitingQueue.get(viewer.waitingId) : undefined;
 
+    const maskEntryMod = (entry: LeaderboardEntry): LeaderboardEntry =>
+      viewer.isMod ? entry : { ...entry, isModeratorPlayer: false };
+
+    const currentGameLeaderboard = this.buildCurrentGameLeaderboard().map(maskEntryMod);
+    const overallLeaderboard = this.buildOverallLeaderboard().map(maskEntryMod);
+    const podiumPublic = this.podium
+      ? {
+          ...this.podium,
+          top3: this.podium.top3.map(maskEntryMod),
+        }
+      : null;
+
     const state: RoomPublicState = {
       serverTime: now,
       countdownTargetIso: COUNTDOWN_TARGET_ISO,
       countdownTargetMs: COUNTDOWN_TARGET_MS,
       celebrationTriggeredAt: this.celebrationTriggeredAt,
+      roomActive: this.roomActive,
       roomPhase: this.roomPhase,
       roomLocked: this.roomLocked,
       entryPinRequired: this.entryPinEnabled && this.entryPin.length > 0,
@@ -1532,16 +1646,16 @@ export class RoomManager {
       gameSettings: mergeWithDefaultGameSettings(this.gameSettings),
       activeGame: activeGamePublic,
       players: playersPublic,
-      currentGameLeaderboard: this.buildCurrentGameLeaderboard(),
-      overallLeaderboard: this.buildOverallLeaderboard(),
-      podium: this.podium,
+      currentGameLeaderboard,
+      overallLeaderboard,
+      podium: podiumPublic,
       me: mePlayer
         ? {
             playerId: mePlayer.id,
             nickname: mePlayer.nickname,
             isAfk: mePlayer.isAfk,
             isWaitingApproval: false,
-            isModeratorPlayer: mePlayer.isModeratorPlayer,
+            isModeratorPlayer: viewer.isMod ? mePlayer.isModeratorPlayer : false,
           }
         : meWaiting
           ? {

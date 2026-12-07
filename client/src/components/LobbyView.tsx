@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LogOut, Play, SlidersHorizontal, X } from 'lucide-react';
+import { Check, Copy, Dices, KeyRound, LogOut, Play, Plus, Power, SlidersHorizontal, X } from 'lucide-react';
 import {
   GAME_CATALOG,
   GAME_IDS,
@@ -68,6 +68,21 @@ export function LobbyView({
   const isMod = Boolean(roomState.mod?.authenticated);
   const [editingGameId, setEditingGameId] = useState<GameId | null>(null);
   const [showAllPlayers, setShowAllPlayers] = useState(false);
+  const [customPinDraft, setCustomPinDraft] = useState('');
+  const [pinCopied, setPinCopied] = useState(false);
+
+  const handleCopyRoomPin = async () => {
+    const pin = roomState.mod?.entryPin;
+    if (!pin) return;
+    try {
+      await navigator.clipboard?.writeText(pin);
+      soundEngine.playChime();
+      setPinCopied(true);
+      setTimeout(() => setPinCopied(false), 2000);
+    } catch {
+      soundEngine.playWrong();
+    }
+  };
 
   const featuredGame = GAME_CATALOG[featuredGameId];
   const featuredTheme = STAGE_GAME_THEME[featuredGameId];
@@ -84,12 +99,14 @@ export function LobbyView({
           <h1 className="font-display text-2xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
             {roomState.me?.nickname
               ? `Hoş geldin, ${roomState.me.nickname}`
-              : 'Yayıncı Sahne Lobisi'}
+              : 'Oyun Lobisi'}
           </h1>
           <p className="mt-1 text-sm font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
             {isMod
-              ? 'Oyunu seç ve tek dokunuşla sahneyi başlat.'
-              : 'Ece sıradaki oyunu başlatmak üzere.'}
+              ? roomState.roomActive
+                ? 'Oyunu seç ve tek dokunuşla sahneyi başlat.'
+                : 'Önce yeni bir oyun kur ve giriş PIN kodunu oluştur.'
+              : 'Sıradaki oyun birazdan başlayacak.'}
           </p>
         </div>
 
@@ -111,6 +128,99 @@ export function LobbyView({
           )}
         </div>
       </div>
+
+      {/* Yönetici: Oda Kurulumu veya Aktif PIN Yönetimi (Sadece Moda Görünür) */}
+      {isMod && !roomState.roomActive && (
+        <div className="mb-5 rounded-[22px] border border-[#C91868]/25 bg-[#FDF2F7] p-5 dark:border-[#FF6BB0]/25 dark:bg-[#2B1422]">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#C91868] text-white">
+              <KeyRound className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+                Yeni Oyun Kur &amp; PIN Oluştur
+              </h2>
+              <p className="text-xs font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+                Oyun kurulana kadar diğer kullanıcılar odaya giremez.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <input
+              type="text"
+              maxLength={32}
+              value={customPinDraft}
+              onChange={(e) => setCustomPinDraft(e.target.value)}
+              placeholder="Özel PIN (boş bırakırsan rastgele 4 hane)"
+              className="candy-input min-h-[46px] flex-1 rounded-2xl px-4 text-sm font-bold text-[#240B18] placeholder:text-[#7D4B65]/70 dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]/70"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playChime();
+                const trimmed = customPinDraft.trim();
+                void onModAction({
+                  kind: 'create-room',
+                  ...(trimmed.length >= 2 ? { entryPin: trimmed } : {}),
+                });
+                setCustomPinDraft('');
+              }}
+              className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#C91868] px-5 text-xs font-extrabold text-white transition hover:bg-[#B0145A] active:scale-95"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Yeni Oyun Kur</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isMod && roomState.roomActive && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C91868]/20 bg-[#FDF2F7] px-4 py-3 dark:border-[#FF6BB0]/20 dark:bg-[#2B1422]">
+          <div className="flex items-center gap-2.5">
+            <KeyRound className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+            <span className="text-xs font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
+              Giriş PIN&apos;i:
+            </span>
+            <span className="font-scoreboard rounded-xl bg-white px-3 py-1 text-sm font-extrabold tracking-widest text-[#C91868] dark:bg-[#200E19] dark:text-[#FF6BB0]">
+              {roomState.mod?.entryPin}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handleCopyRoomPin()}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]"
+            >
+              {pinCopied ? <Check className="h-3.5 w-3.5 text-[#0C7A4D]" /> : <Copy className="h-3.5 w-3.5" />}
+              <span>{pinCopied ? 'Kopyalandı' : 'Kopyala'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const code = String(Math.floor(1000 + Math.random() * 9000));
+                soundEngine.playChime();
+                void onModAction({ kind: 'set-entry-pin', entryPin: code, enabled: true });
+              }}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]"
+            >
+              <Dices className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Yeni PIN</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playPop();
+                void onModAction({ kind: 'close-room' });
+              }}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#FFF0F3] px-3 text-xs font-extrabold text-[#9F1239] transition hover:bg-[#FFE4E9] dark:bg-[#43121E] dark:text-[#FDA4AF]"
+            >
+              <Power className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Odayı Kapat</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 6 Oyun Seçici */}
       <div role="tablist" aria-label="Parti oyunları" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
