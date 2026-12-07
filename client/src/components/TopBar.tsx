@@ -129,17 +129,14 @@ export function TopBar({
             aria-label={isFullscreen ? 'Tam Ekrandan Çık' : 'Tam Ekran Modunu Aç'}
             aria-pressed={isFullscreen}
             title={isFullscreen ? 'Tam Ekrandan Çık' : 'Tam Ekran Modu'}
-            className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-2xl text-xs font-extrabold transition active:scale-95 sm:min-h-[44px] sm:min-w-[44px] ${
+            className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-2xl transition active:scale-95 sm:min-h-[44px] sm:min-w-[44px] ${
               isFullscreen
-                ? 'bg-[#C91868] px-2.5 text-white shadow-sm hover:bg-[#AD1258] sm:px-3'
+                ? 'bg-[#C91868] text-white shadow-sm hover:bg-[#AD1258]'
                 : 'bg-[#FDF2F7] text-[#C91868] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]'
             }`}
           >
             {isFullscreen ? (
-              <>
-                <Minimize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Çık</span>
-              </>
+              <Minimize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             ) : (
               <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             )}

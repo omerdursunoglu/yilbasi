@@ -365,7 +365,7 @@ export function useGameClient() {
           'player:join',
           {
             nickname: input.nickname,
-            entryPin: input.entryPin ?? '',
+            ...(input.entryPin ? { entryPin: input.entryPin } : {}),
             deviceId: deviceIdRef.current,
             honeypot: input.honeypot,
             formOpenedAt: input.formOpenedAt,

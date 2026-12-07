@@ -35,7 +35,7 @@ export function JoinScreen({
   const openedAtRef = useRef<number>(Date.now());
 
   const isWaiting = Boolean(roomState?.me?.isWaitingApproval);
-  const needsEntryPin = (roomState?.entryPinRequired ?? true) && !roomState?.mod?.authenticated;
+  const needsEntryPin = Boolean(roomState?.entryPinRequired) && !roomState?.mod?.authenticated;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
