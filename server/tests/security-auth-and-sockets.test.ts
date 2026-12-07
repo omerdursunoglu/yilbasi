@@ -274,4 +274,68 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     expect(await warningPromise).toBe(true);
     expect(await bannedPromise).toBe(true);
   });
+
+  it('player:peek-session oturumu otomatik bağlamadan doğrular ve player:leave rumuzu serbest bırakır', async () => {
+    const { baseUrl } = await bootTestServer();
+    const s1 = await connectSocket(baseUrl);
+    const s2 = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      s1.disconnect();
+      s2.disconnect();
+    });
+
+    const joinAck = await new Promise<ActionAck>((resolve) => {
+      s1.emit(
+        'player:join',
+        {
+          nickname: 'EceTest',
+          deviceId: 'device-peek-1234',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(joinAck.ok).toBe(true);
+    expect(joinAck.reconnectToken).toBeTruthy();
+
+    // Yeni soket peek-session çağırdığında otomatik olarak odaya girmemeli
+    const peekAck = await new Promise<ActionAck>((resolve) => {
+      s2.emit(
+        'player:peek-session',
+        {
+          reconnectToken: joinAck.reconnectToken,
+          deviceId: 'device-peek-1234',
+        },
+        resolve
+      );
+    });
+    expect(peekAck.ok).toBe(true);
+    expect(peekAck.nickname).toBe('EceTest');
+
+    const notJoinedAction = await new Promise<ActionAck>((resolve) => {
+      s2.emit('player:return-from-afk', { confirm: true }, resolve);
+    });
+    expect(notJoinedAction.ok).toBe(false);
+
+    // player:leave sonrası lobideki kaydı silinir ve aynı rumuz tekrar alınabilir
+    const leaveAck = await new Promise<ActionAck>((resolve) => {
+      s1.emit('player:leave', {}, resolve);
+    });
+    expect(leaveAck.ok).toBe(true);
+
+    const rejoinSameNick = await new Promise<ActionAck>((resolve) => {
+      s2.emit(
+        'player:join',
+        {
+          nickname: 'EceTest',
+          deviceId: 'device-peek-5678',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(rejoinSameNick.ok).toBe(true);
+  });
 });

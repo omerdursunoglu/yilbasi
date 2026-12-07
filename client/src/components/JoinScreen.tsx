@@ -32,6 +32,7 @@ export function JoinScreen({
   const openedAtRef = useRef<number>(Date.now());
 
   const isWaiting = Boolean(roomState?.me?.isWaitingApproval);
+  const isModAuthenticated = Boolean(roomState?.mod?.authenticated);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -164,7 +165,7 @@ export function JoinScreen({
             <div className="mt-4 flex items-center gap-2.5 rounded-2xl border border-[#B45309]/35 bg-[#FFF8EB] p-3.5 text-xs font-bold text-[#78350F]">
               <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                Oda şu anda yeni girişlere kilitli. Daha önce katıldıysan otomatik bağlanırsın.
+                Oda şu anda yeni girişlere kilitli. Kayıtlı oturumun varsa yukarıdan devam edebilirsin.
               </span>
             </div>
           )}
@@ -270,7 +271,7 @@ export function JoinScreen({
               className="inline-flex min-h-[44px] items-center gap-1.5 px-2 font-extrabold text-[#C91868] hover:underline"
             >
               <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Yayıncı Girişi</span>
+              <span>{isModAuthenticated ? 'Yayıncı Sahnesine Dön' : 'Yayıncı Girişi'}</span>
             </button>
           </div>
         </div>
