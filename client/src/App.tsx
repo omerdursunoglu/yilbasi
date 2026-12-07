@@ -484,6 +484,9 @@ export function App() {
             remoteStreams={voice.remoteStreams}
             speakingMap={voice.speakingMap}
             localPeerMuteMap={voice.localPeerMuteMap}
+            autoplayBlocked={voice.autoplayBlocked}
+            onAutoplayBlocked={() => voice.setAutoplayBlocked(true)}
+            onClearAutoplayBlocked={() => voice.setAutoplayBlocked(false)}
             onJoinVoice={voice.joinVoice}
             onLeaveVoice={voice.leaveVoice}
             onToggleVoiceMute={voice.toggleMute}

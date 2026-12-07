@@ -40,6 +40,7 @@ export function useVoiceChat({
   const [remoteStreams, setRemoteStreams] = useState<RemoteVoiceStream[]>([]);
   const [speakingMap, setSpeakingMap] = useState<Record<string, boolean>>({});
   const [localPeerMuteMap, setLocalPeerMuteMap] = useState<Record<string, boolean>>({});
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
 
   const inVoiceRef = useRef(false);
   const isMutedRef = useRef(false);
@@ -169,6 +170,7 @@ export function useVoiceChat({
       setIsListenOnly(false);
       setSelfPeerId(null);
       setSpeakingMap({});
+      setAutoplayBlocked(false);
     },
     [socket, closePeerConnection, unregisterAnalyser]
   );
@@ -367,6 +369,25 @@ export function useVoiceChat({
 
       setIsJoining(true);
       try {
+        // Kullanıcı dokunuşu sırasında ses oynatma bağlamını uyandır (iOS Safari için)
+        if (typeof window !== 'undefined' && (!analyserCtxRef.current || analyserCtxRef.current.state === 'suspended')) {
+          try {
+            const AudioCtx =
+              window.AudioContext ||
+              (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+            if (AudioCtx) {
+              if (!analyserCtxRef.current || analyserCtxRef.current.state === 'closed') {
+                analyserCtxRef.current = new AudioCtx();
+              }
+              if (analyserCtxRef.current.state === 'suspended') {
+                void analyserCtxRef.current.resume().catch(() => {});
+              }
+            }
+          } catch {
+            // Yoksay
+          }
+        }
+
         if (!listenOnly) {
           if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
             const msg =
@@ -375,19 +396,26 @@ export function useVoiceChat({
             return { ok: false, canListenOnly: true };
           }
           try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-              audio: {
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true,
-              },
-              video: false,
-            });
+            const stream = await Promise.race([
+              navigator.mediaDevices.getUserMedia({
+                audio: {
+                  echoCancellation: true,
+                  noiseSuppression: true,
+                  autoGainControl: true,
+                },
+                video: false,
+              }),
+              new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('MIC_TIMEOUT')), 12000)
+              ),
+            ]);
             localStreamRef.current = stream;
             registerAnalyser('__self__', stream);
-          } catch {
-            const msg =
-              'Mikrofon izni verilmedi veya mikrofon bulunamadı. "Sadece Dinle" ile katılabilirsin.';
+          } catch (err) {
+            const isTimeout = err instanceof Error && err.message === 'MIC_TIMEOUT';
+            const msg = isTimeout
+              ? 'Mikrofon erişimi zaman aşımına uğradı. Tarayıcı iznini kontrol et veya "Sadece Dinle" ile katıl.'
+              : 'Mikrofon izni verilmedi veya mikrofon bulunamadı. "Sadece Dinle" ile katılabilirsin.';
             setVoiceError(msg);
             return { ok: false, canListenOnly: true };
           }
@@ -396,7 +424,24 @@ export function useVoiceChat({
         const ack = await new Promise<
           ActionAck & { selfPeerId?: string; peers?: VoicePeerPublic[] }
         >((resolve) => {
-          socket.emit('voice:join', { listenOnly, muted: listenOnly }, resolve);
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            resolve({
+              ok: false,
+              code: 'TIMEOUT',
+              message:
+                'Ses sunucusundan yanıt alınamadı. Sunucu güncelleniyor olabilir, birkaç saniye sonra tekrar dene.',
+            });
+          }, 8000);
+
+          socket.emit('voice:join', { listenOnly, muted: listenOnly }, (res: ActionAck & { selfPeerId?: string; peers?: VoicePeerPublic[] }) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(res);
+          });
         });
 
         if (!ack.ok || !ack.selfPeerId) {
@@ -497,6 +542,8 @@ export function useVoiceChat({
     remoteStreams,
     speakingMap,
     localPeerMuteMap,
+    autoplayBlocked,
+    setAutoplayBlocked,
     joinVoice,
     leaveVoice,
     toggleMute,

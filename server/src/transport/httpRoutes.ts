@@ -70,7 +70,11 @@ export function registerHttpRoutes(
   const httpLimiter = new SlidingWindowLimiter(30, 10_000);
 
   app.get('/api/health', async () => {
-    return { ok: true, serverTime: Date.now() };
+    return {
+      ok: true,
+      serverTime: Date.now(),
+      features: { chat: true, voice: true },
+    };
   });
 
   app.get('/api/bootstrap', async (req) => {

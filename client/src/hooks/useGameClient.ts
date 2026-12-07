@@ -460,10 +460,24 @@ export function useGameClient() {
     async (text: string): Promise<ActionAck> => {
       const socket = socketRef.current;
       if (!socket || !socket.connected) {
+        showToast('error', 'Sunucu bağlantısı yok.');
         return { ok: false, message: 'Sunucu bağlantısı yok.' };
       }
       return new Promise((resolve) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          const msg =
+            'Sohbet sunucusu yanıt vermedi. Sunucu güncelleniyor olabilir, birkaç saniye sonra tekrar dene.';
+          showToast('error', msg);
+          resolve({ ok: false, code: 'TIMEOUT', message: msg });
+        }, 7000);
+
         socket.emit('chat:send', { text }, (ack: ActionAck) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
           if (!ack.ok && ack.message) {
             showToast('error', ack.message);
           }

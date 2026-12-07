@@ -19,17 +19,28 @@ import type { RemoteVoiceStream } from '../hooks/useVoiceChat.js';
 interface RemoteAudioPlayerProps {
   stream: MediaStream;
   muted: boolean;
+  unlockSignal: number;
+  onAutoplayBlocked: () => void;
 }
 
-function RemoteAudioPlayer({ stream, muted }: RemoteAudioPlayerProps) {
+function RemoteAudioPlayer({
+  stream,
+  muted,
+  unlockSignal,
+  onAutoplayBlocked,
+}: RemoteAudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
     el.srcObject = stream;
-    void el.play().catch(() => {});
-  }, [stream]);
+    void el.play().catch((err) => {
+      if (err instanceof DOMException && err.name === 'NotAllowedError') {
+        onAutoplayBlocked();
+      }
+    });
+  }, [stream, unlockSignal, onAutoplayBlocked]);
 
   useEffect(() => {
     const el = audioRef.current;
@@ -60,6 +71,9 @@ interface FloatingCommsDockProps {
   remoteStreams: RemoteVoiceStream[];
   speakingMap: Record<string, boolean>;
   localPeerMuteMap: Record<string, boolean>;
+  autoplayBlocked: boolean;
+  onAutoplayBlocked: () => void;
+  onClearAutoplayBlocked: () => void;
   onJoinVoice: (opts?: { listenOnly?: boolean }) => Promise<{ ok: boolean; canListenOnly?: boolean }>;
   onLeaveVoice: () => void;
   onToggleVoiceMute: () => void;
@@ -99,6 +113,9 @@ export function FloatingCommsDock({
   remoteStreams,
   speakingMap,
   localPeerMuteMap,
+  autoplayBlocked,
+  onAutoplayBlocked,
+  onClearAutoplayBlocked,
   onJoinVoice,
   onLeaveVoice,
   onToggleVoiceMute,
@@ -110,6 +127,7 @@ export function FloatingCommsDock({
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const [audioUnlockSignal, setAudioUnlockSignal] = useState(0);
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -157,6 +175,8 @@ export function FloatingCommsDock({
           key={peerId}
           stream={stream}
           muted={Boolean(localPeerMuteMap[peerId])}
+          unlockSignal={audioUnlockSignal}
+          onAutoplayBlocked={onAutoplayBlocked}
         />
       ))}
 
@@ -350,6 +370,22 @@ export function FloatingCommsDock({
             </div>
 
             <div className="space-y-3 p-3.5">
+              {autoplayBlocked && inVoice && (
+                <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#FFF8EB] p-2.5 text-xs font-bold text-[#78350F]">
+                  <span>Tarayıcı sesi otomatik başlatmayı duraklattı.</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAudioUnlockSignal((n) => n + 1);
+                      onClearAutoplayBlocked();
+                    }}
+                    className="shrink-0 rounded-xl bg-[#C91868] px-3 py-1.5 text-[11px] font-extrabold text-white"
+                  >
+                    Sesi Başlat
+                  </button>
+                </div>
+              )}
+
               {voiceError && (
                 <div className="rounded-2xl bg-[#FFF0F3] p-3 text-xs font-bold text-[#9F1239]">
                   <p>{voiceError}</p>
