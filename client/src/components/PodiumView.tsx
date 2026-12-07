@@ -191,23 +191,23 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.22, delay: Math.min(index * 0.04, 0.35) }}
-                  className={`flex items-center justify-between gap-3 rounded-2xl transition ${tier.cardClass} ${
+                  className={`flex items-center justify-between gap-2 sm:gap-3 rounded-2xl transition ${tier.cardClass} ${
                     isMe
                       ? 'ring-2 ring-[#C91868] ring-offset-2 ring-offset-white dark:ring-[#FF6BB0] dark:ring-offset-[#200E19]'
                       : ''
                   }`}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                     {tier.isTop3 && TierIcon ? (
                       <div
-                        className={`font-scoreboard flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold sm:h-10 sm:w-10 ${tier.rankBadgeClass}`}
+                        className={`font-scoreboard flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold sm:h-10 sm:w-10 sm:text-sm ${tier.rankBadgeClass}`}
                         aria-label={`${entry.rank}. sıra`}
                       >
                         {entry.rank}
                       </div>
                     ) : (
                       <span
-                        className={`font-scoreboard w-8 shrink-0 text-center text-xs font-extrabold ${tier.rankBadgeClass}`}
+                        className={`font-scoreboard w-7 shrink-0 text-center text-xs font-extrabold sm:w-8 ${tier.rankBadgeClass}`}
                       >
                         #{entry.rank}
                       </span>
@@ -222,7 +222,7 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
                     />
 
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
                         <span
                           className={`font-display truncate font-extrabold text-[#240B18] dark:text-[#FCEEF5] ${tier.nameClass}`}
                         >
@@ -230,9 +230,9 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
                         </span>
                         {tier.isTop3 && TierIcon && tier.label && (
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold tracking-wide ${tier.tierPillClass}`}
+                            className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide sm:px-2 sm:text-[10px] ${tier.tierPillClass}`}
                           >
-                            <TierIcon className="h-3 w-3" aria-hidden="true" />
+                            <TierIcon className="h-2.5 w-2.5 sm:h-3 sm:w-3" aria-hidden="true" />
                             <span>{tier.label}</span>
                           </span>
                         )}
@@ -256,16 +256,16 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
-                    {!isFinal && f1Pts !== undefined && f1Pts > 0 && (
-                      <span className="font-scoreboard rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold text-[#0C7A4D] shadow-xs dark:bg-[#200E19]/90 dark:text-[#34D399]">
-                        +{f1Pts}p Genel
-                      </span>
-                    )}
-                    <span className={`font-scoreboard font-extrabold ${tier.scoreClass}`}>
+                  <div className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+                    <span className={`font-scoreboard font-extrabold leading-tight sm:order-2 ${tier.scoreClass}`}>
                       <NumberTicker value={entry.score} />
                       <span className="ml-0.5 text-[11px] font-bold opacity-80">p</span>
                     </span>
+                    {!isFinal && f1Pts !== undefined && f1Pts > 0 && (
+                      <span className="font-scoreboard rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-[#0C7A4D] shadow-xs dark:bg-[#200E19]/90 dark:text-[#34D399] sm:order-1 sm:px-2.5 sm:text-[11px]">
+                        +{f1Pts}p Genel
+                      </span>
+                    )}
                   </div>
                 </motion.div>
               );
