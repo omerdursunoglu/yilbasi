@@ -17,6 +17,7 @@ interface GameSettingsPanelProps {
 }
 
 interface DurationFieldProps {
+  id: string;
   label: string;
   hint?: string;
   valueSec: number;
@@ -28,6 +29,7 @@ interface DurationFieldProps {
 }
 
 function DurationField({
+  id,
   label,
   hint,
   valueSec,
@@ -63,24 +65,26 @@ function DurationField({
   const isDirty = draft !== String(valueSec);
 
   return (
-    <div className="space-y-2 rounded-xl border border-[#F8F5EE]/10 bg-[#111115] p-3">
+    <div className="space-y-2.5 rounded-2xl border border-[#C91868]/15 bg-white p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-xs font-extrabold text-[#F8F5EE]">{label}</div>
-          {hint && <div className="text-[11px] text-[#B8B4AC]">{hint}</div>}
+          <label htmlFor={id} className="block text-xs font-extrabold text-[#240B18]">
+            {label}
+          </label>
+          {hint && <div className="text-[11px] font-semibold text-[#7D4B65]">{hint}</div>}
         </div>
         <span
           className={`font-scoreboard rounded-lg px-2 py-0.5 text-[11px] font-extrabold ${
             valueSec === 0
-              ? 'bg-[#22E58B]/15 text-[#22E58B]'
-              : 'bg-[#F4C95D]/15 text-[#F4C95D]'
+              ? 'bg-[#D8F8EA] text-[#06472C]'
+              : 'bg-[#FCE9F2] text-[#C91868]'
           }`}
         >
           {valueSec === 0 ? 'Mod Geçsin (Süresiz)' : `${valueSec} sn`}
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         {allowManual && (
           <button
             type="button"
@@ -88,13 +92,13 @@ function DurationField({
               soundEngine.playPop();
               onCommit(0);
             }}
-            className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-3 text-xs font-extrabold transition ${
               valueSec === 0
-                ? 'border-[#22E58B] bg-[#22E58B]/15 text-[#22E58B]'
-                : 'border-[#F8F5EE]/10 bg-[#18181F] text-[#B8B4AC] hover:border-[#F8F5EE]/25'
+                ? 'border-[#0C7A4D] bg-[#D8F8EA] text-[#06472C]'
+                : 'border-[#C91868]/15 bg-[#FDF0F6] text-[#5F2F48] hover:border-[#C91868]/40'
             }`}
           >
-            <InfinityIcon className="h-3.5 w-3.5" /> Mod Geçsin
+            <InfinityIcon className="h-3.5 w-3.5" aria-hidden="true" /> Mod Geçsin
           </button>
         )}
 
@@ -106,18 +110,19 @@ function DurationField({
               soundEngine.playPop();
               onCommit(sec);
             }}
-            className={`font-scoreboard min-h-[34px] rounded-lg border px-2.5 text-xs font-bold transition ${
+            className={`font-scoreboard min-h-[44px] min-w-[44px] rounded-xl border px-2.5 text-xs font-extrabold transition ${
               valueSec === sec
-                ? 'border-[#C8FF00] bg-[#C8FF00]/15 text-[#C8FF00]'
-                : 'border-[#F8F5EE]/10 bg-[#18181F] text-[#B8B4AC] hover:border-[#F8F5EE]/25'
+                ? 'border-[#9FB922] bg-[#C5DF3A] text-[#1A2603]'
+                : 'border-[#C91868]/15 bg-[#FDF0F6] text-[#5F2F48] hover:border-[#C91868]/40'
             }`}
           >
             {sec}s
           </button>
         ))}
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1.5">
           <input
+            id={id}
             type="number"
             min={allowManual ? 0 : minSec}
             max={maxSec}
@@ -130,18 +135,18 @@ function DurationField({
                 applyCustomDraft();
               }
             }}
-            aria-label={`${label} özel süre (sn)`}
-            className="font-scoreboard min-h-[34px] w-16 rounded-lg border border-[#F8F5EE]/15 bg-[#08080A] px-2 text-center text-xs font-bold text-[#F8F5EE] focus:border-[#F4C95D] focus:outline-none"
+            className="font-scoreboard min-h-[44px] w-16 rounded-xl border-2 border-[#C91868]/20 bg-[#FFF9FC] px-2 text-center text-xs font-extrabold text-[#240B18] focus:border-[#C91868]"
           />
-          <span className="text-[11px] font-semibold text-[#B8B4AC]">sn</span>
+          <span className="text-[11px] font-bold text-[#5F2F48]">sn</span>
           {isDirty && (
             <button
               type="button"
               onClick={applyCustomDraft}
-              className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg bg-[#22E58B] text-[#08080A]"
+              aria-label="Özel süreyi uygula"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-[#0C7A4D] text-white"
               title="Özel süreyi uygula"
             >
-              <Check className="h-3.5 w-3.5" />
+              <Check className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -151,6 +156,7 @@ function DurationField({
 }
 
 interface NumberStepperProps {
+  id: string;
   label: string;
   unit: string;
   value: number;
@@ -161,6 +167,7 @@ interface NumberStepperProps {
 }
 
 function NumberStepperField({
+  id,
   label,
   unit,
   value,
@@ -189,21 +196,25 @@ function NumberStepperField({
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F8F5EE]/10 bg-[#111115] p-3">
-      <span className="text-xs font-extrabold text-[#F8F5EE]">{label}</span>
-      <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#C91868]/15 bg-white p-3.5">
+      <label htmlFor={id} className="text-xs font-extrabold text-[#240B18]">
+        {label}
+      </label>
+      <div className="flex items-center gap-2">
         <button
           type="button"
+          aria-label={`${label} azalt`}
           disabled={value <= min}
           onClick={() => {
             soundEngine.playPop();
             onCommit(Math.max(min, value - step));
           }}
-          className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-[#F8F5EE]/15 bg-[#18181F] text-sm font-extrabold text-[#F8F5EE] disabled:opacity-35"
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] text-sm font-extrabold text-[#240B18] disabled:opacity-35"
         >
           -
         </button>
         <input
+          id={id}
           type="number"
           min={min}
           max={max}
@@ -217,17 +228,18 @@ function NumberStepperField({
               applyDraft();
             }
           }}
-          className="font-scoreboard min-h-[34px] w-16 rounded-lg border border-[#F8F5EE]/15 bg-[#08080A] px-2 text-center text-xs font-bold text-[#F4C95D] focus:border-[#F4C95D] focus:outline-none"
+          className="font-scoreboard min-h-[44px] w-16 rounded-xl border-2 border-[#C91868]/20 bg-[#FFF9FC] px-2 text-center text-xs font-extrabold text-[#C91868] focus:border-[#C91868]"
         />
-        <span className="text-[11px] font-semibold text-[#B8B4AC]">{unit}</span>
+        <span className="text-[11px] font-bold text-[#5F2F48]">{unit}</span>
         <button
           type="button"
+          aria-label={`${label} artır`}
           disabled={value >= max}
           onClick={() => {
             soundEngine.playPop();
             onCommit(Math.min(max, value + step));
           }}
-          className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-[#F8F5EE]/15 bg-[#18181F] text-sm font-extrabold text-[#F8F5EE] disabled:opacity-35"
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] text-sm font-extrabold text-[#240B18] disabled:opacity-35"
         >
           +
         </button>
@@ -247,23 +259,25 @@ function ToggleField({ label, hint, checked, onChange }: ToggleFieldProps) {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={checked}
       onClick={() => {
         soundEngine.playPop();
         onChange(!checked);
       }}
-      className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
+      className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition ${
         checked
-          ? 'border-[#22E58B]/40 bg-[#22E58B]/10'
-          : 'border-[#F8F5EE]/10 bg-[#111115]'
+          ? 'border-[#0C7A4D]/40 bg-[#E6FAF1]'
+          : 'border-[#C91868]/15 bg-white'
       }`}
     >
       <div>
-        <div className="text-xs font-extrabold text-[#F8F5EE]">{label}</div>
-        <div className="text-[11px] text-[#B8B4AC]">{hint}</div>
+        <div className="text-xs font-extrabold text-[#240B18]">{label}</div>
+        <div className="text-[11px] font-semibold text-[#5F2F48]">{hint}</div>
       </div>
       <span
-        className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
-          checked ? 'bg-[#22E58B] text-[#08080A]' : 'bg-[#22222B] text-[#B8B4AC]'
+        className={`shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-extrabold ${
+          checked ? 'bg-[#0C7A4D] text-white' : 'bg-[#FDF0F6] text-[#5F2F48]'
         }`}
       >
         {checked ? 'AÇIK' : 'KAPALI'}
@@ -294,18 +308,22 @@ export function GameSettingsPanel({
         const s = allSettings['manifest-arena'];
         return (
           <div className="grid gap-2.5 md:grid-cols-2">
-            <div className="rounded-xl border border-[#F8F5EE]/10 bg-[#111115] p-3">
-              <label className="mb-1.5 block text-xs font-extrabold text-[#F8F5EE]">
+            <div className="rounded-2xl border border-[#C91868]/15 bg-white p-3.5">
+              <label
+                htmlFor="arena-category-select"
+                className="mb-1.5 block text-xs font-extrabold text-[#240B18]"
+              >
                 Soru Kategorisi
               </label>
               <select
+                id="arena-category-select"
                 value={s.category}
                 onChange={(e) =>
                   update('manifest-arena', {
                     category: e.target.value as ManifestArenaCategory,
                   })
                 }
-                className="min-h-[38px] w-full rounded-lg border border-[#F8F5EE]/15 bg-[#08080A] px-2.5 text-xs font-bold text-[#F8F5EE]"
+                className="min-h-[44px] w-full rounded-xl border-2 border-[#C91868]/20 bg-[#FFF9FC] px-2.5 text-xs font-bold text-[#240B18]"
               >
                 <option value="mixed">Karışık</option>
                 <option value="music-pop">Manifest Müzik &amp; Pop Kültür</option>
@@ -313,6 +331,7 @@ export function GameSettingsPanel({
               </select>
             </div>
             <NumberStepperField
+              id="arena-rounds"
               label="Soru Sayısı"
               unit="soru"
               value={s.rounds}
@@ -321,6 +340,7 @@ export function GameSettingsPanel({
               onCommit={(rounds) => update('manifest-arena', { rounds })}
             />
             <DurationField
+              id="arena-question-sec"
               label="Soru Cevaplama Süresi"
               hint="0 seçilirse süre işlemez, moderatör açınca biter"
               valueSec={s.questionDurationSec}
@@ -333,6 +353,7 @@ export function GameSettingsPanel({
               }
             />
             <DurationField
+              id="arena-reveal-sec"
               label="Doğru Cevap & Sohbet Ekranı"
               hint="Gülmek ve muhabbet için Mod Geçsin önerilir"
               valueSec={s.revealDurationSec}
@@ -361,6 +382,7 @@ export function GameSettingsPanel({
         return (
           <div className="grid gap-2.5 md:grid-cols-2">
             <DurationField
+              id="wm-collect-sec"
               label="Manifest Yazma Süresi"
               hint="Herkesin 2027 dileğini yazması için süre"
               valueSec={s.collectDurationSec}
@@ -371,6 +393,7 @@ export function GameSettingsPanel({
               onCommit={(collectDurationSec) => update('who-manifested', { collectDurationSec })}
             />
             <DurationField
+              id="wm-guess-sec"
               label="Kim Yazdı Tahmin Süresi"
               hint="Her manifest için oy verme süresi"
               valueSec={s.guessDurationSec}
@@ -381,6 +404,7 @@ export function GameSettingsPanel({
               onCommit={(guessDurationSec) => update('who-manifested', { guessDurationSec })}
             />
             <DurationField
+              id="wm-reveal-sec"
               label="Sahibi Açıklanınca Sohbet Süresi"
               hint="Mod Geçsin seçiliyken muhabbet bitene kadar ekranda kalır"
               valueSec={s.revealDurationSec}
@@ -407,6 +431,7 @@ export function GameSettingsPanel({
         return (
           <div className="grid gap-2.5 md:grid-cols-2">
             <NumberStepperField
+              id="cm-rounds"
               label="Tur Sayısı"
               unit="tur"
               value={s.rounds}
@@ -415,6 +440,7 @@ export function GameSettingsPanel({
               onCommit={(rounds) => update('common-mind', { rounds })}
             />
             <DurationField
+              id="cm-answer-sec"
               label="Cevap Yazma Süresi"
               valueSec={s.answeringDurationSec}
               minSec={10}
@@ -424,6 +450,7 @@ export function GameSettingsPanel({
               onCommit={(answeringDurationSec) => update('common-mind', { answeringDurationSec })}
             />
             <DurationField
+              id="cm-review-sec"
               label="Grup Birleştirme (İnceleme) Süresi"
               hint="Moderatör benzer cevapları rahatça birleştirsin diye Mod Geçsin önerilir"
               valueSec={s.reviewDurationSec}
@@ -434,6 +461,7 @@ export function GameSettingsPanel({
               onCommit={(reviewDurationSec) => update('common-mind', { reviewDurationSec })}
             />
             <DurationField
+              id="cm-reveal-sec"
               label="Sonuç & Sohbet Süresi"
               hint="Mod Geçsin seçiliyken bir sonraki tura siz geçirirsiniz"
               valueSec={s.revealDurationSec}
@@ -462,6 +490,7 @@ export function GameSettingsPanel({
         return (
           <div className="grid gap-2.5 md:grid-cols-2">
             <NumberStepperField
+              id="ec-rounds"
               label="Tur Sayısı"
               unit="tur"
               value={s.rounds}
@@ -470,6 +499,7 @@ export function GameSettingsPanel({
               onCommit={(rounds) => update('emoji-cipher', { rounds })}
             />
             <DurationField
+              id="ec-pick-sec"
               label="Anlatıcı Emoji Seçme Süresi"
               valueSec={s.pickEmojisDurationSec}
               minSec={10}
@@ -481,6 +511,7 @@ export function GameSettingsPanel({
               }
             />
             <DurationField
+              id="ec-guess-sec"
               label="Tahmin Etme Süresi"
               valueSec={s.guessDurationSec}
               minSec={10}
@@ -490,6 +521,7 @@ export function GameSettingsPanel({
               onCommit={(guessDurationSec) => update('emoji-cipher', { guessDurationSec })}
             />
             <DurationField
+              id="ec-reveal-sec"
               label="Cevap Açıklama & Sohbet Süresi"
               valueSec={s.revealDurationSec}
               minSec={5}
@@ -517,6 +549,7 @@ export function GameSettingsPanel({
         return (
           <div className="grid gap-2.5 md:grid-cols-2">
             <NumberStepperField
+              id="wau-rounds"
               label="Soru Sayısı"
               unit="soru"
               value={s.rounds}
@@ -525,6 +558,7 @@ export function GameSettingsPanel({
               onCommit={(rounds) => update('who-among-us', { rounds })}
             />
             <DurationField
+              id="wau-vote-sec"
               label="Oylama Süresi"
               valueSec={s.votingDurationSec}
               minSec={10}
@@ -534,6 +568,7 @@ export function GameSettingsPanel({
               onCommit={(votingDurationSec) => update('who-among-us', { votingDurationSec })}
             />
             <DurationField
+              id="wau-reveal-sec"
               label="Sonuç & Dedikodu Süresi"
               hint="Oylar açıldıktan sonra gülüp eğlenmek için Mod Geçsin önerilir"
               valueSec={s.revealDurationSec}
@@ -557,9 +592,11 @@ export function GameSettingsPanel({
 
       case 'midnight-panic': {
         const s = allSettings['midnight-panic'];
+        const invalidRange = s.minTurnSec > s.initialTurnSec;
         return (
           <div className="grid gap-2.5 md:grid-cols-2">
             <NumberStepperField
+              id="mp-rounds"
               label="Tur Sayısı"
               unit="tur"
               value={s.rounds}
@@ -568,6 +605,7 @@ export function GameSettingsPanel({
               onCommit={(rounds) => update('midnight-panic', { rounds })}
             />
             <DurationField
+              id="mp-init-sec"
               label="Başlangıç Bomba Süresi"
               hint="İlk oyuncuya verilen süre"
               valueSec={s.initialTurnSec}
@@ -575,19 +613,29 @@ export function GameSettingsPanel({
               maxSec={60}
               allowManual={false}
               presets={[8, 10, 12, 15, 20]}
-              onCommit={(initialTurnSec) => update('midnight-panic', { initialTurnSec })}
+              onCommit={(initialTurnSec) => {
+                const patch: Partial<AllGameSettings['midnight-panic']> = { initialTurnSec };
+                if (s.minTurnSec > initialTurnSec) {
+                  patch.minTurnSec = Math.max(3, initialTurnSec);
+                }
+                update('midnight-panic', patch);
+              }}
             />
             <DurationField
+              id="mp-min-sec"
               label="Minimum Bomba Süresi"
-              hint="Süre kısaldıkça düşebileceği en alt sınır"
+              hint="Başlangıç süresini aşmamalıdır"
               valueSec={s.minTurnSec}
               minSec={3}
-              maxSec={30}
+              maxSec={Math.min(30, s.initialTurnSec)}
               allowManual={false}
-              presets={[4, 5, 7, 10]}
-              onCommit={(minTurnSec) => update('midnight-panic', { minTurnSec })}
+              presets={[4, 5, 7, 10].filter((v) => v <= s.initialTurnSec)}
+              onCommit={(minTurnSec) =>
+                update('midnight-panic', { minTurnSec: Math.min(minTurnSec, s.initialTurnSec) })
+              }
             />
             <NumberStepperField
+              id="mp-step-ms"
               label="Her Devirde Süre Azalması"
               unit="ms"
               value={s.stepDecreaseMs}
@@ -596,8 +644,17 @@ export function GameSettingsPanel({
               step={250}
               onCommit={(stepDecreaseMs) => update('midnight-panic', { stepDecreaseMs })}
             />
+            {invalidRange && (
+              <div
+                role="alert"
+                className="rounded-xl border border-[#C81E3D]/40 bg-[#FFF0F3] px-3 py-2 text-xs font-bold text-[#9F1239] md:col-span-2"
+              >
+                Minimum süre başlangıç süresinden büyük olamaz; değer eşitlendi.
+              </div>
+            )}
             <div className="md:col-span-2">
               <DurationField
+                id="mp-round-over-sec"
                 label="Tur Sonu Kazananlar & Sohbet Süresi"
                 hint="Bomba patladıktan sonra sonraki tura geçmeden bekleme"
                 valueSec={s.roundOverDurationSec}
@@ -617,15 +674,15 @@ export function GameSettingsPanel({
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-[#F4C95D]/25 bg-[#08080A] p-4">
+    <div className="space-y-3 rounded-2xl border border-[#C91868]/18 bg-[#FCE9F2] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 text-[#F4C95D]" />
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#F4C95D]">
+          <SlidersHorizontal className="h-4 w-4 text-[#C91868]" aria-hidden="true" />
+          <span className="text-xs font-extrabold uppercase tracking-wider text-[#C91868]">
             {GAME_CATALOG[gameId].title} Ayarları
           </span>
           {isActiveGame && (
-            <span className="rounded-md bg-[#22E58B]/15 px-2 py-0.5 text-[10px] font-bold text-[#22E58B]">
+            <span className="rounded-lg bg-[#D8F8EA] px-2 py-0.5 text-[10px] font-extrabold text-[#06472C]">
               Şu An Aktif
             </span>
           )}
@@ -636,9 +693,9 @@ export function GameSettingsPanel({
             soundEngine.playPop();
             void onModAction({ kind: 'reset-game-settings', gameId });
           }}
-          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#F8F5EE]/15 bg-[#111115] px-2.5 text-[11px] font-bold text-[#B8B4AC] transition hover:text-[#F8F5EE]"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#C91868]/20 bg-white px-3 text-[11px] font-extrabold text-[#5F2F48] transition hover:text-[#240B18]"
         >
-          <RotateCcw className="h-3 w-3" /> Varsayılana Dön
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Varsayılana Dön
         </button>
       </div>
 

@@ -37,57 +37,71 @@ export function RoundTimerBar({
   if (endsAt === null) {
     return (
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2 text-xs font-bold">
-          <span className="inline-flex items-center gap-1.5 text-[#22E58B]">
-            <MessageCircle className="h-4 w-4" />
+        <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+          <span className="inline-flex items-center gap-1.5 text-[#0C7A4D]">
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
             {isPaused ? 'Duraklatıldı' : (manualLabel ?? 'Sohbet & Yayın Modu')}
           </span>
-          <span className="font-scoreboard rounded-lg border border-[#22E58B]/30 bg-[#22E58B]/10 px-2.5 py-0.5 text-[11px] font-extrabold text-[#22E58B]">
+          <span className="font-scoreboard rounded-xl bg-[#D8F8EA] px-2.5 py-0.5 text-[11px] font-extrabold text-[#06472C]">
             Moderatör Geçişli
           </span>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-[#F8F5EE]/10">
-          <div className="h-full w-full rounded-full bg-gradient-to-r from-[#22E58B]/60 via-[#C8FF00]/65 to-[#F4C95D]/60" />
+        <div
+          role="progressbar"
+          aria-label="Sohbet modu süresi"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={100}
+          className="h-3 w-full overflow-hidden rounded-full bg-[#FCE9F2] p-0.5"
+        >
+          <div className="h-full w-full rounded-full bg-gradient-to-r from-[#0C7A4D]/75 via-[#C5DF3A] to-[#EC5298]" />
         </div>
       </div>
     );
   }
 
   const total = Math.max(1000, endsAt - startedAt);
-  const pct = Math.max(0, Math.min(100, (remaining / total) * 100));
+  const ratio = Math.max(0, Math.min(1, remaining / total));
+  const pct = Math.round(ratio * 100);
   const warning = secondsLeft <= 10 && secondsLeft > 5;
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-xs font-bold">
-        <span className="inline-flex items-center gap-1.5 text-[#B8B4AC]">
-          <Clock className="h-3.5 w-3.5" />
+      <div className="flex items-center justify-between text-xs font-extrabold">
+        <span className="inline-flex items-center gap-1.5 text-[#5F2F48]">
+          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           {isPaused ? 'Duraklatıldı' : 'Sahne Süresi'}
         </span>
         <span
           className={`font-scoreboard text-sm font-extrabold ${
             urgent
-              ? 'animate-pulse text-[#FF2E54]'
+              ? 'animate-pulse text-[#C81E3D]'
               : warning
-                ? 'text-[#F4C95D]'
-                : 'text-[#C8FF00]'
+                ? 'text-[#B45309]'
+                : 'text-[#C91868]'
           }`}
         >
           {secondsLeft} sn
         </span>
       </div>
 
-      {/* Renk değiştiren akıcı enerji barı */}
-      <div className="h-3 w-full overflow-hidden rounded-full bg-[#08080A] p-0.5 ring-1 ring-[#F8F5EE]/10">
+      <div
+        role="progressbar"
+        aria-label="Kalan tur süresi"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        className="h-3 w-full overflow-hidden rounded-full bg-[#FCE9F2] p-0.5 ring-1 ring-[#C91868]/15"
+      >
         <div
-          className="h-full rounded-full transition-[width,background-color] duration-200"
+          className="h-full w-full origin-left rounded-full transition-transform duration-200 ease-linear"
           style={{
-            width: `${pct}%`,
+            transform: `scaleX(${ratio})`,
             background: urgent
-              ? 'linear-gradient(90deg, #FF2E54 0%, #FF6B84 100%)'
+              ? 'linear-gradient(90deg, #C81E3D 0%, #EC5298 100%)'
               : warning
-                ? 'linear-gradient(90deg, #F4C95D 0%, #FF8A3D 100%)'
-                : 'linear-gradient(90deg, #C8FF00 0%, #F4C95D 100%)',
+                ? 'linear-gradient(90deg, #F5C43D 0%, #EC5298 100%)'
+                : 'linear-gradient(90deg, #C5DF3A 0%, #EC5298 100%)',
           }}
         />
       </div>

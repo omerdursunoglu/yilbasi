@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Check, Layers, Merge } from 'lucide-react';
+import { AlertCircle, Check, Layers, Merge, X } from 'lucide-react';
 import type {
   ActionAck,
   CommonMindPublicState,
@@ -29,28 +29,37 @@ export function CommonMindView({
   onModAction,
 }: Props) {
   const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [mergeSourceId, setMergeSourceId] = useState<string | null>(null);
 
   useEffect(() => {
     setMergeSourceId(null);
     setText('');
+    setError(null);
   }, [state.roundId]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) return;
+    setError(null);
+    const trimmed = text.trim();
+    if (!trimmed) {
+      setError('Lütfen bir cevap yaz.');
+      return;
+    }
     soundEngine.playPop();
     setSubmitting(true);
     const res = await onAction({
       kind: 'common-mind:submit',
       roundId: state.roundId,
-      text: text.trim(),
+      text: trimmed,
     });
     setSubmitting(false);
     if (res.ok) {
       soundEngine.playChime();
       setText('');
+    } else if (res.message) {
+      setError(res.message);
     }
   };
 
@@ -75,15 +84,20 @@ export function CommonMindView({
   };
 
   return (
-    <div className="vip-stage-card space-y-6 rounded-2xl p-5 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F8F5EE]/10 pb-3.5">
-        <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#C8FF00]">
-          <Layers className="h-4 w-4" />
-          <span>Ortak Zihin • Çoğunluğa Uy</span>
+    <div className="pink-stage-card space-y-6 rounded-3xl p-5 sm:p-8">
+      <div className="space-y-1.5 border-b border-[#C91868]/12 pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#C5DF3A] px-3 py-1 text-xs font-extrabold text-[#1A2603]">
+            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Ortak Zihin • Çoğunluğa Uy</span>
+          </div>
+          <span className="font-scoreboard rounded-xl bg-[#FDF0F6] px-2.5 py-1 text-xs font-extrabold text-[#5F2F48]">
+            Tur {state.roundNumber} / {state.totalRounds}
+          </span>
         </div>
-        <span className="font-scoreboard rounded-lg border border-[#F8F5EE]/10 bg-[#111115] px-2.5 py-1 text-xs font-bold text-[#B8B4AC]">
-          Tur {state.roundNumber} / {state.totalRounds}
-        </span>
+        <p className="text-xs font-semibold text-[#7D4B65]">
+          Çoğunlukla aynı cevabı yakala; en kalabalık grup puanları toplar.
+        </p>
       </div>
 
       <RoundTimerBar
@@ -93,44 +107,66 @@ export function CommonMindView({
         isPaused={isPaused}
       />
 
-      <h2 className="font-display text-2xl font-extrabold leading-tight text-[#F8F5EE] sm:text-3xl">
+      <h2 className="font-display text-2xl font-extrabold leading-snug text-[#240B18] sm:text-3xl">
         {state.prompt}
       </h2>
 
       {state.phase === 'answering' && (
         <>
           {state.myAnswerStatus === 'none' ? (
-            <form onSubmit={handleSubmit} className="space-y-3">
+            <form onSubmit={handleSubmit} noValidate className="space-y-3">
+              <div className="flex items-center justify-between text-xs font-extrabold text-[#5F2F48]">
+                <label htmlFor="common-mind-input">Kısa Cevabın</label>
+                <span className="font-scoreboard text-[11px] text-[#7D4B65]">
+                  {text.length}/60
+                </span>
+              </div>
               <input
+                id="common-mind-input"
                 type="text"
                 maxLength={60}
                 disabled={isAfk || isPaused}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'common-mind-error' : undefined}
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  if (error) setError(null);
+                }}
                 placeholder="Aklına ilk gelen kısa cevabı yaz..."
-                className="min-h-[52px] w-full rounded-xl border border-[#F8F5EE]/15 bg-[#08080A] px-4 text-base font-semibold text-[#F8F5EE] placeholder:text-[#9A958E] focus:border-[#C8FF00] focus:outline-none"
+                className="min-h-[52px] w-full rounded-2xl border-2 border-[#C91868]/20 bg-white px-4 text-base font-bold text-[#240B18] placeholder:text-[#7D4B65]/75 focus:border-[#C91868]"
               />
+              {error && (
+                <div
+                  id="common-mind-error"
+                  role="alert"
+                  className="flex items-center gap-2 rounded-2xl border border-[#C81E3D]/35 bg-[#FFF0F3] px-3 py-2 text-xs font-bold text-[#9F1239]"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{error}</span>
+                </div>
+              )}
               <button
                 type="submit"
-                disabled={submitting || !text.trim() || isAfk || isPaused}
-                className="min-h-[52px] w-full rounded-xl bg-[#C8FF00] px-5 text-sm font-extrabold uppercase tracking-wider text-[#08080A] transition hover:brightness-105 active:scale-[0.98] disabled:opacity-45"
+                disabled={submitting || isAfk || isPaused}
+                className="min-h-[52px] w-full rounded-2xl bg-[#C5DF3A] px-5 text-sm font-extrabold uppercase tracking-wider text-[#1A2603] shadow-sm transition hover:brightness-95 active:scale-[0.98] disabled:opacity-45"
               >
                 {submitting ? 'Gönderiliyor...' : 'Gizli Cevabı Gönder'}
               </button>
             </form>
           ) : (
-            <div className="rounded-xl border border-[#F8F5EE]/12 bg-[#111115] p-5 text-center">
-              <div className="text-sm font-extrabold text-[#F4C95D]">
+            <div className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-5 text-center">
+              <div className="text-sm font-extrabold text-[#C91868]">
                 {state.myAnswerStatus === 'pending-mod' && 'Cevabın Ece’nin ön-onayında...'}
                 {state.myAnswerStatus === 'approved' && 'Cevabın kilitlendi!'}
                 {state.myAnswerStatus === 'rejected' && 'Cevabın moderatör tarafından reddedildi.'}
               </div>
               {state.myAnswerText && (
-                <p className="mt-2 text-base font-medium text-[#F8F5EE]">
-                  Cevabın: <strong className="text-[#C8FF00]">{state.myAnswerText}</strong>
+                <p className="mt-2 text-base font-bold text-[#240B18]">
+                  Cevabın: <strong className="text-[#C91868]">{state.myAnswerText}</strong>
                 </p>
               )}
-              <p className="font-scoreboard mt-2.5 text-xs text-[#B8B4AC]">
+              <p className="font-scoreboard mt-2.5 text-xs font-bold text-[#5F2F48]">
                 {state.submittedPlayerIds.length} kişi cevapladı
                 {state.pendingModerationCount > 0 && ` • Onay bekleyen: ${state.pendingModerationCount}`}
               </p>
@@ -142,78 +178,101 @@ export function CommonMindView({
       {(state.phase === 'review' || state.phase === 'reveal' || state.phase === 'finished') && (
         <div className="space-y-3">
           {state.phase === 'review' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F4C95D]/40 bg-[#F4C95D]/10 p-3.5 text-xs font-bold text-[#F4C95D]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#9FB922] bg-[#ECF5B8] p-3.5 text-xs font-extrabold text-[#1A2603]">
               <span>
                 {isMod
                   ? mergeSourceId
-                    ? 'Şimdi birleştirmek istediğin hedef cevaba dokun!'
+                    ? 'Hedef cevaba dokunarak birleştir (veya iptal et).'
                     : 'Aynı anlama gelen 2 cevaba sırayla dokunup Birleştir veya Sonuçları Aç'
                   : 'Ece benzer cevapları inceliyor ve birleştiriyor...'}
               </span>
               {isMod && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playChime();
-                    void onModAction({ kind: 'common-mind:finalize', roundId: state.roundId });
-                  }}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#22E58B] px-3.5 text-xs font-extrabold uppercase text-[#08080A] transition active:scale-95"
-                >
-                  <Check className="h-4 w-4" /> Sonuçları Aç
-                </button>
+                <div className="flex items-center gap-2">
+                  {mergeSourceId && (
+                    <button
+                      type="button"
+                      onClick={() => setMergeSourceId(null)}
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#1A2603]/25 bg-white px-3 text-xs font-extrabold text-[#240B18]"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" /> Seçimi İptal Et
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playChime();
+                      void onModAction({ kind: 'common-mind:finalize', roundId: state.roundId });
+                    }}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#0C7A4D] px-3.5 text-xs font-extrabold uppercase text-white transition active:scale-95"
+                  >
+                    <Check className="h-4 w-4" aria-hidden="true" /> Sonuçları Aç
+                  </button>
+                </div>
               )}
             </div>
           )}
 
           {state.groups.length === 0 ? (
-            <div className="rounded-xl border border-[#F8F5EE]/10 bg-[#111115] p-5 text-center text-sm text-[#B8B4AC]">
+            <div className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-5 text-center text-sm font-semibold text-[#5F2F48]">
               Bu turda onaylanmış cevap bulunamadı.
             </div>
           ) : (
             <div className="space-y-2.5">
               {state.groups.map((grp) => {
                 const isSelectedSource = mergeSourceId === grp.groupId;
-                return (
-                  <button
-                    key={grp.groupId}
-                    type="button"
-                    disabled={!isMod || state.phase !== 'review'}
-                    onClick={() => handleGroupClickForMerge(grp.groupId)}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl border p-4 text-left transition active:scale-[0.98] ${
-                      grp.isWinningGroup
-                        ? 'border-[#22E58B] bg-[#22E58B]/14'
-                        : isSelectedSource
-                          ? 'border-[#F4C95D] bg-[#F4C95D]/14'
-                          : 'border-[#F8F5EE]/12 bg-[#111115]'
-                    } ${isMod && state.phase === 'review' ? 'cursor-pointer hover:border-[#F4C95D]' : 'cursor-default'}`}
-                  >
+                const canMerge = isMod && state.phase === 'review';
+                const cardClass = `flex w-full items-center justify-between gap-3 rounded-2xl border-2 p-4 text-left transition ${
+                  grp.isWinningGroup
+                    ? 'border-[#0C7A4D] bg-[#D8F8EA]'
+                    : isSelectedSource
+                      ? 'border-[#C91868] bg-[#FCE9F2]'
+                      : 'border-[#C91868]/15 bg-white'
+                } ${canMerge ? 'cursor-pointer hover:border-[#C91868] active:scale-[0.98]' : ''}`;
+
+                const inner = (
+                  <>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-display text-lg font-extrabold text-[#F8F5EE]">
+                        <span className="font-display text-lg font-extrabold text-[#240B18]">
                           {grp.displayText}
                         </span>
-                        {isMod && state.phase === 'review' && (
-                          <Merge className="h-4 w-4 text-[#F4C95D]" />
+                        {canMerge && (
+                          <Merge className="h-4 w-4 text-[#C91868]" aria-hidden="true" />
                         )}
                       </div>
                       {grp.playerNicknames.length > 0 && (
-                        <p className="mt-1 text-xs text-[#B8B4AC]">
+                        <p className="mt-1 text-xs font-semibold text-[#5F2F48]">
                           {grp.playerNicknames.join(', ')}
                         </p>
                       )}
                     </div>
 
                     <div className="shrink-0 text-right">
-                      <div className="font-scoreboard text-lg font-extrabold text-[#F4C95D]">
+                      <div className="font-scoreboard text-lg font-extrabold text-[#C91868]">
                         {grp.count} kişi
                       </div>
                       {state.phase === 'reveal' && (
-                        <div className="font-scoreboard text-xs font-bold text-[#22E58B]">
+                        <div className="font-scoreboard text-xs font-extrabold text-[#0C7A4D]">
                           +{grp.pointsEach}p
                         </div>
                       )}
                     </div>
+                  </>
+                );
+
+                return canMerge ? (
+                  <button
+                    key={grp.groupId}
+                    type="button"
+                    onClick={() => handleGroupClickForMerge(grp.groupId)}
+                    className={cardClass}
+                  >
+                    {inner}
                   </button>
+                ) : (
+                  <div key={grp.groupId} className={cardClass}>
+                    {inner}
+                  </div>
                 );
               })}
             </div>

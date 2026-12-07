@@ -11,17 +11,17 @@ interface VipAvatarBadgeProps {
 }
 
 const VIP_TONES = [
-  { bg: '#261F10', border: '#F4C95D', text: '#F4C95D' },
-  { bg: '#1B2210', border: '#C8FF00', text: '#C8FF00' },
-  { bg: '#1A1C22', border: '#E6E2D8', text: '#F8F5EE' },
-  { bg: '#23161A', border: '#FF6B84', text: '#FF9CAE' },
-  { bg: '#12221D', border: '#22E58B', text: '#22E58B' },
-  { bg: '#221B14', border: '#E59F52', text: '#F7C286' },
+  { bg: '#FDE2EE', border: '#C91868', text: '#8E0E48' },
+  { bg: '#ECF5B8', border: '#87A110', text: '#243302' },
+  { bg: '#EAEFF6', border: '#7B8CA3', text: '#1E293B' },
+  { bg: '#FFE8D1', border: '#C25E00', text: '#5C2B00' },
+  { bg: '#DCF8EC', border: '#0C7A4D', text: '#06472C' },
+  { bg: '#F5E4FA', border: '#8B3AA3', text: '#4B165C' },
 ];
 
 function getInitials(name: string): string {
   const clean = name.trim();
-  if (!clean) return 'VP';
+  if (!clean) return 'TP';
   const parts = clean.split(/\s+/).filter(Boolean);
   const first = parts[0]?.[0] ?? '';
   const second = parts[1]?.[0] ?? '';
@@ -40,7 +40,7 @@ function getToneIndex(name: string): number {
 }
 
 /**
- * Her oyuncu için isminin baş harflerinden oluşan özgün renkli & geometrik VIP Sahne Kartı (Avatar Rozeti).
+ * Her oyuncu için baş harflerinden oluşan tatlı Toz Pembe VIP Rozeti.
  */
 export function VipAvatarBadge({
   nickname,
@@ -50,7 +50,7 @@ export function VipAvatarBadge({
   isConnected = true,
   size = 'md',
 }: VipAvatarBadgeProps) {
-  const defaultTone = { bg: '#261F10', border: '#F4C95D', text: '#F4C95D' };
+  const defaultTone = { bg: '#FDE2EE', border: '#C91868', text: '#8E0E48' };
   const tone =
     (isModeratorPlayer ? VIP_TONES[0] : VIP_TONES[getToneIndex(nickname)]) ?? defaultTone;
   const initials = getInitials(nickname);
@@ -58,42 +58,41 @@ export function VipAvatarBadge({
 
   const sizeClasses =
     size === 'sm'
-      ? 'h-8 w-8 rounded-lg text-[11px]'
+      ? 'h-8 w-8 rounded-xl text-[11px]'
       : size === 'lg'
-        ? 'h-12 w-12 rounded-xl text-base'
+        ? 'h-12 w-12 rounded-2xl text-base'
         : 'h-9 w-9 rounded-xl text-xs';
 
   return (
     <div className="relative inline-flex shrink-0 items-center">
       <div
-        className={`relative flex items-center justify-center overflow-hidden font-display font-extrabold tracking-tight ${sizeClasses} ${
+        className={`relative flex items-center justify-center overflow-hidden font-display font-extrabold tracking-tight shadow-sm ${sizeClasses} ${
           !isConnected ? 'opacity-45 grayscale' : isAfk ? 'opacity-65' : ''
         }`}
         style={{
           backgroundColor: tone.bg,
           color: tone.text,
-          border: `1.5px solid ${isMe ? '#C8FF00' : tone.border}`,
+          border: `2px solid ${isMe ? '#C91868' : tone.border}`,
         }}
       >
-        {/* Geometrik VIP bilet aksanı */}
         {shapeVariant === 0 && (
           <span
             aria-hidden="true"
-            className="absolute -right-2 -top-2 h-4 w-4 rotate-45 opacity-30"
+            className="absolute -right-2 -top-2 h-4 w-4 rotate-45 opacity-35"
             style={{ backgroundColor: tone.border }}
           />
         )}
         {shapeVariant === 1 && (
           <span
             aria-hidden="true"
-            className="absolute -bottom-2 -left-2 h-4 w-4 rounded-full opacity-25"
+            className="absolute -bottom-2 -left-2 h-4 w-4 rounded-full opacity-30"
             style={{ backgroundColor: tone.border }}
           />
         )}
         {shapeVariant === 2 && (
           <span
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-[2px] opacity-55"
+            className="absolute inset-x-0 top-0 h-[3px] opacity-55"
             style={{ backgroundColor: tone.border }}
           />
         )}
@@ -103,10 +102,10 @@ export function VipAvatarBadge({
 
       {isModeratorPlayer && (
         <span
-          title="Ece — Sahne Moderatörü"
-          className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#F4C95D] text-[#08080A] shadow"
+          title="Ece — Sahne Sunucusu"
+          className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-white bg-[#F5C43D] text-[#240B18] shadow"
         >
-          <Crown className="h-2.5 w-2.5" strokeWidth={2.6} />
+          <Crown className="h-2.5 w-2.5" strokeWidth={2.6} aria-hidden="true" />
         </span>
       )}
     </div>

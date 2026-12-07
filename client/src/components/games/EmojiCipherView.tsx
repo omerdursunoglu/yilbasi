@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, Delete, Send, SmilePlus } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Delete, Send, SmilePlus } from 'lucide-react';
 import {
   CURATED_EMOJI_KEYBOARD,
   type ActionAck,
@@ -31,11 +31,13 @@ export function EmojiCipherView({
     CURATED_EMOJI_KEYBOARD[0]?.id ?? 'party'
   );
   const [guess, setGuess] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     setSelectedEmojis([]);
     setGuess('');
+    setError(null);
   }, [state.roundId]);
 
   const isNarrator = myPlayerId !== null && myPlayerId === state.narratorId;
@@ -46,6 +48,11 @@ export function EmojiCipherView({
     if (selectedEmojis.length >= 5) return;
     soundEngine.playPop();
     setSelectedEmojis((prev) => [...prev, emoji]);
+  };
+
+  const removeSlotAt = (idx: number) => {
+    soundEngine.playPop();
+    setSelectedEmojis((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const handleSendEmojis = async () => {
@@ -66,28 +73,42 @@ export function EmojiCipherView({
 
   const handleSendGuess = async (e: FormEvent) => {
     e.preventDefault();
-    if (!guess.trim()) return;
+    setError(null);
+    const trimmed = guess.trim();
+    if (!trimmed) {
+      setError('Lütfen bir tahmin yaz.');
+      return;
+    }
     soundEngine.playPop();
     setSubmitting(true);
     const res = await onAction({
       kind: 'emoji-cipher:guess',
       roundId: state.roundId,
-      text: guess.trim(),
+      text: trimmed,
     });
     setSubmitting(false);
-    if (res.ok) setGuess('');
+    if (res.ok) {
+      setGuess('');
+    } else if (res.message) {
+      setError(res.message);
+    }
   };
 
   return (
-    <div className="vip-stage-card space-y-6 rounded-2xl p-5 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F8F5EE]/10 pb-3.5">
-        <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#22E58B]">
-          <SmilePlus className="h-4 w-4" />
-          <span>Emoji Şifresi • {state.categoryLabel}</span>
+    <div className="pink-stage-card space-y-6 rounded-3xl p-5 sm:p-8">
+      <div className="space-y-1.5 border-b border-[#C91868]/12 pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#0C7A4D]">
+            <SmilePlus className="h-4 w-4" aria-hidden="true" />
+            <span>Emoji Şifresi • {state.categoryLabel}</span>
+          </div>
+          <span className="font-scoreboard rounded-xl bg-[#FDF0F6] px-2.5 py-1 text-xs font-extrabold text-[#5F2F48]">
+            Tur {state.roundNumber} / {state.totalRounds}
+          </span>
         </div>
-        <span className="font-scoreboard rounded-lg border border-[#F8F5EE]/10 bg-[#111115] px-2.5 py-1 text-xs font-bold text-[#B8B4AC]">
-          Tur {state.roundNumber} / {state.totalRounds}
-        </span>
+        <p className="text-xs font-semibold text-[#7D4B65]">
+          Anlatıcı en fazla 5 emoji seçer; ilk doğru bilen en yüksek puanı alır.
+        </p>
       </div>
 
       <RoundTimerBar
@@ -97,56 +118,58 @@ export function EmojiCipherView({
         isPaused={isPaused}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F8F5EE]/10 bg-[#111115] px-4 py-3 text-sm">
-        <span className="text-[#B8B4AC]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] px-4 py-3 text-sm">
+        <span className="font-semibold text-[#5F2F48]">
           Sahne Anlatıcısı:{' '}
-          <strong className="text-[#F4C95D]">{state.narratorNickname}</strong>
+          <strong className="text-[#C91868]">{state.narratorNickname}</strong>
         </span>
         {isNarrator && (
-          <span className="rounded-lg bg-[#C8FF00] px-2.5 py-0.5 text-xs font-extrabold uppercase text-[#08080A]">
+          <span className="rounded-xl bg-[#C5DF3A] px-3 py-0.5 text-xs font-extrabold uppercase text-[#1A2603]">
             Sıra Sende
           </span>
         )}
       </div>
 
-      {/* Anlatıcı için gizli hedef */}
       {isNarrator && state.secretTargetForNarrator && (
-        <div className="rounded-xl border border-[#F4C95D]/45 bg-[#111115] p-5 text-center">
-          <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#F4C95D]">
+        <div className="rounded-2xl border-2 border-[#C91868]/25 bg-[#FCE9F2] p-5 text-center">
+          <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#C91868]">
             Sadece Senin Gördüğün Gizli Hedef
           </div>
-          <div className="font-display mt-1.5 text-2xl font-extrabold text-[#F8F5EE] sm:text-3xl">
+          <div className="font-display mt-1.5 text-2xl font-extrabold text-[#240B18] sm:text-3xl">
             {state.secretTargetForNarrator.title}
           </div>
-          <p className="mt-1.5 text-xs text-[#B8B4AC]">
+          <p className="mt-1.5 text-xs font-bold text-[#5F2F48]">
             İpucu: {state.secretTargetForNarrator.hint}
           </p>
         </div>
       )}
 
-      {/* Faz 1: Özel Tasarlanmış Büyük Emoji Seçici Izgarası */}
       {state.phase === 'narrator-picking' &&
         (isNarrator ? (
           <div className="space-y-4">
-            {/* Seçilen Emoji Yuvaları (5 Slot) */}
-            <div className="flex min-h-[76px] items-center justify-between gap-2 rounded-xl border border-[#F4C95D]/35 bg-[#08080A] px-3 py-2.5">
+            <div className="flex min-h-[76px] items-center justify-between gap-2 rounded-2xl border-2 border-[#C91868]/25 bg-white px-3 py-2.5">
               <div className="grid flex-1 grid-cols-5 gap-2">
                 {[0, 1, 2, 3, 4].map((slotIdx) => {
                   const emoji = selectedEmojis[slotIdx];
-                  return (
+                  return emoji ? (
+                    <button
+                      key={slotIdx}
+                      type="button"
+                      onClick={() => removeSlotAt(slotIdx)}
+                      aria-label={`${emoji} emojisini çıkar`}
+                      title="Çıkarmak için dokun"
+                      className="flex h-13 items-center justify-center rounded-xl border-2 border-[#C91868]/45 bg-[#FCE9F2] text-3xl transition hover:border-[#C81E3D] active:scale-95"
+                    >
+                      {emoji}
+                    </button>
+                  ) : (
                     <div
                       key={slotIdx}
-                      className={`flex h-13 items-center justify-center rounded-xl border text-3xl transition ${
-                        emoji
-                          ? 'border-[#C8FF00]/55 bg-[#18181F]'
-                          : 'border-dashed border-[#F8F5EE]/15 bg-[#111115]'
-                      }`}
+                      className="flex h-13 items-center justify-center rounded-xl border-2 border-dashed border-[#C91868]/20 bg-[#FFF9FC]"
                     >
-                      {emoji ?? (
-                        <span className="font-scoreboard text-xs font-bold text-[#9A958E]">
-                          {slotIdx + 1}
-                        </span>
-                      )}
+                      <span className="font-scoreboard text-xs font-extrabold text-[#7D4B65]">
+                        {slotIdx + 1}
+                      </span>
                     </div>
                   );
                 })}
@@ -157,29 +180,37 @@ export function EmojiCipherView({
                   soundEngine.playPop();
                   setSelectedEmojis((prev) => prev.slice(0, -1));
                 }}
-                className="flex min-h-[52px] min-w-[52px] items-center justify-center rounded-xl border border-[#F8F5EE]/12 bg-[#18181F] text-[#F8F5EE] transition hover:border-[#FF2E54]/60 hover:text-[#FF2E54] active:scale-95"
+                disabled={selectedEmojis.length === 0}
+                className="flex min-h-[52px] min-w-[52px] items-center justify-center rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] text-[#240B18] transition hover:border-[#C81E3D] hover:text-[#C81E3D] active:scale-95 disabled:opacity-35"
                 aria-label="Son emojiyi sil"
               >
-                <Delete className="h-5 w-5" />
+                <Delete className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Kategori Sekmeleri */}
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {selectedEmojis.length >= 5 && (
+              <p className="text-center text-xs font-extrabold text-[#C91868]">
+                5/5 emoji seçildi — değiştirmek için yukarıdaki emojiye dokunabilirsin.
+              </p>
+            )}
+
+            <div role="tablist" aria-label="Emoji kategorileri" className="flex gap-2 overflow-x-auto pb-1">
               {CURATED_EMOJI_KEYBOARD.map((cat) => {
                 const active = cat.id === currentCat?.id;
                 return (
                   <button
                     key={cat.id}
                     type="button"
+                    role="tab"
+                    aria-selected={active}
                     onClick={() => {
                       soundEngine.playPop();
                       setActiveCategoryId(cat.id);
                     }}
-                    className={`min-h-[38px] shrink-0 rounded-lg border px-3 text-xs font-extrabold transition ${
+                    className={`min-h-[44px] shrink-0 rounded-xl border px-3.5 text-xs font-extrabold transition ${
                       active
-                        ? 'border-[#F4C95D] bg-[#F4C95D] text-[#08080A]'
-                        : 'border-[#F8F5EE]/12 bg-[#111115] text-[#B8B4AC] hover:text-[#F8F5EE]'
+                        ? 'border-[#C91868] bg-[#C91868] text-white'
+                        : 'border-[#C91868]/15 bg-[#FDF0F6] text-[#5F2F48] hover:text-[#240B18]'
                     }`}
                   >
                     {cat.label}
@@ -188,16 +219,16 @@ export function EmojiCipherView({
               })}
             </div>
 
-            {/* Büyük Dokunsal Emoji Izgarası */}
             {currentCat && (
-              <div className="grid grid-cols-4 gap-2 rounded-xl border border-[#F8F5EE]/10 bg-[#111115] p-3 sm:grid-cols-8">
+              <div className="grid grid-cols-4 gap-2 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-3 sm:grid-cols-8">
                 {currentCat.emojis.map((em) => (
                   <button
                     key={em}
                     type="button"
+                    aria-label={`Emoji ekle ${em}`}
                     onClick={() => toggleEmoji(em)}
                     disabled={selectedEmojis.length >= 5}
-                    className="flex h-13 w-full items-center justify-center rounded-xl border border-[#F8F5EE]/10 bg-[#18181F] text-3xl transition hover:border-[#F4C95D] hover:bg-[#22222B] active:scale-90 disabled:opacity-35"
+                    className="flex h-13 w-full items-center justify-center rounded-xl border border-[#C91868]/15 bg-white text-3xl transition hover:border-[#C91868] hover:bg-[#FCE9F2] active:scale-90 disabled:opacity-35"
                   >
                     {em}
                   </button>
@@ -209,24 +240,23 @@ export function EmojiCipherView({
               type="button"
               disabled={selectedEmojis.length === 0 || submitting}
               onClick={() => void handleSendEmojis()}
-              className="min-h-[52px] w-full rounded-xl bg-[#22E58B] px-5 text-sm font-extrabold uppercase tracking-wider text-[#08080A] transition hover:brightness-105 active:scale-[0.98] disabled:opacity-45"
+              className="min-h-[52px] w-full rounded-2xl bg-[#0C7A4D] px-5 text-sm font-extrabold uppercase tracking-wider text-white shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-45"
             >
               Emojileri Yayınla ({selectedEmojis.length}/5)
             </button>
           </div>
         ) : (
-          <div className="rounded-xl border border-[#F8F5EE]/10 bg-[#111115] p-7 text-center text-base font-semibold text-[#B8B4AC]">
-            <strong className="text-[#F4C95D]">{state.narratorNickname}</strong> şu an gizli cevabı
+          <div className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-7 text-center text-base font-bold text-[#5F2F48]">
+            <strong className="text-[#C91868]">{state.narratorNickname}</strong> şu an gizli cevabı
             anlatacak emojileri seçiyor...
           </div>
         ))}
 
-      {/* Sahneye Yansıyan Dev Emoji Vitrini */}
       {state.emojis.length > 0 && (
-        <div className="rounded-2xl border border-[#22E58B]/40 bg-[#111115] py-7 text-center">
+        <div className="rounded-2xl border-2 border-[#0C7A4D]/35 bg-[#E6FAF1] py-7 text-center">
           <div className="flex flex-wrap items-center justify-center gap-4 text-5xl sm:gap-5 sm:text-6xl">
             {state.emojis.map((em, idx) => (
-              <span key={idx} className="drop-shadow-[0_6px_14px_rgba(0,0,0,0.6)]">
+              <span key={idx} className="drop-shadow-sm">
                 {em}
               </span>
             ))}
@@ -234,44 +264,67 @@ export function EmojiCipherView({
         </div>
       )}
 
-      {/* Faz 2: Tahmin Kutusu */}
       {state.phase === 'guessing' &&
         !isNarrator &&
         (state.mySolved ? (
-          <div className="flex items-center justify-center gap-2 rounded-xl border border-[#22E58B]/45 bg-[#22E58B]/14 p-4 text-sm font-extrabold text-[#22E58B]">
-            <CheckCircle2 className="h-5 w-5" /> Tebrikler, doğru tahmin ettin!
+          <div className="flex items-center justify-center gap-2 rounded-2xl border-2 border-[#0C7A4D]/35 bg-[#D8F8EA] p-4 text-sm font-extrabold text-[#06472C]">
+            <CheckCircle2 className="h-5 w-5" aria-hidden="true" /> Tebrikler, doğru tahmin ettin!
           </div>
         ) : (
-          <form onSubmit={handleSendGuess} className="flex gap-2">
-            <input
-              type="text"
-              maxLength={80}
-              disabled={isAfk || isPaused}
-              value={guess}
-              onChange={(e) => setGuess(e.target.value)}
-              placeholder="Tahminini yaz (örn: Evde Tek Başına)..."
-              className="min-h-[52px] flex-1 rounded-xl border border-[#F8F5EE]/15 bg-[#08080A] px-4 text-base font-semibold text-[#F8F5EE] placeholder:text-[#9A958E] focus:border-[#22E58B] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={submitting || !guess.trim() || isAfk || isPaused}
-              aria-label="Tahmin Gönder"
-              className="flex min-h-[52px] min-w-[56px] items-center justify-center rounded-xl bg-[#22E58B] px-4 font-extrabold text-[#08080A] transition active:scale-95 disabled:opacity-45"
-            >
-              <Send className="h-5 w-5" />
-            </button>
+          <form onSubmit={handleSendGuess} noValidate className="space-y-2">
+            <div className="flex items-center justify-between text-xs font-extrabold text-[#5F2F48]">
+              <label htmlFor="emoji-guess-input">Tahminin</label>
+              <span className="font-scoreboard text-[11px] text-[#7D4B65]">
+                {guess.length}/80
+              </span>
+            </div>
+            <div className="flex gap-2">
+              <input
+                id="emoji-guess-input"
+                type="text"
+                maxLength={80}
+                disabled={isAfk || isPaused}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'emoji-guess-error' : undefined}
+                value={guess}
+                onChange={(e) => {
+                  setGuess(e.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder="Tahminini yaz (örn: Evde Tek Başına)..."
+                className="min-h-[52px] flex-1 rounded-2xl border-2 border-[#C91868]/20 bg-white px-4 text-base font-bold text-[#240B18] placeholder:text-[#7D4B65]/75 focus:border-[#0C7A4D]"
+              />
+              <button
+                type="submit"
+                disabled={submitting || isAfk || isPaused}
+                aria-label="Tahmin Gönder"
+                className="flex min-h-[52px] min-w-[56px] items-center justify-center rounded-2xl bg-[#0C7A4D] px-4 font-extrabold text-white transition active:scale-95 disabled:opacity-45"
+              >
+                <Send className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            {error && (
+              <div
+                id="emoji-guess-error"
+                role="alert"
+                className="flex items-center gap-2 rounded-2xl border border-[#C81E3D]/35 bg-[#FFF0F3] px-3 py-2 text-xs font-bold text-[#9F1239]"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
           </form>
         ))}
 
       {state.recentGuesses.length > 0 && (
-        <div className="space-y-1.5 rounded-xl border border-[#F8F5EE]/10 bg-[#111115] p-3.5">
+        <div className="space-y-1.5 rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-3.5">
           {state.recentGuesses.slice(0, 5).map((g) => (
             <div key={g.id} className="flex items-center justify-between text-xs sm:text-sm">
               <span>
-                <strong className={g.isCorrect ? 'text-[#22E58B]' : 'text-[#F4C95D]'}>
+                <strong className={g.isCorrect ? 'text-[#0C7A4D]' : 'text-[#C91868]'}>
                   {g.nickname}:
                 </strong>{' '}
-                <span className={g.isCorrect ? 'font-bold text-[#22E58B]' : 'text-[#F8F5EE]/85'}>
+                <span className={g.isCorrect ? 'font-extrabold text-[#06472C]' : 'font-semibold text-[#240B18]'}>
                   {g.text}
                 </span>
               </span>
@@ -281,14 +334,14 @@ export function EmojiCipherView({
       )}
 
       {(state.phase === 'reveal' || state.phase === 'finished') && state.reveal && (
-        <div className="space-y-2 rounded-xl border border-[#F4C95D]/45 bg-[#111115] p-5 text-center">
-          <div className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#B8B4AC]">
+        <div className="space-y-2 rounded-2xl border-2 border-[#C91868]/25 bg-[#FCE9F2] p-5 text-center">
+          <div className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#5F2F48]">
             Doğru Cevap ({state.reveal.categoryLabel})
           </div>
-          <div className="font-display text-3xl font-extrabold text-[#F4C95D]">
+          <div className="font-display text-3xl font-extrabold text-[#C91868]">
             {state.reveal.title}
           </div>
-          <p className="font-scoreboard text-xs text-[#B8B4AC]">
+          <p className="font-scoreboard text-xs font-bold text-[#5F2F48]">
             Bilenler: {state.reveal.solvedBy.length} kişi • Anlatıcı bonusu: +{state.reveal.narratorPoints}p
           </p>
         </div>

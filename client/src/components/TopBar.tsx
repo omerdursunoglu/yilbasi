@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Crown, Lock, ShieldAlert, Volume2, VolumeX } from 'lucide-react';
+import { Crown, Eye, EyeOff, Heart, Lock, ShieldAlert, Volume2, VolumeX } from 'lucide-react';
 import { getCountdownBreakdown, type ModActionInput, type RoomPublicState } from '@yilbasi/shared';
 import { NumberTicker } from './ui/NumberTicker.js';
 import { soundEngine, useSoundMute } from '../lib/soundEngine.js';
@@ -11,6 +11,8 @@ interface TopBarProps {
   onOpenModLogin: () => void;
   onToggleModDrawer: () => void;
   modDrawerOpen: boolean;
+  cameraSafeMode: boolean;
+  onToggleCameraSafeMode: () => void;
   onModAction: (action: ModActionInput) => Promise<unknown>;
 }
 
@@ -25,19 +27,23 @@ function ScoreUnit({
 }) {
   return (
     <div
-      className={`flex min-w-[30px] flex-col items-center justify-center rounded-lg border px-1.5 py-0.5 sm:min-w-[38px] sm:px-2 sm:py-1 ${
+      className={`flex min-w-[24px] flex-col items-center justify-center rounded-lg border px-1 py-0.5 sm:min-w-[38px] sm:rounded-xl sm:px-2 sm:py-1 ${
         urgent
-          ? 'border-[#FF2E54]/65 bg-[#FF2E54]/15 text-[#FF2E54]'
-          : 'border-[#F8F5EE]/12 bg-[#18181F] text-[#F4C95D]'
+          ? 'border-[#C81E3D] bg-[#C81E3D] text-white'
+          : 'border-[#C91868]/18 bg-[#FFF9FC] text-[#240B18] shadow-xs'
       }`}
     >
       <NumberTicker
         value={value}
         padLength={2}
         mode="flip"
-        className="font-scoreboard text-xs font-extrabold leading-none sm:text-sm"
+        className="font-scoreboard text-[11px] font-extrabold leading-none sm:text-sm"
       />
-      <span className="mt-0.5 text-[8px] font-bold uppercase tracking-wider text-[#B8B4AC]">
+      <span
+        className={`mt-0.5 text-[7px] font-extrabold uppercase tracking-wider sm:text-[8px] ${
+          urgent ? 'text-white/90' : 'text-[#5F2F48]'
+        }`}
+      >
         {label}
       </span>
     </div>
@@ -48,20 +54,21 @@ export function TopBar({
   roomState,
   connected,
   serverNow,
+  onOpenModLogin,
   onToggleModDrawer,
   modDrawerOpen,
+  cameraSafeMode,
+  onToggleCameraSafeMode,
   onModAction,
 }: TopBarProps) {
   const [muted, toggleMute] = useSoundMute();
   const targetMs = roomState?.countdownTargetMs ?? Date.parse('2027-01-01T00:00:00+03:00');
   const cd = getCountdownBreakdown(serverNow, targetMs);
   const isMod = Boolean(roomState?.mod?.authenticated);
-  const pendingCount =
-    (roomState?.mod?.pendingQueue.length ?? 0) + (roomState?.mod?.waitingQueue.length ?? 0);
+  const waitingCount = roomState?.mod?.waitingQueue.length ?? 0;
   const isFinal5Sec = !cd.isNewYear && cd.totalRemainingMs <= 5000 && cd.totalRemainingMs > 0;
   const lastBeepSecRef = useRef<number | null>(null);
 
-  // Yılbaşı geri sayımı son 5 saniyede kalp atışı/tik sesi
   useEffect(() => {
     if (!isFinal5Sec) {
       lastBeepSecRef.current = null;
@@ -75,38 +82,46 @@ export function TopBar({
   }, [isFinal5Sec, cd.totalRemainingMs]);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#F8F5EE]/10 bg-[#08080A]/88 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 w-full border-b border-[#C91868]/15 bg-[#FFF9FC]/92 shadow-[0_8px_24px_-16px_rgba(168,36,98,0.22)] backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2.5 py-2 sm:px-5 sm:py-2.5">
-        {/* SOL: Tipografik 2027 × MANIFEST Logosu + Canlı Oyuncu Sayacı */}
+        {/* SOL: Tatlı Toz Pembe × 2027 Logosu + Canlı Oyuncu Sayacı */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <div className="flex flex-col leading-none">
-            <div className="flex items-center gap-1.5">
-              <span className="font-display whitespace-nowrap text-[11px] font-extrabold tracking-tight text-[#F8F5EE] sm:text-base">
-                2027 <span className="text-[#F4C95D]">×</span> MANIFEST
+            <div className="flex items-center gap-1">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap font-display text-[11px] font-extrabold tracking-tight text-[#240B18] sm:text-base">
+                <span className="hidden sm:inline">MANIFEST</span>
+                <Heart
+                  className="h-3.5 w-3.5 shrink-0 fill-[#EC5298] text-[#C91868]"
+                  aria-hidden="true"
+                />
+                <span className="text-[#C91868]">TOZ PEMBE</span>
               </span>
               {roomState?.roomLocked && (
                 <span
                   title="Oda Kilitli"
-                  className="inline-flex items-center rounded-md border border-[#F4C95D]/35 bg-[#F4C95D]/12 px-1 py-0.5 text-[9px] font-bold uppercase text-[#F4C95D]"
+                  className="inline-flex items-center rounded-md border border-[#C91868]/30 bg-[#FCE9F2] px-1 py-0.5 text-[9px] font-bold text-[#C91868]"
                 >
-                  <Lock className="h-2.5 w-2.5" />
+                  <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                 </span>
               )}
             </div>
-            <div className="mt-1 flex items-center gap-1.5 text-[10px] font-semibold sm:text-[11px]">
+            <div className="mt-1 flex items-center gap-1.5 text-[10px] font-bold sm:text-[11px]">
               <span
+                aria-hidden="true"
                 className={`h-2 w-2 shrink-0 rounded-full ${
                   connected
-                    ? 'bg-[#C8FF00] shadow-[0_0_8px_rgba(200,255,0,0.85)]'
-                    : 'bg-[#FF2E54] animate-pulse'
+                    ? 'bg-[#C5DF3A] ring-2 ring-[#5F7A04]/40'
+                    : 'bg-[#C81E3D] animate-pulse'
                 }`}
               />
-              <span className={connected ? 'text-[#F8F5EE]' : 'text-[#FF2E54]'}>
+              <span className={connected ? 'text-[#240B18]' : 'text-[#C81E3D]'}>
                 {connected ? (
                   <>
-                    <span className="font-scoreboard font-bold">{roomState?.players.length ?? 0}</span>{' '}
-                    <span className="hidden sm:inline text-[#B8B4AC]">Kişi Sahnede</span>
-                    <span className="sm:hidden text-[#B8B4AC]">Sahnede</span>
+                    <span className="font-scoreboard font-extrabold">
+                      {roomState?.players.length ?? 0}
+                    </span>{' '}
+                    <span className="hidden text-[#5F2F48] sm:inline">Kişi Sahnede</span>
+                    <span className="text-[#5F2F48] sm:hidden">Sahnede</span>
                   </>
                 ) : (
                   'Bağlanıyor'
@@ -116,23 +131,23 @@ export function TopBar({
           </div>
         </div>
 
-        {/* ORTA: Dijital Stadyum Skorbordu Estetiğinde 2027 GERİ SAYIMI */}
+        {/* ORTA: 2027 Geri Sayımı — Fıstık Yeşili / Porselen Stadyum Kutucukları */}
         <div
           aria-label="2027 Geri Sayımı"
-          className={`flex shrink-0 items-center gap-1 rounded-xl border px-1.5 py-1 sm:gap-1.5 sm:px-2.5 sm:py-1.5 ${
+          className={`flex shrink-0 items-center gap-1 rounded-2xl border px-1.5 py-1 sm:gap-1.5 sm:px-2.5 sm:py-1.5 ${
             isFinal5Sec
-              ? 'border-[#FF2E54]/60 bg-[#FF2E54]/10'
-              : 'border-[#F8F5EE]/10 bg-[#111115]'
+              ? 'border-[#C81E3D]/60 bg-[#FCE8EC]'
+              : 'border-[#C91868]/18 bg-[#FDF0F6]'
           }`}
         >
           {cd.isNewYear ? (
-            <span className="font-display px-2 py-0.5 text-xs font-extrabold tracking-tight text-[#F4C95D] sm:text-sm">
+            <span className="font-display px-2 py-0.5 text-xs font-extrabold text-[#C91868] sm:text-sm">
               00:00 — HOŞ GELDİN 2027
             </span>
           ) : (
             <>
-              <span className="hidden pr-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#B8B4AC] md:inline">
-                2027 GERİ SAYIMI
+              <span className="hidden rounded-lg bg-[#C5DF3A] px-2 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#1A2603] md:inline">
+                2027&apos;YE
               </span>
               {cd.days > 0 && <ScoreUnit value={cd.days} label="GÜN" urgent={isFinal5Sec} />}
               <ScoreUnit value={cd.hours} label="SA" urgent={isFinal5Sec} />
@@ -142,24 +157,65 @@ export function TopBar({
           )}
         </div>
 
-        {/* SAĞ: Ses Toggle + Moderatör Çekmecesi + Acil PANİK / TEMİZLE */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        {/* SAĞ: Ses Toggle + Yayıncı/Yönetim + Acil PANİK / TEMİZLE */}
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={() => toggleMute()}
             aria-label={muted ? 'Sesi Aç' : 'Sesi Kapat'}
+            aria-pressed={!muted}
             title={muted ? 'Sesi Aç' : 'Cihaz Sesini Kapat'}
-            className={`flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border transition active:scale-95 sm:min-h-[42px] sm:min-w-[42px] ${
+            className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border transition active:scale-95 ${
               muted
-                ? 'border-[#F8F5EE]/12 bg-[#111115] text-[#9A958E] hover:text-[#F8F5EE]'
-                : 'border-[#C8FF00]/35 bg-[#C8FF00]/10 text-[#C8FF00] hover:bg-[#C8FF00]/20'
+                ? 'border-[#C91868]/20 bg-[#FDF0F6] text-[#5F2F48] hover:text-[#240B18]'
+                : 'border-[#9FB922] bg-[#C5DF3A] text-[#1A2603] shadow-xs hover:brightness-105'
             }`}
           >
-            {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            {muted ? (
+              <VolumeX className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
 
-          {isMod && (
+          {!isMod ? (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playPop();
+                onOpenModLogin();
+              }}
+              aria-label="Yayıncı Girişi"
+              title="Yayıncı / Moderatör Girişi"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#C91868]/25 bg-[#FFF9FC] px-2.5 text-xs font-extrabold text-[#C91868] transition hover:border-[#C91868] hover:bg-[#FCE9F2] active:scale-95 sm:px-3"
+            >
+              <Crown className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden md:inline">Yayıncı</span>
+            </button>
+          ) : (
             <>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  onToggleCameraSafeMode();
+                }}
+                aria-label={cameraSafeMode ? 'Kamera Gizliliğini Kapat' : 'Kamera Gizliliğini Aç'}
+                aria-pressed={cameraSafeMode}
+                title="Kamera Modu: Onay bekleyen mesajları ekrandan gizle"
+                className={`hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border transition active:scale-95 sm:flex ${
+                  cameraSafeMode
+                    ? 'border-[#0C7A4D] bg-[#D8F8EA] text-[#06472C]'
+                    : 'border-[#C91868]/20 bg-[#FDF0F6] text-[#5F2F48] hover:text-[#240B18]'
+                }`}
+              >
+                {cameraSafeMode ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -167,17 +223,18 @@ export function TopBar({
                   onToggleModDrawer();
                 }}
                 aria-label="Moderatör Çekmecesi"
-                className={`relative inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 sm:min-h-[42px] sm:px-3 ${
+                aria-expanded={modDrawerOpen}
+                className={`relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition active:scale-95 sm:px-3 ${
                   modDrawerOpen
-                    ? 'border-[#F4C95D] bg-[#F4C95D] text-[#08080A]'
-                    : 'border-[#F4C95D]/35 bg-[#18181F] text-[#F4C95D] hover:border-[#F4C95D]/70'
+                    ? 'border-[#C91868] bg-[#C91868] text-white'
+                    : 'border-[#C91868]/30 bg-[#FCE9F2] text-[#C91868] hover:border-[#C91868]'
                 }`}
               >
-                <Crown className="h-4 w-4 shrink-0" />
+                <Crown className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="hidden md:inline">Yönetim</span>
-                {pendingCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#FF2E54] px-1 text-[10px] font-extrabold text-[#F8F5EE]">
-                    {pendingCount}
+                {waitingCount > 0 && (
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#C81E3D] px-1 text-[10px] font-extrabold text-white">
+                    {waitingCount}
                   </span>
                 )}
               </button>
@@ -190,11 +247,10 @@ export function TopBar({
                 }}
                 aria-label="Panik Ekranı Temizle"
                 title="Acil Durum: Tüm Ekranları Temizle"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#FF2E54] px-2.5 text-[11px] font-extrabold uppercase tracking-wide text-[#F8F5EE] shadow-[0_6px_20px_rgba(255,46,84,0.35)] transition hover:brightness-110 active:scale-95 sm:min-h-[42px] sm:px-3.5 sm:text-xs"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#C81E3D] px-2.5 text-[11px] font-extrabold uppercase tracking-wide text-white shadow-md transition hover:bg-[#A81631] active:scale-95 sm:px-3.5 sm:text-xs"
               >
-                <ShieldAlert className="h-4 w-4 shrink-0" />
+                <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">PANİK / TEMİZLE</span>
-                <span className="sm:hidden">PANİK</span>
               </button>
             </>
           )}

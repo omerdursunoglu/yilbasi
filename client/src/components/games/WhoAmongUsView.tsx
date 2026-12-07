@@ -1,6 +1,8 @@
-import { ScanEye } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ScanEye, Search } from 'lucide-react';
 import type { ActionAck, GameActionInput, WhoAmongUsPublicState } from '@yilbasi/shared';
 import { RoundTimerBar } from './RoundTimerBar.js';
+import { VipAvatarBadge } from '../ui/VipAvatarBadge.js';
 import { soundEngine } from '../../lib/soundEngine.js';
 
 interface Props {
@@ -13,17 +15,33 @@ interface Props {
 
 export function WhoAmongUsView({ state, serverNow, isPaused, isAfk, onAction }: Props) {
   const isReveal = state.phase === 'reveal' || state.phase === 'finished';
+  const [candSearch, setCandSearch] = useState('');
+
+  useEffect(() => {
+    setCandSearch('');
+  }, [state.roundId]);
+
+  const filteredCandidates = candSearch.trim()
+    ? state.candidates.filter((c) =>
+        c.nickname.toLocaleLowerCase('tr-TR').includes(candSearch.trim().toLocaleLowerCase('tr-TR'))
+      )
+    : state.candidates;
 
   return (
-    <div className="vip-stage-card space-y-6 rounded-2xl p-5 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F8F5EE]/10 pb-3.5">
-        <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#F4C95D]">
-          <ScanEye className="h-4 w-4" />
-          <span>Bizden Kim? • Canlı Oylama</span>
+    <div className="pink-stage-card space-y-6 rounded-3xl p-5 sm:p-8">
+      <div className="space-y-1.5 border-b border-[#C91868]/12 pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#9A4D00]">
+            <ScanEye className="h-4 w-4 text-[#C91868]" aria-hidden="true" />
+            <span>Bizden Kim? • Canlı Oylama</span>
+          </div>
+          <span className="font-scoreboard rounded-xl bg-[#FDF0F6] px-2.5 py-1 text-xs font-extrabold text-[#5F2F48]">
+            Soru {state.roundNumber} / {state.totalRounds}
+          </span>
         </div>
-        <span className="font-scoreboard rounded-lg border border-[#F8F5EE]/10 bg-[#111115] px-2.5 py-1 text-xs font-bold text-[#B8B4AC]">
-          Soru {state.roundNumber} / {state.totalRounds}
-        </span>
+        <p className="text-xs font-semibold text-[#7D4B65]">
+          Çoğunluğun seçtiği ismi yakala, puanları topla.
+        </p>
       </div>
 
       <RoundTimerBar
@@ -33,14 +51,33 @@ export function WhoAmongUsView({ state, serverNow, isPaused, isAfk, onAction }: 
         isPaused={isPaused}
       />
 
-      <h2 className="font-display text-2xl font-extrabold leading-tight text-[#F8F5EE] sm:text-3xl">
+      <h2 className="font-display text-2xl font-extrabold leading-snug text-[#240B18] sm:text-3xl">
         {state.prompt}
       </h2>
 
       {state.phase === 'voting' && (
         <div className="space-y-3">
+          {state.candidates.length > 9 && (
+            <div className="flex justify-end">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7D4B65]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  aria-label="Oyuncu ara"
+                  value={candSearch}
+                  onChange={(e) => setCandSearch(e.target.value)}
+                  placeholder="İsim ara..."
+                  className="min-h-[44px] w-48 rounded-xl border-2 border-[#C91868]/20 bg-white pl-8 pr-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65]"
+                />
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {state.candidates.map((cand) => {
+            {filteredCandidates.map((cand) => {
               const isMine = state.myVoteTargetId === cand.id;
               return (
                 <button
@@ -55,19 +92,20 @@ export function WhoAmongUsView({ state, serverNow, isPaused, isAfk, onAction }: 
                       candidateId: cand.id,
                     });
                   }}
-                  className={`min-h-[56px] rounded-xl border px-3 text-sm font-bold transition active:scale-[0.97] sm:text-base ${
+                  className={`flex min-h-[56px] items-center gap-2.5 rounded-2xl border-2 px-3 text-left text-sm font-extrabold transition active:scale-[0.97] sm:text-base ${
                     isMine
-                      ? 'border-[#C8FF00] bg-[#C8FF00]/16 text-[#C8FF00]'
-                      : 'border-[#F8F5EE]/12 bg-[#111115] text-[#F8F5EE] hover:border-[#F4C95D]/60 hover:bg-[#22222B]'
+                      ? 'border-[#C91868] bg-[#FCE9F2] text-[#C91868]'
+                      : 'border-[#C91868]/15 bg-white text-[#240B18] hover:border-[#C91868]/55 hover:bg-[#FFF5F9]'
                   } disabled:cursor-default`}
                 >
-                  {cand.nickname}
+                  <VipAvatarBadge nickname={cand.nickname} isMe={isMine} size="sm" />
+                  <span className="truncate">{cand.nickname}</span>
                 </button>
               );
             })}
           </div>
           {state.myVoteTargetId && (
-            <p className="text-center text-xs font-bold text-[#22E58B]">
+            <p className="text-center text-xs font-extrabold text-[#0C7A4D]">
               Oyun kaydedildi! ({state.votedPlayerIds.length} kişi oy verdi)
             </p>
           )}
@@ -75,38 +113,56 @@ export function WhoAmongUsView({ state, serverNow, isPaused, isAfk, onAction }: 
       )}
 
       {isReveal && state.reveal && (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {state.reveal.tally.map((item) => {
             const isWin = state.reveal!.winningCandidateIds.includes(item.candidateId);
             return (
               <div
                 key={item.candidateId}
-                className={`rounded-xl border p-4 ${
+                className={`rounded-2xl border-2 p-4 ${
                   isWin
-                    ? 'border-[#F4C95D] bg-[#F4C95D]/14'
-                    : 'border-[#F8F5EE]/10 bg-[#111115]'
+                    ? 'border-[#C91868] bg-[#FCE9F2]'
+                    : 'border-[#C91868]/15 bg-white'
                 }`}
               >
-                <div className="flex items-center justify-between text-sm font-bold sm:text-base">
-                  <span className="text-[#F8F5EE]">
-                    {item.nickname} {isWin && <span className="text-[#F4C95D]">★</span>}
+                <div className="flex items-center justify-between text-sm font-extrabold sm:text-base">
+                  <span className="text-[#240B18]">
+                    {item.nickname} {isWin && <span className="text-[#C91868]">★</span>}
                   </span>
-                  <span className="font-scoreboard text-[#F4C95D]">
+                  <span className="font-scoreboard text-[#C91868]">
                     {item.votes} oy ({item.percentage}%)
                   </span>
                 </div>
-                <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#08080A]">
+                <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#FDF0F6]">
                   <div
-                    className="h-full rounded-full transition-[width] duration-500"
+                    className="h-full w-full origin-left rounded-full transition-transform duration-500"
                     style={{
-                      width: `${item.percentage}%`,
-                      backgroundColor: isWin ? '#F4C95D' : '#C8FF00',
+                      transform: `scaleX(${Math.max(0, Math.min(1, item.percentage / 100))})`,
+                      backgroundColor: isWin ? '#C91868' : '#C5DF3A',
                     }}
                   />
                 </div>
               </div>
             );
           })}
+
+          {state.reveal.winners.length > 0 && (
+            <div className="rounded-2xl border border-[#0C7A4D]/35 bg-[#E6FAF1] p-3.5">
+              <div className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#06472C]">
+                Çoğunluğu Yakalayanlar
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {state.reveal.winners.map((w) => (
+                  <span
+                    key={w.playerId}
+                    className="rounded-xl border border-[#0C7A4D]/20 bg-white px-2.5 py-1 text-xs font-extrabold text-[#240B18]"
+                  >
+                    {w.nickname} <strong className="font-scoreboard text-[#0C7A4D]">+{w.points}p</strong>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

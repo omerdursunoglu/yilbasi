@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { Eye, Sparkles } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { AlertCircle, Eye, Search, Sparkles } from 'lucide-react';
 import type { ActionAck, GameActionInput, WhoManifestedPublicState } from '@yilbasi/shared';
 import { RoundTimerBar } from './RoundTimerBar.js';
+import { VipAvatarBadge } from '../ui/VipAvatarBadge.js';
 import { soundEngine } from '../../lib/soundEngine.js';
 
 interface Props {
@@ -14,37 +15,62 @@ interface Props {
 
 export function WhoManifestedView({ state, serverNow, isPaused, isAfk, onAction }: Props) {
   const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [candSearch, setCandSearch] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setCandSearch('');
+  }, [state.currentManifest?.manifestId]);
 
   const handleSubmitManifest = async (e: FormEvent) => {
     e.preventDefault();
-    if (text.trim().length < 2) return;
+    setError(null);
+    const trimmed = text.trim();
+    if (trimmed.length < 2) {
+      setError('Manifestin en az 2 karakter olmalıdır.');
+      return;
+    }
     soundEngine.playPop();
     setSubmitting(true);
     const res = await onAction({
       kind: 'who-manifested:submit',
       roundId: state.roundId,
-      text: text.trim(),
+      text: trimmed,
     });
     setSubmitting(false);
     if (res.ok) {
       soundEngine.playChime();
       setText('');
+    } else if (res.message) {
+      setError(res.message);
     }
   };
 
+  const candidates = state.currentManifest?.candidates ?? [];
+  const filteredCandidates = candSearch.trim()
+    ? candidates.filter((c) =>
+        c.nickname.toLocaleLowerCase('tr-TR').includes(candSearch.trim().toLocaleLowerCase('tr-TR'))
+      )
+    : candidates;
+
   return (
-    <div className="vip-stage-card space-y-6 rounded-2xl p-5 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F8F5EE]/10 pb-3.5">
-        <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#E6E2D8]">
-          <Sparkles className="h-4 w-4 text-[#F4C95D]" />
-          <span>Bunu Kim Manifestledi?</span>
+    <div className="pink-stage-card space-y-6 rounded-3xl p-5 sm:p-8">
+      <div className="space-y-1.5 border-b border-[#C91868]/12 pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#9F1254]">
+            <Sparkles className="h-4 w-4 text-[#C91868]" aria-hidden="true" />
+            <span>Bunu Kim Manifestledi?</span>
+          </div>
+          {state.currentManifest && (
+            <span className="font-scoreboard rounded-xl bg-[#FDF0F6] px-2.5 py-1 text-xs font-extrabold text-[#5F2F48]">
+              Manifest {state.currentManifest.index} / {state.currentManifest.total}
+            </span>
+          )}
         </div>
-        {state.currentManifest && (
-          <span className="font-scoreboard rounded-lg border border-[#F8F5EE]/10 bg-[#111115] px-2.5 py-1 text-xs font-bold text-[#B8B4AC]">
-            Manifest {state.currentManifest.index} / {state.currentManifest.total}
-          </span>
-        )}
+        <p className="text-xs font-semibold text-[#7D4B65]">
+          2027 dileğini anonim yaz; kimsenin yakalayamadığı dilek +120 gizem bonusu alır.
+        </p>
       </div>
 
       <RoundTimerBar
@@ -56,32 +82,54 @@ export function WhoManifestedView({ state, serverNow, isPaused, isAfk, onAction 
 
       {state.phase === 'collecting' && (
         <div className="space-y-4">
-          <h2 className="font-display text-2xl font-extrabold leading-tight text-[#F8F5EE] sm:text-3xl">
+          <h2 className="font-display text-2xl font-extrabold leading-snug text-[#240B18] sm:text-3xl">
             {state.prompt}
           </h2>
 
           {state.myManifestStatus === 'none' ? (
-            <form onSubmit={handleSubmitManifest} className="space-y-3">
+            <form onSubmit={handleSubmitManifest} noValidate className="space-y-3">
+              <div className="flex items-center justify-between text-xs font-extrabold text-[#5F2F48]">
+                <label htmlFor="manifest-textarea">Anonim 2027 Manifestin</label>
+                <span className="font-scoreboard text-[11px] text-[#7D4B65]">
+                  {text.length}/160
+                </span>
+              </div>
               <textarea
+                id="manifest-textarea"
                 rows={3}
                 maxLength={160}
                 disabled={isAfk || isPaused}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'manifest-error' : undefined}
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  if (error) setError(null);
+                }}
                 placeholder="2027 manifestini anonim olarak buraya yaz..."
-                className="w-full rounded-xl border border-[#F8F5EE]/15 bg-[#08080A] p-4 text-base text-[#F8F5EE] placeholder:text-[#9A958E] focus:border-[#F4C95D] focus:outline-none"
+                className="w-full rounded-2xl border-2 border-[#C91868]/20 bg-white p-4 text-base font-semibold text-[#240B18] placeholder:text-[#7D4B65]/75 focus:border-[#C91868]"
               />
+              {error && (
+                <div
+                  id="manifest-error"
+                  role="alert"
+                  className="flex items-center gap-2 rounded-2xl border border-[#C81E3D]/35 bg-[#FFF0F3] px-3 py-2 text-xs font-bold text-[#9F1239]"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{error}</span>
+                </div>
+              )}
               <button
                 type="submit"
-                disabled={submitting || text.trim().length < 2 || isAfk || isPaused}
-                className="min-h-[52px] w-full rounded-xl bg-[#F4C95D] px-5 text-sm font-extrabold uppercase tracking-wider text-[#08080A] transition hover:brightness-105 active:scale-[0.98] disabled:opacity-45"
+                disabled={submitting || isAfk || isPaused}
+                className="min-h-[52px] w-full rounded-2xl bg-[#C91868] px-5 text-sm font-extrabold uppercase tracking-wider text-white shadow-sm transition hover:bg-[#AD1258] active:scale-[0.98] disabled:opacity-45"
               >
                 {submitting ? 'Gönderiliyor...' : 'Anonim Manifesti Gönder'}
               </button>
             </form>
           ) : (
-            <div className="rounded-xl border border-[#F8F5EE]/12 bg-[#111115] p-5 text-center">
-              <div className="text-sm font-extrabold text-[#F4C95D]">
+            <div className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-5 text-center">
+              <div className="text-sm font-extrabold text-[#C91868]">
                 {state.myManifestStatus === 'pending-mod' &&
                   'Manifestin Ece’nin Güvenli Mod onayında...'}
                 {state.myManifestStatus === 'approved' && 'Manifestin onaylandı ve havuza girdi.'}
@@ -89,13 +137,14 @@ export function WhoManifestedView({ state, serverNow, isPaused, isAfk, onAction 
                   'Bu manifest moderatör tarafından reddedildi.'}
               </div>
               {state.myManifestText && (
-                <p className="mt-2.5 text-base font-medium italic text-[#F8F5EE]/90">
+                <p className="mt-2.5 text-base font-bold italic text-[#240B18]">
                   &ldquo;{state.myManifestText}&rdquo;
                 </p>
               )}
-              <p className="font-scoreboard mt-3 text-xs text-[#B8B4AC]">
+              <p className="font-scoreboard mt-3 text-xs font-bold text-[#5F2F48]">
                 Gönderen: {state.submittedPlayerIds.length} kişi
-                {state.pendingModerationCount > 0 && ` • Onay bekleyen: ${state.pendingModerationCount}`}
+                {state.pendingModerationCount > 0 &&
+                  ` • Onay bekleyen: ${state.pendingModerationCount}`}
               </p>
             </div>
           )}
@@ -104,22 +153,41 @@ export function WhoManifestedView({ state, serverNow, isPaused, isAfk, onAction 
 
       {(state.phase === 'guessing' || state.phase === 'reveal') && state.currentManifest && (
         <div className="space-y-5">
-          <div className="rounded-2xl border border-[#F4C95D]/45 bg-[#111115] p-6 text-center">
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#F4C95D]">
+          <div className="rounded-2xl border-2 border-[#C91868]/25 bg-[#FDF0F6] p-6 text-center">
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#C91868]">
               Anonim 2027 Manifesti
             </span>
-            <p className="font-display mt-3 text-2xl font-extrabold leading-snug text-[#F8F5EE] sm:text-3xl">
+            <p className="font-display mt-3 text-2xl font-extrabold leading-snug text-[#240B18] sm:text-3xl">
               &ldquo;{state.currentManifest.text}&rdquo;
             </p>
           </div>
 
           {state.phase === 'guessing' && (
             <>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#B8B4AC]">
-                Sence bunu odadaki kim yazdı?
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-[#5F2F48]">
+                  Sence bunu odadaki kim yazdı?
+                </p>
+                {candidates.length > 9 && (
+                  <div className="relative">
+                    <Search
+                      className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7D4B65]"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      aria-label="Aday filtrele"
+                      value={candSearch}
+                      onChange={(e) => setCandSearch(e.target.value)}
+                      placeholder="İsim ara..."
+                      className="min-h-[44px] w-44 rounded-xl border-2 border-[#C91868]/20 bg-white pl-8 pr-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65]"
+                    />
+                  </div>
+                )}
+              </div>
+
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {state.currentManifest.candidates.map((cand) => {
+                {filteredCandidates.map((cand) => {
                   const isMine = state.myVoteAuthorId === cand.id;
                   return (
                     <button
@@ -135,19 +203,20 @@ export function WhoManifestedView({ state, serverNow, isPaused, isAfk, onAction 
                           authorId: cand.id,
                         });
                       }}
-                      className={`min-h-[54px] rounded-xl border px-3 text-sm font-bold transition active:scale-[0.97] ${
+                      className={`flex min-h-[54px] items-center gap-2.5 rounded-2xl border-2 px-3 text-left text-sm font-extrabold transition active:scale-[0.97] ${
                         isMine
-                          ? 'border-[#C8FF00] bg-[#C8FF00]/16 text-[#C8FF00]'
-                          : 'border-[#F8F5EE]/12 bg-[#111115] text-[#F8F5EE] hover:border-[#F4C95D]/60 hover:bg-[#22222B]'
+                          ? 'border-[#C91868] bg-[#FCE9F2] text-[#C91868]'
+                          : 'border-[#C91868]/15 bg-white text-[#240B18] hover:border-[#C91868]/55 hover:bg-[#FFF5F9]'
                       } disabled:cursor-default`}
                     >
-                      {cand.nickname}
+                      <VipAvatarBadge nickname={cand.nickname} isMe={isMine} size="sm" />
+                      <span className="truncate">{cand.nickname}</span>
                     </button>
                   );
                 })}
               </div>
               {state.myVoteAuthorId && (
-                <p className="text-center text-xs font-bold text-[#22E58B]">
+                <p className="text-center text-xs font-extrabold text-[#0C7A4D]">
                   Tahminin kaydedildi! ({state.votedPlayerIds.length} kişi oy verdi)
                 </p>
               )}
@@ -155,21 +224,44 @@ export function WhoManifestedView({ state, serverNow, isPaused, isAfk, onAction 
           )}
 
           {state.phase === 'reveal' && state.reveal && (
-            <div className="space-y-2.5 rounded-xl border border-[#22E58B]/45 bg-[#22E58B]/10 p-5 text-center">
-              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#22E58B]">
-                <Eye className="h-4 w-4" /> Gerçek Sahibi Açıklandı
+            <div className="space-y-4">
+              <div className="space-y-2 rounded-2xl border-2 border-[#0C7A4D]/35 bg-[#E6FAF1] p-5 text-center">
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#06472C]">
+                  <Eye className="h-4 w-4" aria-hidden="true" /> Gerçek Sahibi Açıklandı
+                </div>
+                <div className="font-display text-3xl font-extrabold text-[#240B18]">
+                  {state.reveal.authorNickname}
+                </div>
+                {state.reveal.mysteryBonusAwarded ? (
+                  <p className="text-xs font-extrabold text-[#8C5A00]">
+                    Kimse yakalayamadı! {state.reveal.authorNickname} +120 Gizem Bonusu kaptı.
+                  </p>
+                ) : (
+                  <p className="text-xs font-bold text-[#06472C]">
+                    {state.reveal.correctGuesserIds.length} kişi doğru tahmin ederek +100 puan aldı.
+                  </p>
+                )}
               </div>
-              <div className="font-display text-3xl font-extrabold text-[#F8F5EE]">
-                {state.reveal.authorNickname}
-              </div>
-              {state.reveal.mysteryBonusAwarded ? (
-                <p className="text-xs font-extrabold text-[#F4C95D]">
-                  Kimse yakalayamadı! {state.reveal.authorNickname} +120 Gizem Bonusu kaptı.
-                </p>
-              ) : (
-                <p className="text-xs font-semibold text-[#F8F5EE]/90">
-                  {state.reveal.correctGuesserIds.length} kişi doğru tahmin ederek +100 puan aldı.
-                </p>
+
+              {state.reveal.voteBreakdown.length > 0 && (
+                <div className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-4">
+                  <div className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#5F2F48]">
+                    Tahmin Dağılımı
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {state.reveal.voteBreakdown.map((vb) => (
+                      <span
+                        key={vb.candidateId}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#C91868]/15 bg-white px-3 py-1.5 text-xs"
+                      >
+                        <span className="font-extrabold text-[#240B18]">{vb.candidateNickname}</span>
+                        <span className="font-scoreboard font-extrabold text-[#C91868]">
+                          {vb.count} oy
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           )}

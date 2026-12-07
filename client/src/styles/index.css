@@ -1,18 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --bg-obsidian: #08080A;
-  --surface-carbon: #111115;
-  --surface-stage: #18181F;
-  --surface-elevated: #22222B;
-  --ink-ivory: #F8F5EE;
-  --ink-stone: #B8B4AC;
-  --ink-muted: #9A958E;
-  --accent-champagne: #F4C95D;
-  --accent-chrome: #E6E2D8;
-  --accent-acid: #C8FF00;
-  --accent-ruby: #FF2E54;
-  --status-mint: #22E58B;
+  --bg-blush: #FCE9F2;
+  --bg-blush-deep: #F7D1E3;
+  --surface-porcelain: #FFF9FC;
+  --surface-candy: #FDF0F6;
+  --surface-chrome: #EEF2F7;
+  --ink-berry: #240B18;
+  --ink-plum: #5F2F48;
+  --ink-muted: #7D4B65;
+  --accent-bubblegum: #C91868;
+  --accent-pink-bright: #EC5298;
+  --accent-ipod-lime: #C5DF3A;
+  --accent-star-gold: #F5C43D;
+  --accent-ruby: #C81E3D;
+  --status-emerald: #0C7A4D;
 }
 
 @layer base {
@@ -22,28 +24,34 @@
     min-height: 100dvh;
     width: 100%;
     max-width: 100%;
-    overflow-x: hidden;
-    background-color: var(--bg-obsidian);
-    color: var(--ink-ivory);
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: clip;
+    background-color: var(--bg-blush);
+    color: var(--ink-berry);
+    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-tap-highlight-color: transparent;
-    caret-color: var(--accent-acid);
+    caret-color: var(--accent-bubblegum);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled) {
+    cursor: pointer;
   }
 
   ::selection {
-    background-color: rgba(200, 255, 0, 0.24);
-    color: #F8F5EE;
+    background-color: rgba(236, 82, 152, 0.25);
+    color: #240B18;
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent-acid);
+    outline: 2.5px solid var(--accent-bubblegum);
     outline-offset: 2px;
   }
 }
 
 .font-display {
-  font-family: 'Syne', 'Unbounded', 'Plus Jakarta Sans', sans-serif;
-  letter-spacing: -0.025em;
+  font-family: 'Outfit', 'Nunito', -apple-system, sans-serif;
+  letter-spacing: -0.015em;
 }
 
 .font-scoreboard {
@@ -51,38 +59,41 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* VIP Kulüp Yüzeyleri: Kamerada parlamayan mat obsidyen & dokulu karbon */
-.vip-surface {
-  background-color: #111115;
-  border: 1px solid rgba(248, 245, 238, 0.1);
+/* Toz Pembe Dreamhouse Yüzeyleri — Porselen Beyaz & Sıvı Krom Parlaklığı */
+.pink-card {
+  background-color: #FFF9FC;
+  border: 1.5px solid rgba(201, 24, 104, 0.16);
+  box-shadow: 0 14px 34px -16px rgba(154, 42, 96, 0.2);
 }
 
-.vip-stage-card {
-  background-color: #18181F;
-  border: 1px solid rgba(244, 201, 93, 0.28);
-  box-shadow: 0 22px 48px -18px rgba(0, 0, 0, 0.78);
+.pink-stage-card {
+  background-color: #FFF9FC;
+  border: 2px solid rgba(201, 24, 104, 0.28);
+  box-shadow:
+    0 20px 44px -18px rgba(168, 36, 98, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-.vip-chrome-sheen {
-  background: linear-gradient(135deg, rgba(248, 245, 238, 0.08) 0%, rgba(244, 201, 93, 0.04) 48%, rgba(248, 245, 238, 0.02) 100%);
+/* Fotoğraftaki şişme krom koltuktan ilhamlı Sıvı Krom şerit */
+.chrome-bar {
+  background: linear-gradient(135deg, #FFFFFF 0%, #E7ECF3 48%, #F8E5EE 100%);
+  border-bottom: 1.5px solid rgba(201, 24, 104, 0.14);
 }
 
-/* Canlı Arka Plan Huzme Animasyonları */
-@keyframes auroraDriftGold {
+/* Fotoğraftaki dev fıstık yeşili iPod yüzeyi */
+.ipod-lime-badge {
+  background-color: #C5DF3A;
+  color: #1A2603;
+  border: 1.5px solid #9FB922;
+}
+
+/* Yumuşak stüdyo arka plan hareketleri */
+@keyframes blushFloat {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(4%, 6%, 0) scale(1.08);
-  }
-}
-
-@keyframes auroraDriftAcid {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-5%, -4%, 0) scale(1.06);
+    transform: translate3d(3%, 4%, 0) scale(1.06);
   }
 }
 
@@ -95,18 +106,13 @@
   }
 }
 
-.aurora-beam-gold {
-  animation: auroraDriftGold 18s ease-in-out infinite;
+.blush-orb-1 {
+  animation: blushFloat 16s ease-in-out infinite;
   will-change: transform;
 }
 
-.aurora-beam-acid {
-  animation: auroraDriftAcid 22s ease-in-out infinite;
-  will-change: transform;
-}
-
-.aurora-beam-chrome {
-  animation: auroraDriftGold 26s ease-in-out infinite reverse;
+.blush-orb-2 {
+  animation: blushFloat 20s ease-in-out infinite reverse;
   will-change: transform;
 }
 
@@ -115,34 +121,34 @@
   will-change: transform;
 }
 
-/* İnce mikro nokta dokusu (SVG filtresi olmadan saf CSS) */
-.stage-grain-overlay {
-  opacity: 0.035;
-  background-image: radial-gradient(rgba(248, 245, 238, 0.85) 0.65px, transparent 0.65px);
-  background-size: 3px 3px;
+/* Peluş stüdyo mikro dokusu */
+.plush-dot-pattern {
+  opacity: 0.35;
+  background-image: radial-gradient(rgba(201, 24, 104, 0.14) 1px, transparent 1px);
+  background-size: 18px 18px;
 }
 
-/* TikTok WebView ve iOS Safari için ince scrollbar */
+/* İnce şeker pembe scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #08080A;
+  background: #FCE9F2;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(244, 201, 93, 0.35);
+  background: rgba(201, 24, 104, 0.32);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(244, 201, 93, 0.65);
+  background: rgba(201, 24, 104, 0.58);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aurora-beam-gold,
-  .aurora-beam-acid,
-  .aurora-beam-chrome,
-  .border-beam-spinner {
+  .blush-orb-1,
+  .blush-orb-2,
+  .border-beam-spinner,
+  .animate-pulse {
     animation: none !important;
   }
 }

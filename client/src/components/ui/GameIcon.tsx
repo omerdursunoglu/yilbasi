@@ -17,38 +17,38 @@ interface GameVisualMeta {
 
 export const STAGE_GAME_THEME: Record<GameId, GameVisualMeta> = {
   'manifest-arena': {
-    accent: '#F4C95D',
-    accentSoft: 'rgba(244, 201, 93, 0.14)',
+    accent: '#C91868',
+    accentSoft: 'rgba(201, 24, 104, 0.11)',
     tagline: 'Hız ve Pop Kültür Düellosu',
     formatLabel: '4 Şıklı Arena',
   },
   'who-manifested': {
-    accent: '#E6E2D8',
-    accentSoft: 'rgba(230, 226, 216, 0.12)',
+    accent: '#9F1254',
+    accentSoft: 'rgba(159, 18, 84, 0.1)',
     tagline: 'Anonim Dilekler & Gizem Avı',
     formatLabel: 'Gizli Tahmin',
   },
   'common-mind': {
-    accent: '#C8FF00',
-    accentSoft: 'rgba(200, 255, 0, 0.13)',
+    accent: '#4F6603',
+    accentSoft: 'rgba(197, 223, 58, 0.28)',
     tagline: 'Kalabalıkla Aynı Frekansı Yakala',
     formatLabel: 'Çoğunluk Oyunu',
   },
   'emoji-cipher': {
-    accent: '#22E58B',
-    accentSoft: 'rgba(34, 229, 139, 0.13)',
+    accent: '#0C7A4D',
+    accentSoft: 'rgba(12, 122, 77, 0.12)',
     tagline: 'En Fazla 5 Emojiyle Şifre Çöz',
     formatLabel: 'Görsel Şifre',
   },
   'who-among-us': {
-    accent: '#F4C95D',
-    accentSoft: 'rgba(244, 201, 93, 0.14)',
+    accent: '#9A4D00',
+    accentSoft: 'rgba(245, 196, 61, 0.24)',
     tagline: 'Canlı Grup Oylaması & İtiraf',
     formatLabel: 'Sahne Oylaması',
   },
   'midnight-panic': {
-    accent: '#FF2E54',
-    accentSoft: 'rgba(255, 46, 84, 0.14)',
+    accent: '#C81E3D',
+    accentSoft: 'rgba(200, 30, 61, 0.12)',
     tagline: 'Sıcak Patates Kelime Refleksi',
     formatLabel: 'Geri Sayım Bombası',
   },
@@ -65,16 +65,16 @@ export function GameIcon({
 }) {
   switch (gameId) {
     case 'manifest-arena':
-      return <Zap className={className} style={style} strokeWidth={1.9} />;
+      return <Zap className={className} style={style} strokeWidth={2} aria-hidden="true" />;
     case 'who-manifested':
-      return <Sparkles className={className} style={style} strokeWidth={1.9} />;
+      return <Sparkles className={className} style={style} strokeWidth={2} aria-hidden="true" />;
     case 'common-mind':
-      return <Layers className={className} style={style} strokeWidth={1.9} />;
+      return <Layers className={className} style={style} strokeWidth={2} aria-hidden="true" />;
     case 'emoji-cipher':
-      return <SmilePlus className={className} style={style} strokeWidth={1.9} />;
+      return <SmilePlus className={className} style={style} strokeWidth={2} aria-hidden="true" />;
     case 'who-among-us':
-      return <ScanEye className={className} style={style} strokeWidth={1.9} />;
+      return <ScanEye className={className} style={style} strokeWidth={2} aria-hidden="true" />;
     case 'midnight-panic':
-      return <Flame className={className} style={style} strokeWidth={1.9} />;
+      return <Flame className={className} style={style} strokeWidth={2} aria-hidden="true" />;
   }
 }

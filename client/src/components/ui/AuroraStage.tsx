@@ -1,54 +1,53 @@
 import { memo } from 'react';
 
 /**
- * react-bits Aurora / Particles ilhamlı düşük opaklıklı (%12-18) sahne arka planı.
- * Mor/pembe mesh gradient kullanmaz; derin obsidyen (#08080A) üzerinde şampanya altını,
- * sıvı krom ve çok hafif asit yeşili ışık huzmeleri ile ince plak dokusu sunar.
+ * Toz Pembe Stüdyo Arka Planı:
+ * Referans fotoğraftaki yumuşak toz pembe peluş stüdyo, yuvarlak pencere kafes siluetleri,
+ * fıstık yeşili (dev iPod) ve şeker pembesi yumuşak ışık huzmeleri.
  */
 export const AuroraStage = memo(function AuroraStage() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#08080A]"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-gradient-to-b from-[#FFF3F8] via-[#FCE6F0] to-[#F7CFE1]"
     >
-      {/* Üst sahne ışık huzmesi — Şampanya Altını (%15) */}
+      {/* Yumuşak Şeker Pembe ışık huzmesi */}
       <div
-        className="aurora-beam-gold absolute -top-[22%] left-[8%] h-[62vh] w-[72vw] rounded-full blur-[120px]"
+        className="blush-orb-1 absolute -top-[18%] left-[6%] h-[58vh] w-[68vw] rounded-full blur-[110px]"
         style={{
           background:
-            'radial-gradient(ellipse at center, rgba(244, 201, 93, 0.16) 0%, rgba(244, 201, 93, 0.04) 48%, transparent 75%)',
+            'radial-gradient(ellipse at center, rgba(236, 82, 152, 0.22) 0%, rgba(247, 184, 212, 0.12) 52%, transparent 75%)',
         }}
       />
 
-      {/* Sağ alt hareketli enerji huzmesi — Elektrik Limon (%12) */}
+      {/* Sağ alt Fıstık Yeşili (iPod) pastel ışık yansıması */}
       <div
-        className="aurora-beam-acid absolute -bottom-[18%] right-[4%] h-[52vh] w-[58vw] rounded-full blur-[130px]"
+        className="blush-orb-2 absolute -bottom-[14%] right-[4%] h-[48vh] w-[52vw] rounded-full blur-[120px]"
         style={{
           background:
-            'radial-gradient(ellipse at center, rgba(200, 255, 0, 0.12) 0%, rgba(200, 255, 0, 0.03) 50%, transparent 75%)',
+            'radial-gradient(ellipse at center, rgba(197, 223, 58, 0.24) 0%, rgba(197, 223, 58, 0.06) 55%, transparent 75%)',
         }}
       />
 
-      {/* Sol orta sıvı krom yansıması (%12) */}
+      {/* Sol orta süt beyaz / krom parıltısı */}
       <div
-        className="aurora-beam-chrome absolute left-[-12%] top-[35%] h-[44vh] w-[42vw] rounded-full blur-[110px]"
+        className="blush-orb-1 absolute -left-[10%] top-[30%] h-[42vh] w-[42vw] rounded-full blur-[100px]"
         style={{
           background:
-            'radial-gradient(circle at center, rgba(248, 245, 238, 0.11) 0%, transparent 70%)',
+            'radial-gradient(circle at center, rgba(255, 255, 255, 0.7) 0%, transparent 70%)',
         }}
       />
 
-      {/* İnce sahne plak/film dokusu (CSS noise, SVG feTurbulence kullanmaz) */}
-      <div className="stage-grain-overlay absolute inset-0" />
-
-      {/* Üstten ve alttan derinlik vinyeti */}
+      {/* Fotoğraftaki yuvarlak stüdyo pencerelerinden ilhamlı ince geometrik halkalar */}
       <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 35%, transparent 35%, rgba(8, 8, 10, 0.72) 100%)',
-        }}
+        className="absolute -left-24 top-24 h-72 w-72 rounded-full border border-[#C91868]/10 bg-white/25"
       />
+      <div
+        className="absolute -right-20 top-40 h-64 w-64 rounded-full border border-[#C91868]/10 bg-white/20"
+      />
+
+      {/* Peluş mikro nokta dokusu */}
+      <div className="plush-dot-pattern absolute inset-0" />
     </div>
   );
 });

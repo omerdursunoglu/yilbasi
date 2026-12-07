@@ -7,14 +7,13 @@ interface BorderBeamProps {
 }
 
 /**
- * magicui Border Beam bileşeni.
- * Öne çıkan ana sahne kartının çerçevesinde dönen şampanya-altını / asit-limon ışık hüzmesi.
+ * magicui Border Beam — Toz Pembe & Fıstık Yeşili parlak kenar ışık hüzmesi.
  */
 export function BorderBeam({
-  colorFrom = '#F4C95D',
-  colorTo = '#C8FF00',
+  colorFrom = '#EC5298',
+  colorTo = '#C5DF3A',
   durationSec = 7,
-  borderWidth = 1.5,
+  borderWidth = 2,
   className = '',
 }: BorderBeamProps) {
   return (

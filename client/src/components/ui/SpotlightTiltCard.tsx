@@ -1,35 +1,28 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useReducedMotion } from 'framer-motion';
 
 interface SpotlightTiltCardProps {
   children: ReactNode;
   className?: string;
   spotlightColor?: string;
   enableTilt?: boolean;
-  onClick?: () => void;
-  role?: string;
-  tabIndex?: number;
-  onKeyDown?: (e: React.KeyboardEvent<HTMLDivElement>) => void;
-  'aria-label'?: string;
 }
 
 /**
- * react-bits Spotlight + 3D Tilt kart bileşeni.
- * İmleci takip eden düşük parlaklıklı ışık huzmesi ve yumuşak 3D eğim uygular.
+ * react-bits Spotlight + 3D Tilt kart bileşeni (Toz Pembe yumuşak ışık takipli).
  */
 export function SpotlightTiltCard({
   children,
   className = '',
-  spotlightColor = 'rgba(244, 201, 93, 0.16)',
+  spotlightColor = 'rgba(236, 82, 152, 0.12)',
   enableTilt = true,
-  onClick,
-  role,
-  tabIndex,
-  onKeyDown,
-  'aria-label': ariaLabel,
 }: SpotlightTiltCardProps) {
+  const prefersReduced = useReducedMotion();
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [pointer, setPointer] = useState({ x: 50, y: 50, active: false });
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+
+  const allowTilt = enableTilt && !prefersReduced;
 
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
@@ -40,13 +33,13 @@ export function SpotlightTiltCard({
       const py = ((e.clientY - rect.top) / rect.height) * 100;
       setPointer({ x: px, y: py, active: true });
 
-      if (enableTilt) {
-        const rx = ((py - 50) / 50) * -4;
-        const ry = ((px - 50) / 50) * 4;
+      if (allowTilt) {
+        const rx = ((py - 50) / 50) * -3;
+        const ry = ((px - 50) / 50) * 3;
         setTilt({ rx, ry });
       }
     },
-    [enableTilt]
+    [allowTilt]
   );
 
   const handleMouseLeave = useCallback(() => {
@@ -57,33 +50,29 @@ export function SpotlightTiltCard({
   return (
     <div
       ref={cardRef}
-      role={role}
-      tabIndex={tabIndex}
-      aria-label={ariaLabel}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{
         transform:
-          enableTilt && pointer.active
+          allowTilt && pointer.active
             ? `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`
-            : 'perspective(900px) rotateX(0deg) rotateY(0deg)',
+            : 'none',
         transition: pointer.active
           ? 'transform 120ms ease-out'
-          : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)',
+          : 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
       className={`relative overflow-hidden ${className}`}
     >
-      {/* İmleç takip eden spotlight katmanı */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-        style={{
-          opacity: pointer.active ? 1 : 0,
-          background: `radial-gradient(420px circle at ${pointer.x}% ${pointer.y}%, ${spotlightColor}, transparent 70%)`,
-        }}
-      />
+      {!prefersReduced && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+          style={{
+            opacity: pointer.active ? 1 : 0,
+            background: `radial-gradient(420px circle at ${pointer.x}% ${pointer.y}%, ${spotlightColor}, transparent 70%)`,
+          }}
+        />
+      )}
       {children}
     </div>
   );

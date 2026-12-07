@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import confetti from 'canvas-confetti';
-import { Flame, Send, ShieldAlert } from 'lucide-react';
+import { AlertCircle, Flame, Send, ShieldAlert } from 'lucide-react';
 import type {
   ActionAck,
   GameActionInput,
@@ -15,6 +15,7 @@ interface Props {
   myPlayerId: string | null;
   serverNow: number;
   isPaused: boolean;
+  isAfk?: boolean;
   isMod: boolean;
   onAction: (action: GameActionInput) => Promise<ActionAck>;
   onModAction: (action: ModActionInput) => Promise<ActionAck>;
@@ -25,17 +26,29 @@ export function MidnightPanicView({
   myPlayerId,
   serverNow,
   isPaused,
+  isAfk,
   isMod,
   onAction,
   onModAction,
 }: Props) {
   const [word, setWord] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const lastExplodedAtRef = useRef<number>(0);
+  const roundOverStartRef = useRef<{ roundId: string; startedAt: number } | null>(null);
 
   useEffect(() => {
     setWord('');
+    setError(null);
   }, [state.roundId]);
+
+  if (state.phase === 'round-over') {
+    if (roundOverStartRef.current?.roundId !== state.roundId) {
+      roundOverStartRef.current = { roundId: state.roundId, startedAt: serverNow };
+    }
+  } else {
+    roundOverStartRef.current = null;
+  }
 
   const isMyTurn =
     state.phase === 'playing' &&
@@ -55,66 +68,80 @@ export function MidnightPanicView({
         particleCount: 45,
         spread: 60,
         origin: { y: 0.6 },
-        colors: ['#FF2E54', '#F4C95D', '#C8FF00'],
+        colors: ['#C81E3D', '#EC5298', '#C5DF3A'],
+        disableForReducedMotion: true,
       });
     }
   }, [state.lastEvent]);
 
   const handleSubmitWord = async (e: FormEvent) => {
     e.preventDefault();
-    if (!word.trim()) return;
+    setError(null);
+    const trimmed = word.trim();
+    if (trimmed.length < 2) {
+      setError('Kelime en az 2 harf olmalıdır.');
+      return;
+    }
     soundEngine.playPop();
     setSubmitting(true);
     const res = await onAction({
       kind: 'midnight-panic:word',
       roundId: state.roundId,
-      word: word.trim(),
+      word: trimmed,
     });
     setSubmitting(false);
     if (res.ok) {
       soundEngine.playChime();
       setWord('');
+    } else if (res.message) {
+      setError(res.message);
     }
   };
 
-  // Dinamik Sıcak Patates / Geri Sayım Halkası hesaplaması
   const totalMs = Math.max(1000, state.turnDurationMs || 10000);
   const remainingMs =
-    state.phase === 'playing' ? Math.max(0, state.turnEndsAt - serverNow) : 0;
+    state.phase === 'playing'
+      ? Math.max(0, state.turnEndsAt - (isPaused ? state.turnStartedAt : serverNow))
+      : 0;
   const ratio = Math.max(0, Math.min(1, remainingMs / totalMs));
   const secondsLeft = Math.ceil(remainingMs / 1000);
   const radius = 58;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - ratio);
-  const isCritical = state.phase === 'playing' && secondsLeft <= 3;
+  const isCritical = state.phase === 'playing' && !isPaused && secondsLeft <= 3;
 
   return (
-    <div className="vip-stage-card space-y-6 rounded-2xl p-5 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F8F5EE]/10 pb-3.5">
-        <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#FF2E54]">
-          <Flame className="h-4 w-4" />
-          <span>Gece Yarısı Paniği</span>
+    <div className="pink-stage-card space-y-6 rounded-3xl p-5 sm:p-8">
+      <div className="space-y-1.5 border-b border-[#C91868]/12 pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#C81E3D]">
+            <Flame className="h-4 w-4" aria-hidden="true" />
+            <span>Gece Yarısı Paniği</span>
+          </div>
+          <span className="font-scoreboard rounded-xl bg-[#FDF0F6] px-2.5 py-1 text-xs font-extrabold text-[#5F2F48]">
+            Tur {state.roundNumber} / {state.totalRounds} • Kalan: {state.alivePlayerIds.length} kişi
+          </span>
         </div>
-        <span className="font-scoreboard rounded-lg border border-[#F8F5EE]/10 bg-[#111115] px-2.5 py-1 text-xs font-bold text-[#B8B4AC]">
-          Tur {state.roundNumber} / {state.totalRounds} • Kalan: {state.alivePlayerIds.length} kişi
-        </span>
+        <p className="text-xs font-semibold text-[#7D4B65]">
+          Kategori + baş harfe uygun kelime yazıp bombayı devret; son 3&apos;e kal.
+        </p>
       </div>
 
-      {/* Kategori + Baş Harf Stadyum Göstergesi */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#F8F5EE]/12 bg-[#111115] p-4 sm:p-5">
+      {/* Kategori + Baş Harf */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#C91868]/18 bg-[#FDF0F6] p-4 sm:p-5">
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#B8B4AC]">
+          <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#5F2F48]">
             Kategori
           </div>
-          <div className="font-display mt-1 text-2xl font-extrabold text-[#F8F5EE] sm:text-3xl">
+          <div className="font-display mt-1 text-2xl font-extrabold text-[#240B18] sm:text-3xl">
             {state.category}
           </div>
         </div>
-        <div className="flex h-18 w-18 shrink-0 flex-col items-center justify-center rounded-2xl border border-[#F4C95D]/55 bg-[#F4C95D]/12">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#F4C95D]">
+        <div className="flex h-18 w-18 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-[#C91868] bg-white shadow-xs">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#C91868]">
             Harf
           </span>
-          <span className="font-display text-3xl font-extrabold text-[#F8F5EE]">
+          <span className="font-display text-3xl font-extrabold text-[#240B18]">
             {state.letter}
           </span>
         </div>
@@ -122,24 +149,16 @@ export function MidnightPanicView({
 
       {state.phase === 'playing' && (
         <>
-          <RoundTimerBar
-            startedAt={state.turnStartedAt}
-            endsAt={state.turnEndsAt}
-            serverNow={serverNow}
-            isPaused={isPaused}
-          />
-
-          {/* Nabız Gibi Atan Dinamik "Sıcak Patates / Geri Sayım" Halkası */}
           <div
-            className={`relative flex flex-col items-center justify-center rounded-2xl border p-6 text-center transition ${
+            className={`relative flex flex-col items-center justify-center rounded-2xl border-2 p-6 text-center transition ${
               isMyTurn
-                ? 'border-[#FF2E54] bg-[#FF2E54]/12'
-                : 'border-[#F8F5EE]/12 bg-[#111115]'
+                ? 'border-[#C81E3D] bg-[#FFF0F3]'
+                : 'border-[#C91868]/15 bg-[#FDF0F6]'
             }`}
           >
             <div className="relative flex h-36 w-36 items-center justify-center">
               <svg
-                className={`h-full w-full -rotate-90 ${isCritical || isMyTurn ? 'animate-pulse' : ''}`}
+                className={`h-full w-full -rotate-90 ${isCritical || (isMyTurn && !isPaused) ? 'animate-pulse' : ''}`}
                 viewBox="0 0 140 140"
                 aria-hidden="true"
               >
@@ -148,16 +167,16 @@ export function MidnightPanicView({
                   cy="70"
                   r={radius}
                   fill="none"
-                  stroke="rgba(248, 245, 238, 0.1)"
-                  strokeWidth="8"
+                  stroke="rgba(201, 24, 104, 0.14)"
+                  strokeWidth="9"
                 />
                 <circle
                   cx="70"
                   cy="70"
                   r={radius}
                   fill="none"
-                  stroke={isCritical || isMyTurn ? '#FF2E54' : '#F4C95D'}
-                  strokeWidth="8"
+                  stroke={isCritical || isMyTurn ? '#C81E3D' : '#EC5298'}
+                  strokeWidth="9"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
                   strokeDashoffset={dashOffset}
@@ -166,71 +185,95 @@ export function MidnightPanicView({
               </svg>
 
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#B8B4AC]">
-                  {isMyTurn ? 'ACİL' : 'SÜRE'}
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#5F2F48]">
+                  {isPaused ? 'DURDU' : isMyTurn ? 'ACİL' : 'SÜRE'}
                 </span>
                 <span
                   className={`font-scoreboard text-3xl font-extrabold ${
-                    isCritical || isMyTurn ? 'text-[#FF2E54]' : 'text-[#F4C95D]'
+                    isCritical || isMyTurn ? 'text-[#C81E3D]' : 'text-[#C91868]'
                   }`}
                 >
                   {secondsLeft}
                 </span>
-                <span className="text-[10px] font-bold text-[#9A958E]">saniye</span>
+                <span className="text-[10px] font-bold text-[#7D4B65]">saniye</span>
               </div>
             </div>
 
-            <div className="mt-3 text-xs font-extrabold uppercase tracking-[0.14em] text-[#B8B4AC]">
+            <div className="mt-3 text-xs font-extrabold uppercase tracking-[0.14em] text-[#5F2F48]">
               Bomba Şu An Kimde?
             </div>
             <div
               className={`font-display mt-1 text-2xl font-extrabold sm:text-3xl ${
-                isMyTurn ? 'text-[#FF2E54]' : 'text-[#F8F5EE]'
+                isMyTurn ? 'text-[#C81E3D]' : 'text-[#240B18]'
               }`}
             >
               {isMyTurn ? 'SENDE! HEMEN YAZ!' : (state.currentHolderNickname ?? '...')}
             </div>
           </div>
 
-          {isMyTurn ? (
-            <form onSubmit={handleSubmitWord} className="flex gap-2">
-              <input
-                type="text"
-                autoFocus
-                maxLength={40}
-                disabled={isPaused}
-                value={word}
-                onChange={(e) => setWord(e.target.value)}
-                placeholder={`"${state.letter}" ile başlayan kelime yaz...`}
-                className="min-h-[54px] flex-1 rounded-xl border border-[#FF2E54] bg-[#08080A] px-4 text-base font-bold text-[#F8F5EE] placeholder:text-[#9A958E] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={submitting || !word.trim() || isPaused}
-                aria-label="Kelime Gönder"
-                className="flex min-h-[54px] min-w-[58px] items-center justify-center rounded-xl bg-[#FF2E54] px-4 font-extrabold text-[#F8F5EE] transition active:scale-95 disabled:opacity-45"
-              >
-                <Send className="h-5 w-5" />
-              </button>
-            </form>
-          ) : amEliminated ? (
-            <div className="rounded-xl border border-[#FF2E54]/40 bg-[#FF2E54]/10 p-3.5 text-center text-xs font-bold text-[#FF9CAE]">
+          {amEliminated ? (
+            <div className="rounded-2xl border border-[#C81E3D]/35 bg-[#FFF0F3] p-3.5 text-center text-xs font-extrabold text-[#9F1239]">
               Bu turda elendin! Son kalanları izleyebilirsin.
             </div>
-          ) : null}
+          ) : (
+            <form onSubmit={handleSubmitWord} noValidate className="space-y-2">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  aria-label="Kelime girişi"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'panic-word-error' : undefined}
+                  maxLength={40}
+                  disabled={!isMyTurn || isPaused || isAfk}
+                  value={word}
+                  onChange={(e) => {
+                    setWord(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  placeholder={
+                    isMyTurn
+                      ? `"${state.letter}" ile başlayan kelime yaz...`
+                      : 'Sıra sana gelince buradan hızlıca yazacaksın...'
+                  }
+                  className={`min-h-[54px] flex-1 rounded-2xl border-2 bg-white px-4 text-base font-extrabold text-[#240B18] placeholder:text-[#7D4B65]/75 ${
+                    isMyTurn
+                      ? 'border-[#C81E3D] ring-2 ring-[#C81E3D]/25'
+                      : 'border-[#C91868]/15 opacity-70'
+                  }`}
+                />
+                <button
+                  type="submit"
+                  disabled={!isMyTurn || submitting || isPaused || isAfk}
+                  aria-label="Kelime Gönder"
+                  className="flex min-h-[54px] min-w-[58px] items-center justify-center rounded-2xl bg-[#C81E3D] px-4 font-extrabold text-white transition hover:bg-[#A81631] active:scale-95 disabled:opacity-45"
+                >
+                  <Send className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+              {error && (
+                <div
+                  id="panic-word-error"
+                  role="alert"
+                  className="flex items-center gap-2 rounded-2xl border border-[#C81E3D]/35 bg-[#FFF0F3] px-3 py-2 text-xs font-bold text-[#9F1239]"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{error}</span>
+                </div>
+              )}
+            </form>
+          )}
         </>
       )}
 
       {state.lastEvent && (
-        <div className="rounded-xl border border-[#F8F5EE]/10 bg-[#111115] px-4 py-3 text-center text-xs font-bold text-[#F4C95D] sm:text-sm">
+        <div className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] px-4 py-3 text-center text-xs font-extrabold text-[#C91868] sm:text-sm">
           {state.lastEvent.message}
         </div>
       )}
 
-      {/* Kullanılan kelimeler + Moderatör İtiraz Butonu */}
       {state.usedWords.length > 0 && (
         <div className="space-y-2.5">
-          <div className="text-xs font-extrabold uppercase tracking-wider text-[#B8B4AC]">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-[#5F2F48]">
             Son Kullanılan Kelimeler
           </div>
           <div className="flex flex-wrap gap-2">
@@ -239,12 +282,12 @@ export function MidnightPanicView({
                 key={uw.id}
                 className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs ${
                   uw.approved
-                    ? 'border-[#F8F5EE]/12 bg-[#111115] text-[#F8F5EE]'
-                    : 'border-[#FF2E54]/40 bg-[#FF2E54]/12 text-[#FF9CAE] line-through'
+                    ? 'border-[#C91868]/15 bg-white text-[#240B18]'
+                    : 'border-[#C81E3D]/35 bg-[#FFF0F3] text-[#9F1239] line-through'
                 }`}
               >
-                <span className="font-bold">{uw.word}</span>
-                <span className="text-[#9A958E]">({uw.nickname})</span>
+                <span className="font-extrabold">{uw.word}</span>
+                <span className="font-semibold text-[#7D4B65]">({uw.nickname})</span>
                 {isMod && uw.approved && state.phase === 'playing' && (
                   <button
                     type="button"
@@ -256,9 +299,9 @@ export function MidnightPanicView({
                         wordId: uw.id,
                       });
                     }}
-                    className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-[#FF2E54] px-2 text-[11px] font-extrabold text-[#F8F5EE] hover:brightness-110"
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-[#C81E3D] px-2.5 text-[11px] font-extrabold text-white hover:bg-[#A81631]"
                   >
-                    <ShieldAlert className="h-3 w-3" /> Reddet
+                    <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> Reddet
                   </button>
                 )}
               </div>
@@ -271,25 +314,25 @@ export function MidnightPanicView({
         <div className="space-y-3">
           {state.phase === 'round-over' && (
             <RoundTimerBar
-              startedAt={serverNow}
+              startedAt={roundOverStartRef.current?.startedAt ?? serverNow - 1000}
               endsAt={state.roundOverEndsAt}
               serverNow={serverNow}
               isPaused={isPaused}
               manualLabel="Tur Sonu Sohbeti • Moderatör sonraki turu başlatınca devam edecek"
             />
           )}
-          <div className="rounded-xl border border-[#22E58B]/40 bg-[#22E58B]/10 p-4">
-            <div className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-[#22E58B]">
+          <div className="rounded-2xl border-2 border-[#0C7A4D]/35 bg-[#E6FAF1] p-4">
+            <div className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-[#06472C]">
               Turun Hayatta Kalan Şampiyonları
             </div>
             <div className="flex flex-wrap gap-2">
               {state.survivorWinners.map((w, idx) => (
                 <span
                   key={w.playerId}
-                  className="rounded-xl border border-[#F8F5EE]/12 bg-[#111115] px-3 py-1.5 text-xs font-bold text-[#F8F5EE]"
+                  className="rounded-xl border border-[#0C7A4D]/20 bg-white px-3 py-1.5 text-xs font-extrabold text-[#240B18]"
                 >
                   {idx + 1}. {w.nickname}{' '}
-                  <strong className="font-scoreboard text-[#F4C95D]">+{w.points}p</strong>
+                  <strong className="font-scoreboard text-[#C91868]">+{w.points}p</strong>
                 </span>
               ))}
             </div>

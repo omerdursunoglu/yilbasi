@@ -31,15 +31,20 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
   }, [isReveal, state.mySubmission?.isCorrect, state.roundId]);
 
   return (
-    <div className="vip-stage-card space-y-6 rounded-2xl p-5 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F8F5EE]/10 pb-3.5">
-        <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#F4C95D]">
-          <Zap className="h-4 w-4" />
-          <span>Manifest Arenası • {state.question.categoryLabel}</span>
+    <div className="pink-stage-card space-y-6 rounded-3xl p-5 sm:p-8">
+      <div className="space-y-1.5 border-b border-[#C91868]/12 pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#C91868]">
+            <Zap className="h-4 w-4" aria-hidden="true" />
+            <span>Manifest Arenası • {state.question.categoryLabel}</span>
+          </div>
+          <span className="font-scoreboard rounded-xl bg-[#FDF0F6] px-2.5 py-1 text-xs font-extrabold text-[#5F2F48]">
+            Soru {state.roundNumber} / {state.totalRounds}
+          </span>
         </div>
-        <span className="font-scoreboard rounded-lg border border-[#F8F5EE]/10 bg-[#111115] px-2.5 py-1 text-xs font-bold text-[#B8B4AC]">
-          Soru {state.roundNumber} / {state.totalRounds}
-        </span>
+        <p className="text-xs font-semibold text-[#7D4B65]">
+          Doğru bilen ve en hızlı cevaplayan en yüksek puanı alır.
+        </p>
       </div>
 
       <RoundTimerBar
@@ -49,8 +54,7 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
         isPaused={isPaused}
       />
 
-      {/* TikTok yayın kamerasında uzaktan rahat okunan yüksek kontrastlı soru başlığı */}
-      <h2 className="font-display text-2xl font-extrabold leading-tight text-[#F8F5EE] sm:text-3xl">
+      <h2 className="font-display text-2xl font-extrabold leading-snug text-[#240B18] sm:text-3xl">
         {state.question.prompt}
       </h2>
 
@@ -74,38 +78,38 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
                   optionIndex: idx,
                 });
               }}
-              className={`group flex min-h-[64px] items-center justify-between gap-3 rounded-xl border p-4 text-left transition active:scale-[0.97] ${
+              className={`group flex min-h-[64px] items-center justify-between gap-3 rounded-2xl border-2 p-4 text-left transition active:scale-[0.97] ${
                 isCorrect
-                  ? 'border-[#22E58B] bg-[#22E58B]/15 text-[#F8F5EE]'
+                  ? 'border-[#0C7A4D] bg-[#D8F8EA] text-[#06472C]'
                   : isWrongMine
-                    ? 'border-[#FF2E54] bg-[#FF2E54]/15 text-[#FF9CAE]'
+                    ? 'border-[#C81E3D] bg-[#FFF0F3] text-[#9F1239]'
                     : isMine
-                      ? 'border-[#C8FF00] bg-[#C8FF00]/14 text-[#F8F5EE]'
-                      : 'border-[#F8F5EE]/12 bg-[#111115] text-[#F8F5EE] hover:border-[#F4C95D]/60 hover:bg-[#22222B]'
+                      ? 'border-[#C91868] bg-[#FCE9F2] text-[#240B18]'
+                      : 'border-[#C91868]/15 bg-white text-[#240B18] hover:border-[#C91868]/55 hover:bg-[#FFF5F9]'
               } disabled:cursor-default`}
             >
               <div className="flex items-center gap-3.5">
                 <span
-                  className={`font-scoreboard flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-sm font-extrabold transition ${
+                  className={`font-scoreboard flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold transition ${
                     isCorrect
-                      ? 'border-[#22E58B] bg-[#22E58B] text-[#08080A]'
+                      ? 'bg-[#0C7A4D] text-white'
                       : isWrongMine
-                        ? 'border-[#FF2E54] bg-[#FF2E54] text-[#F8F5EE]'
+                        ? 'bg-[#C81E3D] text-white'
                         : isMine
-                          ? 'border-[#C8FF00] bg-[#C8FF00] text-[#08080A]'
-                          : 'border-[#F8F5EE]/15 bg-[#18181F] text-[#F4C95D] group-hover:border-[#F4C95D]'
+                          ? 'bg-[#C91868] text-white'
+                          : 'bg-[#FDF0F6] text-[#C91868] group-hover:bg-[#C91868] group-hover:text-white'
                   }`}
                 >
                   {OPTION_LABELS[idx]}
                 </span>
-                <span className="text-base font-bold leading-snug sm:text-lg">{opt}</span>
+                <span className="text-base font-extrabold leading-snug sm:text-lg">{opt}</span>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
-                {isCorrect && <CheckCircle2 className="h-5 w-5 text-[#22E58B]" />}
-                {isWrongMine && <XCircle className="h-5 w-5 text-[#FF2E54]" />}
+                {isCorrect && <CheckCircle2 className="h-5 w-5 text-[#0C7A4D]" aria-hidden="true" />}
+                {isWrongMine && <XCircle className="h-5 w-5 text-[#C81E3D]" aria-hidden="true" />}
                 {isReveal && state.reveal && (
-                  <span className="font-scoreboard rounded-md bg-[#08080A]/70 px-2 py-0.5 text-xs font-bold text-[#B8B4AC]">
+                  <span className="font-scoreboard rounded-lg bg-white/80 px-2 py-0.5 text-xs font-extrabold text-[#5F2F48]">
                     {state.reveal.optionCounts[idx] ?? 0} oy
                   </span>
                 )}
@@ -116,21 +120,23 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
       </div>
 
       {state.phase === 'question' && myChoice !== null && (
-        <div className="rounded-xl border border-[#C8FF00]/35 bg-[#C8FF00]/10 p-3.5 text-center text-xs font-bold text-[#C8FF00]">
+        <div className="rounded-2xl border border-[#9FB922] bg-[#ECF5B8] p-3.5 text-center text-xs font-extrabold text-[#1A2603]">
           Cevabın kilitlendi! Diğer oyuncular bekleniyor ({state.submittedPlayerIds.length} kişi cevapladı).
         </div>
       )}
 
       {isReveal && state.reveal && (
-        <div className="space-y-2.5 rounded-xl border border-[#F4C95D]/40 bg-[#111115] p-4 sm:p-5">
-          <div className="text-sm font-extrabold text-[#F4C95D] sm:text-base">
+        <div className="space-y-2 rounded-2xl border border-[#C91868]/20 bg-[#FDF0F6] p-4 sm:p-5">
+          <div className="text-sm font-extrabold text-[#C91868] sm:text-base">
             {state.mySubmission?.isCorrect
-              ? `Doğru cevap! +${state.mySubmission.pointsAwarded ?? 0} puan kazandın.`
+              ? `Harikasın! +${state.mySubmission.pointsAwarded ?? 0} puan kazandın.`
               : state.mySubmission
                 ? 'Bu tur puan çıkmadı, sonraki soruda görüşürüz.'
                 : 'Süre doldu.'}
           </div>
-          <p className="text-sm leading-relaxed text-[#B8B4AC]">{state.reveal.explanation}</p>
+          <p className="text-sm font-semibold leading-relaxed text-[#5F2F48]">
+            {state.reveal.explanation}
+          </p>
         </div>
       )}
     </div>

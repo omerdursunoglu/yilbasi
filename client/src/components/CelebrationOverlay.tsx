@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
 import { PartyPopper, X } from 'lucide-react';
@@ -18,17 +18,31 @@ export function CelebrationOverlay({
   onDismissLocal,
   onClearGlobal,
 }: CelebrationOverlayProps) {
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
     if (!triggeredAt) return;
 
+    const prevFocus = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus();
+
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onDismissLocal();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+
     soundEngine.playCelebration();
-    const colors = ['#F4C95D', '#C8FF00', '#F8F5EE', '#22E58B'];
+    const colors = ['#EC5298', '#C5DF3A', '#F5C43D', '#FFFFFF'];
     const burst = () => {
       void confetti({
         particleCount: 85,
         spread: 85,
         origin: { y: 0.55 },
         colors,
+        disableForReducedMotion: true,
       });
     };
 
@@ -36,41 +50,52 @@ export function CelebrationOverlay({
     const t1 = setTimeout(burst, 700);
     const t2 = setTimeout(burst, 1500);
     return () => {
+      window.removeEventListener('keydown', handleKey);
       clearTimeout(t1);
       clearTimeout(t2);
+      prevFocus?.focus?.();
     };
-  }, [triggeredAt]);
+  }, [triggeredAt, onDismissLocal]);
 
   if (!triggeredAt) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#08080A]/82 p-4 backdrop-blur-md">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="celebration-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onDismissLocal();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#240B18]/55 p-4 backdrop-blur-md"
+    >
       <motion.div
-        initial={{ scale: 0.9, opacity: 0 }}
+        initial={{ scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="vip-stage-card relative w-full max-w-md overflow-hidden rounded-2xl p-7 text-center"
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        className="pink-stage-card relative w-full max-w-md overflow-hidden rounded-3xl p-7 text-center"
       >
-        <BorderBeam colorFrom="#F4C95D" colorTo="#C8FF00" durationSec={5} />
+        <BorderBeam colorFrom="#EC5298" colorTo="#C5DF3A" durationSec={5} />
 
         <button
+          ref={closeBtnRef}
           type="button"
           onClick={onDismissLocal}
-          aria-label="Kapat"
-          className="absolute right-3 top-3 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#B8B4AC] transition hover:bg-[#22222B] hover:text-[#F8F5EE]"
+          aria-label="Kutlama ekranını kapat"
+          className="absolute right-3 top-3 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#5F2F48] transition hover:bg-[#FCE9F2] hover:text-[#240B18]"
         >
-          <X className="h-5 w-5" />
+          <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#F4C95D]/40 bg-[#F4C95D]/15 text-[#F4C95D]">
-          <PartyPopper className="h-8 w-8" />
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FCE9F2] text-[#C91868]">
+          <PartyPopper className="h-8 w-8" aria-hidden="true" />
         </div>
 
-        <h2 className="font-display text-3xl font-extrabold text-[#F4C95D]">
+        <h2 id="celebration-title" className="font-display text-3xl font-extrabold text-[#C91868]">
           MUTLU YILLAR 2027
         </h2>
-        <p className="mt-3 text-sm leading-relaxed text-[#F8F5EE]/90">
-          Tüm manifestlerin gerçeğe dönüştüğü, şans, sağlık ve bol neşeli unutulmaz bir 2027 olsun.
+        <p className="mt-3 text-sm font-semibold leading-relaxed text-[#5F2F48]">
+          Tüm manifestlerin gerçeğe dönüştüğü, toz pembe rüyalar gibi şans ve neşe dolu bir 2027 olsun.
         </p>
 
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
@@ -80,7 +105,7 @@ export function CelebrationOverlay({
               soundEngine.playPop();
               onDismissLocal();
             }}
-            className="min-h-[46px] rounded-xl bg-[#F4C95D] px-6 text-sm font-extrabold uppercase tracking-wide text-[#08080A] transition hover:brightness-105 active:scale-95"
+            className="min-h-[46px] rounded-2xl bg-[#C91868] px-6 text-sm font-extrabold uppercase tracking-wide text-white shadow-sm transition hover:bg-[#AD1258] active:scale-95"
           >
             Sahneye Devam Et
           </button>
@@ -91,7 +116,7 @@ export function CelebrationOverlay({
                 soundEngine.playPop();
                 onClearGlobal();
               }}
-              className="min-h-[46px] rounded-xl border border-[#F8F5EE]/15 bg-[#111115] px-4 text-xs font-bold text-[#F8F5EE] transition hover:bg-[#22222B]"
+              className="min-h-[46px] rounded-2xl border border-[#C91868]/20 bg-[#FDF0F6] px-4 text-xs font-extrabold text-[#240B18] transition hover:border-[#C91868]"
             >
               Herkesten Kapat
             </button>
