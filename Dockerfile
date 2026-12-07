@@ -3,7 +3,7 @@ FROM node:22-slim AS base
 WORKDIR /app
 
 # Copy workspace manifests first for layer caching
-COPY package.json tsconfig.base.json ./
+COPY package.json package-lock.json tsconfig.base.json ./
 COPY shared/package.json shared/tsconfig.json ./shared/
 COPY server/package.json server/tsconfig.json ./server/
 COPY client/package.json client/tsconfig.json ./client/
@@ -26,7 +26,7 @@ ENV PORT=3001
 ENV HOST=0.0.0.0
 ENV TRUST_PROXY=true
 
-COPY package.json ./
+COPY package.json package-lock.json ./
 COPY shared/package.json ./shared/
 COPY server/package.json ./server/
 COPY client/package.json ./client/

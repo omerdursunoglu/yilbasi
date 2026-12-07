@@ -11,7 +11,7 @@ const EnvSchema = z.object({
     .default('dev-only-insecure-secret-change-in-production-32chars'),
   ALLOWED_ORIGINS: z
     .string()
-    .default('http://localhost:5173,http://localhost:3001,http://127.0.0.1:5173,http://127.0.0.1:3001'),
+    .default('http://localhost:5173,http://localhost:3001,http://127.0.0.1:5173,http://127.0.0.1:3001,https://omerdursunoglu.github.io'),
   MAX_CONNECTIONS_PER_IP: z.coerce.number().int().min(1).max(100).default(5),
   SQLITE_PATH: z.string().min(1).default('./server/data/yilbasi.sqlite'),
   TRUST_PROXY: z

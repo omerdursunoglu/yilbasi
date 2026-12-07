@@ -25,6 +25,8 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm run build -w @yilbasi/shared && npm run build -w @yilbasi/client
+        env:
+          VITE_API_URL: https://yilbasi-xav7.onrender.com
       - uses: actions/upload-pages-artifact@v3
         with:
           path: client/dist

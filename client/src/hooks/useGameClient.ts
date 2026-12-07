@@ -76,7 +76,8 @@ export function useGameClient() {
 
   useEffect(() => {
     const modToken = readStoredString('session', STORAGE_MOD_TOKEN);
-    const socket = io({
+    const apiBase = import.meta.env.VITE_API_URL ?? '';
+    const socket = io(apiBase || undefined, {
       transports: ['websocket', 'polling'],
       withCredentials: true,
       reconnection: true,
@@ -224,7 +225,8 @@ export function useGameClient() {
   const loginModerator = useCallback(
     async (pin: string): Promise<{ ok: boolean; message?: string }> => {
       try {
-        const res = await fetch('/api/mod/login', {
+        const apiBase = import.meta.env.VITE_API_URL ?? '';
+        const res = await fetch(`${apiBase}/api/mod/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
@@ -254,7 +256,8 @@ export function useGameClient() {
 
   const logoutModerator = useCallback(async () => {
     writeStoredString('session', STORAGE_MOD_TOKEN, null);
-    await fetch('/api/mod/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    const apiBase = import.meta.env.VITE_API_URL ?? '';
+    await fetch(`${apiBase}/api/mod/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
     const socket = socketRef.current;
     if (socket) {
       socket.auth = {};
