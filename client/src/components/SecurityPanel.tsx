@@ -8,6 +8,8 @@ import {
   ChevronUp,
   Copy,
   Dices,
+  Eye,
+  EyeOff,
   Gauge,
   KeyRound,
   Lock,
@@ -124,6 +126,7 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
   const [newPin, setNewPin] = useState('');
   const [entryPinDraft, setEntryPinDraft] = useState('');
   const [entryPinCopied, setEntryPinCopied] = useState(false);
+  const [entryPinHidden, setEntryPinHidden] = useState(false);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [confirmResetSec, setConfirmResetSec] = useState(false);
   const [showAuditLogs, setShowAuditLogs] = useState(false);
@@ -293,8 +296,32 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
             Aktif Giriş PIN&apos;i:
           </span>
           <span className="font-scoreboard rounded-lg bg-[#FCE6F0] px-3 py-1 text-sm font-extrabold tracking-widest text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]">
-            {mod.entryPin}
+            {entryPinHidden
+              ? '•'.repeat(Math.max(4, mod.entryPin.length))
+              : mod.entryPin}
           </span>
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              setEntryPinHidden((prev) => !prev);
+            }}
+            aria-label={entryPinHidden ? "Giriş PIN'ini göster" : "Giriş PIN'ini gizle"}
+            aria-pressed={entryPinHidden}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
+          >
+            {entryPinHidden ? (
+              <>
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Göster</span>
+              </>
+            ) : (
+              <>
+                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Gizle</span>
+              </>
+            )}
+          </button>
           <button
             type="button"
             onClick={() => void handleCopyEntryPin()}

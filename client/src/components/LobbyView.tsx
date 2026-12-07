@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Dices, KeyRound, LogOut, Play, Plus, Power, SlidersHorizontal, Trophy, X } from 'lucide-react';
+import { Check, Copy, Dices, Eye, EyeOff, KeyRound, LogOut, Play, Plus, Power, SlidersHorizontal, Trophy, X } from 'lucide-react';
 import {
   GAME_CATALOG,
   GAME_IDS,
@@ -70,6 +70,7 @@ export function LobbyView({
   const [showAllPlayers, setShowAllPlayers] = useState(false);
   const [customPinDraft, setCustomPinDraft] = useState('');
   const [pinCopied, setPinCopied] = useState(false);
+  const [pinHidden, setPinHidden] = useState(false);
 
   const handleCopyRoomPin = async () => {
     const pin = roomState.mod?.entryPin;
@@ -183,8 +184,33 @@ export function LobbyView({
               Giriş PIN&apos;i:
             </span>
             <span className="font-scoreboard rounded-xl bg-white px-3 py-1 text-sm font-extrabold tracking-widest text-[#C91868] dark:bg-[#200E19] dark:text-[#FF6BB0]">
-              {roomState.mod?.entryPin}
+              {pinHidden
+                ? '•'.repeat(Math.max(4, roomState.mod?.entryPin?.length ?? 4))
+                : roomState.mod?.entryPin}
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playPop();
+                setPinHidden((prev) => !prev);
+              }}
+              aria-label={pinHidden ? "Giriş PIN'ini göster" : "Giriş PIN'ini gizle"}
+              aria-pressed={pinHidden}
+              title={pinHidden ? "PIN'i göster" : "PIN'i gizle"}
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-xl bg-white px-2.5 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]"
+            >
+              {pinHidden ? (
+                <>
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Göster</span>
+                </>
+              ) : (
+                <>
+                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Gizle</span>
+                </>
+              )}
+            </button>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
