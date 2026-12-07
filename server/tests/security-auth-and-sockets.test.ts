@@ -15,7 +15,10 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     }
   });
 
-  async function bootTestServer(maxConn = 5) {
+  async function bootTestServer(
+    maxConn = 5,
+    entryPinOpts: { entryPin?: string; entryPinEnabled?: boolean } = { entryPinEnabled: false }
+  ) {
     const srv = await createServerApp({
       port: 0,
       host: '127.0.0.1',
@@ -26,6 +29,7 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
       maxConnectionsPerIp: maxConn,
       sqlitePath: ':memory:',
       trustProxy: false,
+      ...entryPinOpts,
     });
     const address = await srv.app.listen({ port: 0, host: '127.0.0.1' });
     cleanups.push(srv.shutdown);
@@ -756,5 +760,198 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
       p1.emit('voice:leave', {}, resolve);
     });
     expect(leaveAck.ok).toBe(true);
+  });
+
+  it('İzleyici giriş PIN kodu yalnızca DM ile PIN alanların girmesini sağlar ve yönetici panelinden değiştirilebilir', async () => {
+    const { baseUrl } = await bootTestServer(10, {
+      entryPin: 'ECE2027',
+      entryPinEnabled: true,
+    });
+
+    const viewer = ioClient(baseUrl, { transports: ['websocket'], forceNew: true });
+    const viewerStatePromise = new Promise<RoomPublicState>((resolve) => {
+      viewer.once('room:state', resolve);
+    });
+    await new Promise<void>((resolve, reject) => {
+      viewer.on('connect', () => resolve());
+      viewer.on('connect_error', reject);
+    });
+    cleanups.push(async () => {
+      viewer.disconnect();
+    });
+
+    // İzleyici room:state içinde gerçek PIN'i göremez, sadece entryPinRequired: true görür
+    const viewerState = await viewerStatePromise;
+    expect(viewerState.entryPinRequired).toBe(true);
+    expect(viewerState.mod).toBeUndefined();
+
+    // PIN olmadan giriş reddedilir
+    const noPinAck = await new Promise<ActionAck>((resolve) => {
+      viewer.emit(
+        'player:join',
+        {
+          nickname: 'Ali',
+          deviceId: 'device-pin-1111',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(noPinAck.ok).toBe(false);
+    expect(noPinAck.code).toBe('INVALID_ENTRY_PIN');
+
+    // Yanlış PIN reddedilir
+    const wrongPinAck = await new Promise<ActionAck>((resolve) => {
+      viewer.emit(
+        'player:join',
+        {
+          nickname: 'Ali',
+          entryPin: 'YANLIS',
+          deviceId: 'device-pin-1111',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(wrongPinAck.ok).toBe(false);
+    expect(wrongPinAck.code).toBe('INVALID_ENTRY_PIN');
+
+    // Doğru PIN (boşluk ve küçük harf toleranslı) kabul edilir
+    const validPinAck = await new Promise<ActionAck>((resolve) => {
+      viewer.emit(
+        'player:join',
+        {
+          nickname: 'Ali',
+          entryPin: ' ece2027 ',
+          deviceId: 'device-pin-1111',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(validPinAck.ok).toBe(true);
+
+    // Moderatör girişi yapıp yeni giriş PIN'i belirle
+    const loginRes = await fetch(`${baseUrl}/api/mod/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: 'TestPin2027!Strong' }),
+    });
+    const loginJson = (await loginRes.json()) as { ok: boolean; token?: string };
+    expect(loginJson.ok).toBe(true);
+
+    const modSocket = ioClient(baseUrl, {
+      transports: ['websocket'],
+      forceNew: true,
+      auth: { modToken: loginJson.token },
+    });
+    const modStatePromise = new Promise<RoomPublicState>((resolve) => {
+      modSocket.once('room:state', resolve);
+    });
+    await new Promise<void>((resolve, reject) => {
+      modSocket.on('connect', () => resolve());
+      modSocket.on('connect_error', reject);
+    });
+    cleanups.push(async () => {
+      modSocket.disconnect();
+    });
+
+    const modState = await modStatePromise;
+    expect(modState.mod?.entryPin).toBe('ECE2027');
+    expect(modState.mod?.entryPinEnabled).toBe(true);
+
+    // Moderatör kendi odasına giriş PIN'i olmadan da katılabilir
+    const modJoinAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit(
+        'player:join',
+        {
+          nickname: 'Ece',
+          deviceId: 'device-mod-9999',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(modJoinAck.ok).toBe(true);
+
+    // Moderatör yeni giriş PIN'i oluşturur
+    const updatePinAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit(
+        'mod:action',
+        { kind: 'set-entry-pin', entryPin: 'YILBASI99' },
+        resolve
+      );
+    });
+    expect(updatePinAck.ok).toBe(true);
+
+    const viewer2 = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      viewer2.disconnect();
+    });
+
+    // Eski PIN artık reddedilir
+    const oldPinAck = await new Promise<ActionAck>((resolve) => {
+      viewer2.emit(
+        'player:join',
+        {
+          nickname: 'Ayse',
+          entryPin: 'ECE2027',
+          deviceId: 'device-pin-2222',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(oldPinAck.ok).toBe(false);
+    expect(oldPinAck.code).toBe('INVALID_ENTRY_PIN');
+
+    // Yeni PIN kabul edilir
+    const newPinAck = await new Promise<ActionAck>((resolve) => {
+      viewer2.emit(
+        'player:join',
+        {
+          nickname: 'Ayse',
+          entryPin: 'YILBASI99',
+          deviceId: 'device-pin-2222',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(newPinAck.ok).toBe(true);
+
+    // Moderatör PIN zorunluluğunu kapatabilir
+    const disableAck = await new Promise<ActionAck>((resolve) => {
+      modSocket.emit(
+        'mod:action',
+        { kind: 'set-entry-pin', enabled: false },
+        resolve
+      );
+    });
+    expect(disableAck.ok).toBe(true);
+
+    const viewer3 = await connectSocket(baseUrl);
+    cleanups.push(async () => {
+      viewer3.disconnect();
+    });
+    const openJoinAck = await new Promise<ActionAck>((resolve) => {
+      viewer3.emit(
+        'player:join',
+        {
+          nickname: 'Mehmet',
+          deviceId: 'device-pin-3333',
+          honeypot: '',
+          formOpenedAt: Date.now() - 2000,
+        },
+        resolve
+      );
+    });
+    expect(openJoinAck.ok).toBe(true);
   });
 });

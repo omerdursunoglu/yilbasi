@@ -12,6 +12,7 @@ const TEST_SECRET = 'test-secret-for-unit-tests-at-least-32-chars';
 function createTestRoom(sqlitePath = ':memory:') {
   const store = new PersistenceStore(sqlitePath);
   const room = new RoomManager(store, TEST_SECRET);
+  room.configureEntryPin('2027', false);
   return { store, room };
 }
 
@@ -177,6 +178,7 @@ describe('Sunucu Otoriter Oyun Motoru, Race-Condition ve En İyi 3 Oyun Testleri
   it('Güvenli Mod ön-onay kuyruğu, reconnectToken ve SQLite snapshot kurtarma çalışır', () => {
     const store = new PersistenceStore(':memory:');
     const room1 = new RoomManager(store, TEST_SECRET);
+    room1.configureEntryPin('2027', false);
     const now = 1_700_000_100_000;
 
     const p1 = room1.joinOrReconnectPlayer(
@@ -434,6 +436,7 @@ describe('Sunucu Otoriter Oyun Motoru, Race-Condition ve En İyi 3 Oyun Testleri
   it('Oyun ayarları özelleştirilebilir, reveal/review adımları moderatör geçene kadar sohbet modunda bekler ve canlı süre ayarlanır', () => {
     const store = new PersistenceStore(':memory:');
     const room = new RoomManager(store, TEST_SECRET);
+    room.configureEntryPin('2027', false);
     const now = 1_700_000_600_000;
 
     const p1 = room.joinOrReconnectPlayer(

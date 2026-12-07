@@ -3,7 +3,9 @@ import {
   Ban,
   Check,
   ChevronUp,
+  Copy,
   Home,
+  KeyRound,
   LogOut,
   PartyPopper,
   Play,
@@ -59,6 +61,7 @@ export function ModeratorDrawer({
   const [banScope, setBanScope] = useState<DefaultBanScope>('device');
   const [banDurationMin, setBanDurationMin] = useState<number | null>(null);
   const [confirmAction, setConfirmAction] = useState<'end-game' | 'back-to-lobby' | 'logout' | null>(null);
+  const [pinCopied, setPinCopied] = useState(false);
 
   useEffect(() => {
     if (!open) {
@@ -99,6 +102,47 @@ export function ModeratorDrawer({
             <span className="font-scoreboard font-bold text-[#7D4B65] dark:text-[#B488A0]">
               {roomState.mod.activeConnectionsCount} bağlantı • {roomState.mod.bannedCount} engelli
             </span>
+            {roomState.mod.entryPinEnabled ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                        await navigator.clipboard.writeText(roomState.mod?.entryPin ?? '');
+                        soundEngine.playChime();
+                        setPinCopied(true);
+                        setTimeout(() => setPinCopied(false), 1800);
+                      }
+                    } catch {
+                      soundEngine.playWrong();
+                    }
+                  })();
+                }}
+                title="TikTok DM için giriş PIN kodunu kopyala"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#FDF2F7] px-2.5 py-1 text-[11px] font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]"
+              >
+                <KeyRound className="h-3 w-3 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+                <span className="font-scoreboard tracking-wider">DM PIN: {roomState.mod.entryPin}</span>
+                {pinCopied ? (
+                  <Check className="h-3 w-3 text-[#0C7A4D] dark:text-[#34D399]" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-3 w-3 opacity-70" aria-hidden="true" />
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  setActiveTab('security');
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-[#FFF0F3] px-2.5 py-1 text-[11px] font-extrabold text-[#9F1239] dark:bg-[#43121E] dark:text-[#FDA4AF]"
+              >
+                <KeyRound className="h-3 w-3" aria-hidden="true" />
+                <span>DM PIN: Kapalı</span>
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2">

@@ -302,7 +302,6 @@ export function App() {
               onJoin={handleJoinRoom}
               onResumeSession={handleResumeSavedSession}
               onDiscardSavedSession={discardSavedSession}
-              onOpenModLogin={handleOpenModEntry}
             />
           ) : (
             roomState && (
@@ -310,7 +309,7 @@ export function App() {
                 {isMod && !isJoined && (
                   <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl bg-white/80 px-4 py-2.5 text-xs dark:bg-[#200E19]/88 dark:ring-1 dark:ring-[#FFB6D9]/10">
                     <span className="font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
-                      Yalnızca <strong className="text-[#C91868] dark:text-[#FF6BB0]">Yayıncı Kontrolü</strong> modundasın. Oyuncu olarak da katılmak istersen çıkış yapıp rumuz alabilirsin.
+                      Yalnızca <strong className="text-[#C91868] dark:text-[#FF6BB0]">Yayıncı Kontrolü</strong> modundasın. Oyuncu olarak da katılmak istersen çıkış yapıp adınla katılabilirsin.
                     </span>
                   </div>
                 )}

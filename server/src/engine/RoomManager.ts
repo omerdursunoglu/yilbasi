@@ -130,6 +130,8 @@ interface PersistedRoomSnapshot {
   gameSettings?: Partial<AllGameSettings>;
   securitySettings?: Partial<SecuritySettings>;
   customModeratorPin?: string | null;
+  entryPin?: string | null;
+  entryPinEnabled?: boolean;
   celebrationTriggeredAt: number | null;
   celebrationAutoTriggered: boolean;
   players: Array<Omit<PlayerRecord, 'isConnected'>>;
@@ -169,6 +171,8 @@ export class RoomManager {
   private gameSettings: AllGameSettings = cloneDefaultGameSettings();
   private securitySettings: SecuritySettings = cloneDefaultSecuritySettings();
   private customModeratorPin: string | null = null;
+  private entryPin: string = String(crypto.randomInt(1000, 10000));
+  private entryPinEnabled = true;
   private panicNotice: string | null = null;
   private celebrationTriggeredAt: number | null = null;
   private celebrationAutoTriggered = false;
@@ -222,6 +226,14 @@ export class RoomManager {
     return this.customModeratorPin ?? envPin;
   }
 
+  configureEntryPin(pin: string, enabled: boolean): void {
+    const trimmed = pin.trim();
+    if (trimmed.length >= 2 && trimmed.length <= 32) {
+      this.entryPin = trimmed;
+    }
+    this.entryPinEnabled = enabled;
+  }
+
   initializeMaxConnectionsFromEnv(maxPerIp: number): void {
     const snap = this.store.loadLatestSnapshot();
     if (!snap) {
@@ -271,6 +283,12 @@ export class RoomManager {
         typeof parsed.customModeratorPin === 'string' && parsed.customModeratorPin.length >= 4
           ? parsed.customModeratorPin
           : null;
+      if (typeof parsed.entryPin === 'string' && parsed.entryPin.trim().length >= 2) {
+        this.entryPin = parsed.entryPin.trim();
+      }
+      if (typeof parsed.entryPinEnabled === 'boolean') {
+        this.entryPinEnabled = parsed.entryPinEnabled;
+      }
       this.celebrationTriggeredAt = parsed.celebrationTriggeredAt ?? null;
       this.celebrationAutoTriggered = Boolean(parsed.celebrationAutoTriggered);
       this.completedGames = Array.isArray(parsed.completedGames) ? parsed.completedGames : [];
@@ -300,6 +318,8 @@ export class RoomManager {
       gameSettings: this.gameSettings,
       securitySettings: this.securitySettings,
       customModeratorPin: this.customModeratorPin,
+      entryPin: this.entryPin,
+      entryPinEnabled: this.entryPinEnabled,
       celebrationTriggeredAt: this.celebrationTriggeredAt,
       celebrationAutoTriggered: this.celebrationAutoTriggered,
       players: Array.from(this.players.values()).map(({ isConnected: _c, ...rest }) => rest),
@@ -454,6 +474,19 @@ export class RoomManager {
         code: 'ROOM_LOCKED',
         message: 'Oda şu anda kilitli. Yeni girişler kapalı.',
       };
+    }
+
+    // 3.5) İzleyici Giriş PIN'i kontrolü (Moderatör muaf)
+    if (this.entryPinEnabled && this.entryPin.length > 0 && !meta.isModAuthenticated) {
+      const submittedPin = (input.entryPin ?? '').trim().toLocaleLowerCase('tr-TR');
+      const expectedPin = this.entryPin.trim().toLocaleLowerCase('tr-TR');
+      if (!submittedPin || submittedPin !== expectedPin) {
+        return {
+          ok: false,
+          code: 'INVALID_ENTRY_PIN',
+          message: 'Giriş PIN kodu hatalı. Yayın sahibinden DM ile aldığınız PIN kodunu girin.',
+        };
+      }
     }
 
     // 4) Rumuz validasyonu ve büyük/küçük harf duyarsız benzersizlik
@@ -1213,6 +1246,42 @@ export class RoomManager {
         return { ok: true, message: 'Moderatör giriş PIN kodu güncellendi.' };
       }
 
+      case 'set-entry-pin': {
+        if (action.entryPin !== undefined) {
+          const trimmed = action.entryPin.trim();
+          if (trimmed.length < 2 || trimmed.length > 32) {
+            return { ok: false, message: 'Giriş PIN kodu 2 ile 32 karakter arasında olmalıdır.' };
+          }
+          this.entryPin = trimmed;
+          this.entryPinEnabled = action.enabled ?? true;
+        } else if (action.enabled !== undefined) {
+          if (action.enabled && this.entryPin.trim().length < 2) {
+            return { ok: false, message: 'Önce geçerli bir giriş PIN kodu oluşturun.' };
+          }
+          this.entryPinEnabled = action.enabled;
+        } else {
+          return { ok: false, message: 'Güncellenecek PIN bilgisi gönderilmedi.' };
+        }
+
+        this.store.logAudit(
+          modSessionId,
+          'set-entry-pin',
+          `enabled=${this.entryPinEnabled},length=${this.entryPin.length}`,
+          now
+        );
+        this.saveSnapshot('set-entry-pin', now);
+        this.broadcaster.onStateChanged();
+        return {
+          ok: true,
+          message:
+            action.entryPin !== undefined
+              ? 'İzleyici giriş PIN kodu güncellendi.'
+              : this.entryPinEnabled
+                ? 'Giriş PIN zorunluluğu açıldı.'
+                : 'Giriş PIN zorunluluğu kapatıldı.',
+        };
+      }
+
       case 'common-mind:merge-groups':
       case 'common-mind:finalize':
       case 'midnight-panic:reject-word': {
@@ -1454,6 +1523,7 @@ export class RoomManager {
       celebrationTriggeredAt: this.celebrationTriggeredAt,
       roomPhase: this.roomPhase,
       roomLocked: this.roomLocked,
+      entryPinRequired: this.entryPinEnabled && this.entryPin.length > 0,
       waitingRoomEnabled: this.waitingRoomEnabled,
       safeModeEnabled: this.safeModeEnabled,
       isPaused: this.isPaused,
@@ -1505,6 +1575,8 @@ export class RoomManager {
       }));
       state.mod = {
         authenticated: true,
+        entryPin: this.entryPin,
+        entryPinEnabled: this.entryPinEnabled,
         pendingQueue: [...this.pendingModeration],
         waitingQueue: waitingEntries,
         bannedCount: activeBans.length,

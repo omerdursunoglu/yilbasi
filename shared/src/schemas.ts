@@ -19,6 +19,7 @@ export const ModLoginHttpSchema = z.strictObject({
 
 export const PlayerJoinSchema = z.strictObject({
   nickname: z.string().min(2).max(24),
+  entryPin: z.string().max(64).optional().default(''),
   deviceId: z.string().min(8).max(80),
   honeypot: z.string().max(128).optional().default(''),
   formOpenedAt: z.number().int().nonnegative().optional(),
@@ -267,6 +268,11 @@ export const ModActionSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('change-moderator-pin'),
     newPin: z.string().min(4).max(128),
+  }),
+  z.strictObject({
+    kind: z.literal('set-entry-pin'),
+    entryPin: z.string().max(64).optional(),
+    enabled: z.boolean().optional(),
   }),
   z.strictObject({
     kind: z.literal('common-mind:merge-groups'),

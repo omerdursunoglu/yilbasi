@@ -45,7 +45,9 @@ function isOriginAllowed(origin: string | undefined, allowedOrigins: string[], i
   return false;
 }
 
-export async function createServerApp(overrideConfig?: Partial<AppConfig>) {
+export async function createServerApp(
+  overrideConfig?: Partial<AppConfig> & { entryPin?: string; entryPinEnabled?: boolean }
+) {
   const config: AppConfig = {
     ...loadEnvConfig(),
     ...overrideConfig,
@@ -98,6 +100,12 @@ export async function createServerApp(overrideConfig?: Partial<AppConfig>) {
 
   if (overrideConfig?.maxConnectionsPerIp !== undefined) {
     room.initializeMaxConnectionsFromEnv(config.maxConnectionsPerIp);
+  }
+  if (overrideConfig?.entryPin !== undefined || overrideConfig?.entryPinEnabled !== undefined) {
+    room.configureEntryPin(
+      overrideConfig.entryPin ?? '2027',
+      overrideConfig.entryPinEnabled ?? true
+    );
   }
   const initialSecurity = room.getSecuritySettings();
   ipTracker.setMaxPerIp(

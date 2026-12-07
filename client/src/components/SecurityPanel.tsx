@@ -3,8 +3,11 @@ import {
   Activity,
   Ban,
   Bot,
+  Check,
   ChevronDown,
   ChevronUp,
+  Copy,
+  Dices,
   Gauge,
   KeyRound,
   Lock,
@@ -119,6 +122,8 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
   const mod = roomState.mod;
   const [newWord, setNewWord] = useState('');
   const [newPin, setNewPin] = useState('');
+  const [entryPinDraft, setEntryPinDraft] = useState('');
+  const [entryPinCopied, setEntryPinCopied] = useState(false);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [confirmResetSec, setConfirmResetSec] = useState(false);
   const [showAuditLogs, setShowAuditLogs] = useState(false);
@@ -165,6 +170,34 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
     soundEngine.playChime();
     void onModAction({ kind: 'change-moderator-pin', newPin: trimmed });
     setNewPin('');
+  };
+
+  const handleSaveEntryPin = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = entryPinDraft.trim();
+    if (trimmed.length < 2 || trimmed.length > 32) return;
+    soundEngine.playChime();
+    void onModAction({ kind: 'set-entry-pin', entryPin: trimmed, enabled: true });
+    setEntryPinDraft('');
+  };
+
+  const handleGenerateRandomEntryPin = () => {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    soundEngine.playChime();
+    void onModAction({ kind: 'set-entry-pin', entryPin: code, enabled: true });
+  };
+
+  const handleCopyEntryPin = async () => {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(mod.entryPin);
+        soundEngine.playChime();
+        setEntryPinCopied(true);
+        setTimeout(() => setEntryPinCopied(false), 2000);
+      }
+    } catch {
+      soundEngine.playWrong();
+    }
   };
 
   return (
@@ -222,6 +255,100 @@ export function SecurityPanel({ roomState, serverNow, onModAction }: SecurityPan
           </button>
         )}
       </div>
+
+      {/* 0. TikTok DM İzleyici Giriş PIN'i */}
+      <section className="space-y-3 rounded-2xl border border-[#C91868]/20 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/22 dark:bg-[#2B1422]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <KeyRound className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#240B18] dark:text-[#FCEEF5]">
+                İzleyici Giriş PIN&apos;i (TikTok DM)
+              </h3>
+              <p className="text-[11px] font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+                Yayına gelen herkes giremez; sadece DM&apos;den bu PIN&apos;i verdiğin izleyiciler adıyla katılabilir.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              void onModAction({ kind: 'set-entry-pin', enabled: !mod.entryPinEnabled });
+            }}
+            aria-pressed={mod.entryPinEnabled}
+            className={`min-h-[38px] rounded-xl px-3 text-xs font-extrabold transition ${
+              mod.entryPinEnabled
+                ? 'bg-[#DDF6EB] text-[#06472C] dark:bg-[#0D3826] dark:text-[#6EE7B7]'
+                : 'bg-[#FFF0F3] text-[#9F1239] dark:bg-[#43121E] dark:text-[#FDA4AF]'
+            }`}
+          >
+            {mod.entryPinEnabled ? 'PIN Zorunlu: Açık' : 'PIN Zorunlu: Kapalı'}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#C91868]/15 bg-white p-3 dark:border-[#FF6BB0]/18 dark:bg-[#200E19]">
+          <span className="text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]">
+            Aktif Giriş PIN&apos;i:
+          </span>
+          <span className="font-scoreboard rounded-lg bg-[#FCE6F0] px-3 py-1 text-sm font-extrabold tracking-widest text-[#C91868] dark:bg-[#3B1A2D] dark:text-[#FF6BB0]">
+            {mod.entryPin}
+          </span>
+          <button
+            type="button"
+            onClick={() => void handleCopyEntryPin()}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] hover:text-[#C91868] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C] dark:hover:text-[#FF6BB0]"
+          >
+            {entryPinCopied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-[#0C7A4D] dark:text-[#34D399]" aria-hidden="true" />
+                <span>Kopyalandı</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>DM İçin Kopyala</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={handleGenerateRandomEntryPin}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FDF2F7] px-3 text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
+          >
+            <Dices className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Rastgele Üret</span>
+          </button>
+        </div>
+
+        <form
+          onSubmit={handleSaveEntryPin}
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-[#C91868]/12 bg-white p-2.5 dark:border-[#FF6BB0]/15 dark:bg-[#200E19]"
+        >
+          <label htmlFor="sec-entry-pin-input" className="sr-only">
+            Özel İzleyici Giriş PIN Kodu
+          </label>
+          <input
+            id="sec-entry-pin-input"
+            type="text"
+            minLength={2}
+            maxLength={32}
+            value={entryPinDraft}
+            onChange={(e) => setEntryPinDraft(e.target.value)}
+            placeholder="İstediğin PIN'i yaz (min 2 karakter, örn: ECE2027)"
+            className="min-h-[44px] min-w-[200px] flex-1 rounded-xl border border-[#C91868]/20 bg-[#FDF0F6] px-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]"
+          />
+          <button
+            type="submit"
+            disabled={entryPinDraft.trim().length < 2}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#C91868] px-4 text-xs font-extrabold text-white transition hover:bg-[#AD1258] disabled:opacity-50"
+          >
+            <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>PIN Oluştur / Kaydet</span>
+          </button>
+        </form>
+      </section>
 
       {/* 1. Oda Erişim & Sahne Koruması */}
       <section className="rounded-2xl border border-[#C91868]/15 bg-[#FDF0F6] p-4 dark:border-[#FF6BB0]/18 dark:bg-[#2B1422]">

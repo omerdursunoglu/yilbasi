@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, Clock, Crown, Lock } from 'lucide-react';
+import { AlertCircle, ArrowRight, Clock, KeyRound, Lock } from 'lucide-react';
 import type { ActionAck, RoomPublicState } from '@yilbasi/shared';
 import { soundEngine } from '../lib/soundEngine.js';
 import type { SavedPlayerSession } from '../hooks/useGameClient.js';
@@ -9,10 +9,14 @@ interface JoinScreenProps {
   roomState: RoomPublicState | null;
   connected: boolean;
   savedSession: SavedPlayerSession | null;
-  onJoin: (input: { nickname: string; honeypot: string; formOpenedAt: number }) => Promise<ActionAck>;
+  onJoin: (input: {
+    nickname: string;
+    entryPin?: string;
+    honeypot: string;
+    formOpenedAt: number;
+  }) => Promise<ActionAck>;
   onResumeSession: () => Promise<ActionAck>;
   onDiscardSavedSession: () => void;
-  onOpenModLogin: () => void;
 }
 
 export function JoinScreen({
@@ -22,16 +26,16 @@ export function JoinScreen({
   onJoin,
   onResumeSession,
   onDiscardSavedSession,
-  onOpenModLogin,
 }: JoinScreenProps) {
   const [nickname, setNickname] = useState('');
+  const [entryPin, setEntryPin] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const openedAtRef = useRef<number>(Date.now());
 
   const isWaiting = Boolean(roomState?.me?.isWaitingApproval);
-  const isModAuthenticated = Boolean(roomState?.mod?.authenticated);
+  const needsEntryPin = (roomState?.entryPinRequired ?? true) && !roomState?.mod?.authenticated;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -39,13 +43,20 @@ export function JoinScreen({
     const trimmed = nickname.trim();
     if (trimmed.length < 2) {
       soundEngine.playWrong();
-      setError('Rumuz en az 2 karakter olmalıdır.');
+      setError('Adınız en az 2 karakter olmalıdır.');
+      return;
+    }
+    const trimmedPin = entryPin.trim();
+    if (needsEntryPin && trimmedPin.length < 2) {
+      soundEngine.playWrong();
+      setError("Yayın sahibinden TikTok DM ile aldığınız giriş PIN kodunu girin.");
       return;
     }
     soundEngine.playPop();
     setSubmitting(true);
     const res = await onJoin({
       nickname: trimmed,
+      entryPin: trimmedPin,
       honeypot,
       formOpenedAt: openedAtRef.current,
     });
@@ -74,7 +85,7 @@ export function JoinScreen({
             Sahne Arkasında Bekliyorsun
           </h1>
           <p className="mt-2 text-sm font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
-            Rumuzun: <strong className="text-[#C91868] dark:text-[#FF6BB0]">{roomState?.me?.nickname}</strong>
+            Adınız: <strong className="text-[#C91868] dark:text-[#FF6BB0]">{roomState?.me?.nickname}</strong>
           </p>
           <p className="mt-3 text-sm leading-relaxed text-[#7D4B65] dark:text-[#B488A0]">
             Ece seni onayladığında sahne otomatik açılacak.
@@ -94,10 +105,10 @@ export function JoinScreen({
       >
         <div className="p-6 sm:p-8">
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
-            Hoş Geldin
+            Hoş Geldin Sevgili İzleyicim
           </h1>
           <p className="mt-1.5 text-sm font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
-            Rumuzunu yaz, canlı parti oyunlarına katıl.
+            Karmaşık isimler yerine direkt adını yazman oyun akışında daha iyi deneyim sunacaktır.
           </p>
 
           {savedSession ? (
@@ -132,7 +143,7 @@ export function JoinScreen({
                 }}
                 className="min-h-[44px] w-full rounded-2xl bg-[#FDF2F7] text-xs font-extrabold text-[#5F2F48] transition hover:bg-[#FCE2EE] hover:text-[#240B18] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C] dark:hover:text-[#FCEEF5]"
               >
-                Farklı bir rumuzla katıl
+                Farklı bir adla katıl
               </button>
               {error && (
                 <div
@@ -182,7 +193,7 @@ export function JoinScreen({
                     htmlFor="nickname-input"
                     className="text-xs font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
                   >
-                    Rumuzun
+                    Adınız
                   </label>
                   <span className="font-scoreboard text-[11px] font-bold text-[#7D4B65] dark:text-[#B488A0]">
                     {nickname.length}/16
@@ -192,10 +203,10 @@ export function JoinScreen({
                   id="nickname-input"
                   type="text"
                   maxLength={16}
-                  autoComplete="nickname"
+                  autoComplete="name"
                   aria-invalid={Boolean(error)}
                   aria-describedby={error ? 'nickname-error' : undefined}
-                  placeholder="Örn: TozPembeYıldız"
+                  placeholder="Örn: Ece"
                   value={nickname}
                   onChange={(e) => {
                     setNickname(e.target.value);
@@ -204,6 +215,40 @@ export function JoinScreen({
                   className="candy-input min-h-[52px] w-full rounded-2xl px-4 text-base font-bold text-[#240B18] placeholder:text-[#7D4B65]/70 dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]/70"
                 />
               </div>
+
+              {needsEntryPin && (
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label
+                      htmlFor="entry-pin-input"
+                      className="flex items-center gap-1.5 text-xs font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
+                    >
+                      <KeyRound className="h-3.5 w-3.5 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+                      <span>Giriş PIN&apos;i</span>
+                    </label>
+                    <span className="text-[11px] font-bold text-[#7D4B65] dark:text-[#B488A0]">
+                      TikTok DM&apos;den alınan özel kod
+                    </span>
+                  </div>
+                  <input
+                    id="entry-pin-input"
+                    type="text"
+                    maxLength={32}
+                    autoComplete="one-time-code"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? 'nickname-error' : undefined}
+                    placeholder="Özel giriş PIN kodunu girin"
+                    value={entryPin}
+                    onChange={(e) => {
+                      setEntryPin(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    className="candy-input min-h-[52px] w-full rounded-2xl px-4 text-base font-bold tracking-wider text-[#240B18] placeholder:tracking-normal placeholder:text-[#7D4B65]/70 dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]/70"
+                  />
+                </div>
+              )}
 
               {error && (
                 <div
@@ -237,18 +282,6 @@ export function JoinScreen({
           )}
         </div>
       </motion.div>
-
-      <button
-        type="button"
-        onClick={() => {
-          soundEngine.playPop();
-          onOpenModLogin();
-        }}
-        className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-extrabold text-[#7D4B65] transition hover:text-[#C91868] dark:text-[#B488A0] dark:hover:text-[#FF6BB0]"
-      >
-        <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{isModAuthenticated ? 'Yayıncı Sahnesine Dön' : 'Yayıncı Girişi'}</span>
-      </button>
     </div>
   );
 }

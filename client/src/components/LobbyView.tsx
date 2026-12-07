@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, LogOut, Play, SlidersHorizontal, X } from 'lucide-react';
+import { LogOut, Play, SlidersHorizontal, X } from 'lucide-react';
 import {
   GAME_CATALOG,
   GAME_IDS,
@@ -68,7 +68,6 @@ export function LobbyView({
   const isMod = Boolean(roomState.mod?.authenticated);
   const [editingGameId, setEditingGameId] = useState<GameId | null>(null);
   const [showAllPlayers, setShowAllPlayers] = useState(false);
-  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   const featuredGame = GAME_CATALOG[featuredGameId];
   const featuredTheme = STAGE_GAME_THEME[featuredGameId];
@@ -76,43 +75,6 @@ export function LobbyView({
 
   const visiblePlayers = showAllPlayers ? roomState.players : roomState.players.slice(0, 12);
   const hiddenPlayersCount = Math.max(0, roomState.players.length - visiblePlayers.length);
-
-  const handleCopyInvite = async () => {
-    let copied = false;
-    try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(window.location.href);
-        copied = true;
-      }
-    } catch {
-      copied = false;
-    }
-
-    if (!copied) {
-      try {
-        const temp = document.createElement('textarea');
-        temp.value = window.location.href;
-        temp.setAttribute('readonly', '');
-        temp.style.position = 'fixed';
-        temp.style.opacity = '0';
-        document.body.appendChild(temp);
-        temp.select();
-        copied = document.execCommand('copy');
-        document.body.removeChild(temp);
-      } catch {
-        copied = false;
-      }
-    }
-
-    if (copied) {
-      soundEngine.playChime();
-      setCopyStatus('copied');
-    } else {
-      soundEngine.playWrong();
-      setCopyStatus('failed');
-    }
-    setTimeout(() => setCopyStatus('idle'), 2400);
-  };
 
   return (
     <div className="stage-surface rounded-[28px] p-5 sm:p-7">
@@ -132,31 +94,6 @@ export function LobbyView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleCopyInvite()}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl px-3.5 text-xs font-extrabold transition active:scale-95 ${
-              copyStatus === 'copied'
-                ? 'bg-[#DDF6EB] text-[#06472C] dark:bg-[#0D3826] dark:text-[#6EE7B7]'
-                : copyStatus === 'failed'
-                  ? 'bg-[#FFF0F3] text-[#9F1239] dark:bg-[#43121E] dark:text-[#FDA4AF]'
-                  : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE] hover:text-[#C91868] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C] dark:hover:text-[#FF6BB0]'
-            }`}
-          >
-            {copyStatus === 'copied' ? (
-              <Check className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Copy className="h-4 w-4" aria-hidden="true" />
-            )}
-            <span>
-              {copyStatus === 'copied'
-                ? 'Kopyalandı'
-                : copyStatus === 'failed'
-                  ? 'Kopyalanamadı'
-                  : 'Davet Linki'}
-            </span>
-          </button>
-
           {onLeaveRoom && (
             <button
               type="button"

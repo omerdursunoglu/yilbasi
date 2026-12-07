@@ -349,7 +349,12 @@ export function useGameClient() {
   }, [showToast]);
 
   const joinRoom = useCallback(
-    async (input: { nickname: string; honeypot: string; formOpenedAt: number }): Promise<ActionAck> => {
+    async (input: {
+      nickname: string;
+      entryPin?: string;
+      honeypot: string;
+      formOpenedAt: number;
+    }): Promise<ActionAck> => {
       const socket = socketRef.current;
       if (!socket || !socket.connected) {
         return { ok: false, message: 'Sunucuya bağlanılıyor, lütfen tekrar deneyin.' };
@@ -360,6 +365,7 @@ export function useGameClient() {
           'player:join',
           {
             nickname: input.nickname,
+            entryPin: input.entryPin ?? '',
             deviceId: deviceIdRef.current,
             honeypot: input.honeypot,
             formOpenedAt: input.formOpenedAt,

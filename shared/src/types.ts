@@ -561,6 +561,8 @@ export interface AuditLogEntry {
 
 export interface ModDashboardState {
   authenticated: true;
+  entryPin: string;
+  entryPinEnabled: boolean;
   pendingQueue: PendingModerationItem[];
   waitingQueue: WaitingRoomEntry[];
   bannedCount: number;
@@ -578,6 +580,7 @@ export interface RoomPublicState {
   celebrationTriggeredAt: number | null;
   roomPhase: RoomPhase;
   roomLocked: boolean;
+  entryPinRequired: boolean;
   waitingRoomEnabled: boolean;
   safeModeEnabled: boolean;
   isPaused: boolean;
