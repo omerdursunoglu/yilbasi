@@ -318,6 +318,15 @@ export const VoiceMuteSchema = z.strictObject({
   muted: z.boolean(),
 });
 
+export const VoiceModeSchema = z.strictObject({
+  isListenOnly: z.boolean(),
+  isMuted: z.boolean(),
+});
+
+export const VoiceRelayTargetsSchema = z.strictObject({
+  peerIds: z.array(z.string().min(1).max(100)).max(24),
+});
+
 export const VoiceSignalSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('offer'),

@@ -487,10 +487,20 @@ export function App() {
             autoplayBlocked={voice.autoplayBlocked}
             onAutoplayBlocked={() => voice.setAutoplayBlocked(true)}
             onClearAutoplayBlocked={() => voice.setAutoplayBlocked(false)}
+            peerTransportMap={voice.peerTransportMap}
+            audioInputs={voice.audioInputs}
+            audioOutputs={voice.audioOutputs}
+            selectedInputId={voice.selectedInputId}
+            selectedOutputId={voice.selectedOutputId}
+            supportsOutputSelect={voice.supportsOutputSelect}
+            audioRefreshSignal={voice.audioRefreshSignal}
             onJoinVoice={voice.joinVoice}
             onLeaveVoice={voice.leaveVoice}
             onToggleVoiceMute={voice.toggleMute}
             onSwitchToMic={voice.switchToMic}
+            onSelectInputDevice={voice.selectInputDevice}
+            onSelectOutputDevice={voice.selectOutputDevice}
+            onRefreshAudioPipeline={voice.refreshAudioPipeline}
             onToggleLocalPeerMute={voice.toggleLocalPeerMute}
             onKickVoicePeer={voice.kickVoicePeer}
             onClearVoiceError={voice.clearVoiceError}

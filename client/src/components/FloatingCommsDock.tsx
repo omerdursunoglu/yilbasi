@@ -6,6 +6,7 @@ import {
   Mic,
   MicOff,
   PhoneOff,
+  RefreshCw,
   Send,
   Trash2,
   UserX,
@@ -14,11 +15,16 @@ import {
   X,
 } from 'lucide-react';
 import type { ActionAck, ChatMessagePublic, ModActionInput, VoicePeerPublic } from '@yilbasi/shared';
-import type { RemoteVoiceStream } from '../hooks/useVoiceChat.js';
+import type {
+  AudioDeviceOption,
+  PeerTransportKind,
+  RemoteVoiceStream,
+} from '../hooks/useVoiceChat.js';
 
 interface RemoteAudioPlayerProps {
   stream: MediaStream;
   muted: boolean;
+  outputDeviceId: string;
   unlockSignal: number;
   onAutoplayBlocked: () => void;
 }
@@ -26,6 +32,7 @@ interface RemoteAudioPlayerProps {
 function RemoteAudioPlayer({
   stream,
   muted,
+  outputDeviceId,
   unlockSignal,
   onAutoplayBlocked,
 }: RemoteAudioPlayerProps) {
@@ -35,11 +42,26 @@ function RemoteAudioPlayer({
     const el = audioRef.current;
     if (!el) return;
     el.srcObject = stream;
-    void el.play().catch((err) => {
-      if (err instanceof DOMException && err.name === 'NotAllowedError') {
-        onAutoplayBlocked();
+
+    const tryPlay = () => {
+      void el.play().catch((err) => {
+        if (err instanceof DOMException && err.name === 'NotAllowedError') {
+          onAutoplayBlocked();
+        }
+      });
+    };
+
+    tryPlay();
+    const tracks = stream.getAudioTracks();
+    for (const t of tracks) {
+      t.addEventListener('unmute', tryPlay);
+    }
+
+    return () => {
+      for (const t of tracks) {
+        t.removeEventListener('unmute', tryPlay);
       }
-    });
+    };
   }, [stream, unlockSignal, onAutoplayBlocked]);
 
   useEffect(() => {
@@ -48,7 +70,21 @@ function RemoteAudioPlayer({
     el.muted = muted;
   }, [muted]);
 
-  return <audio ref={audioRef} autoPlay playsInline className="hidden" />;
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el || typeof el.setSinkId !== 'function') return;
+    if (!outputDeviceId || outputDeviceId === 'default') return;
+    void el.setSinkId(outputDeviceId).catch(() => {});
+  }, [outputDeviceId, unlockSignal]);
+
+  return (
+    <audio
+      ref={audioRef}
+      autoPlay
+      playsInline
+      className="sr-only pointer-events-none h-0 w-0 opacity-0"
+    />
+  );
 }
 
 interface FloatingCommsDockProps {
@@ -74,10 +110,20 @@ interface FloatingCommsDockProps {
   autoplayBlocked: boolean;
   onAutoplayBlocked: () => void;
   onClearAutoplayBlocked: () => void;
+  peerTransportMap: Record<string, PeerTransportKind>;
+  audioInputs: AudioDeviceOption[];
+  audioOutputs: AudioDeviceOption[];
+  selectedInputId: string;
+  selectedOutputId: string;
+  supportsOutputSelect: boolean;
+  audioRefreshSignal: number;
   onJoinVoice: (opts?: { listenOnly?: boolean }) => Promise<{ ok: boolean; canListenOnly?: boolean }>;
   onLeaveVoice: () => void;
   onToggleVoiceMute: () => void;
   onSwitchToMic: () => Promise<void>;
+  onSelectInputDevice: (deviceId: string) => Promise<void>;
+  onSelectOutputDevice: (deviceId: string) => void;
+  onRefreshAudioPipeline: () => Promise<void>;
   onToggleLocalPeerMute: (peerId: string) => void;
   onKickVoicePeer: (peerId: string) => Promise<ActionAck>;
   onClearVoiceError: () => void;
@@ -116,10 +162,20 @@ export function FloatingCommsDock({
   autoplayBlocked,
   onAutoplayBlocked,
   onClearAutoplayBlocked,
+  peerTransportMap,
+  audioInputs,
+  audioOutputs,
+  selectedInputId,
+  selectedOutputId,
+  supportsOutputSelect,
+  audioRefreshSignal,
   onJoinVoice,
   onLeaveVoice,
   onToggleVoiceMute,
   onSwitchToMic,
+  onSelectInputDevice,
+  onSelectOutputDevice,
+  onRefreshAudioPipeline,
   onToggleLocalPeerMute,
   onKickVoicePeer,
   onClearVoiceError,
@@ -169,13 +225,14 @@ export function FloatingCommsDock({
 
   return (
     <>
-      {/* Uzak ses akışları (görünmez ses oynatıcılar) */}
+      {/* Uzak ses akışları (görünmez ama DOM'da aktif ses oynatıcılar) */}
       {remoteStreams.map(({ peerId, stream }) => (
         <RemoteAudioPlayer
           key={peerId}
           stream={stream}
           muted={Boolean(localPeerMuteMap[peerId])}
-          unlockSignal={audioUnlockSignal}
+          outputDeviceId={selectedOutputId}
+          unlockSignal={audioUnlockSignal + audioRefreshSignal}
           onAutoplayBlocked={onAutoplayBlocked}
         />
       ))}
@@ -359,14 +416,28 @@ export function FloatingCommsDock({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setVoiceOpen(false)}
-                aria-label="Ses Panelini Kapat"
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[#5F2F48] transition hover:bg-[#FCE6F0] hover:text-[#240B18]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-1">
+                {inVoice && (
+                  <button
+                    type="button"
+                    onClick={() => void onRefreshAudioPipeline()}
+                    title="Kulaklık / Ses Aygıtını Yenile"
+                    aria-label="Kulaklık ve ses aygıtını yenile"
+                    className="inline-flex h-8 items-center gap-1 rounded-xl bg-white px-2.5 text-[11px] font-extrabold text-[#C91868] transition hover:bg-[#FCE6F0]"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Yenile</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setVoiceOpen(false)}
+                  aria-label="Ses Panelini Kapat"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[#5F2F48] transition hover:bg-[#FCE6F0] hover:text-[#240B18]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div className="space-y-3 p-3.5">
@@ -494,6 +565,46 @@ export function FloatingCommsDock({
                 </div>
               )}
 
+              {/* Kulaklık / Mikrofon Seçici (cihaz birden fazlaysa veya kulaklık takıldıysa) */}
+              {inVoice && (audioInputs.length > 0 || (supportsOutputSelect && audioOutputs.length > 1)) && (
+                <div className="space-y-1.5 rounded-2xl bg-[#FDF2F7] p-2.5">
+                  {!isListenOnly && audioInputs.length > 0 && (
+                    <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#5F2F48]">
+                      <span className="shrink-0">Mikrofon:</span>
+                      <select
+                        value={selectedInputId}
+                        onChange={(e) => void onSelectInputDevice(e.target.value)}
+                        aria-label="Mikrofon aygıtı"
+                        className="min-w-0 flex-1 truncate rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-[#240B18]"
+                      >
+                        {audioInputs.map((dev) => (
+                          <option key={dev.deviceId} value={dev.deviceId}>
+                            {dev.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {supportsOutputSelect && audioOutputs.length > 1 && (
+                    <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#5F2F48]">
+                      <span className="shrink-0">Çıkış:</span>
+                      <select
+                        value={selectedOutputId}
+                        onChange={(e) => onSelectOutputDevice(e.target.value)}
+                        aria-label="Hoparlör veya kulaklık aygıtı"
+                        className="min-w-0 flex-1 truncate rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-[#240B18]"
+                      >
+                        {audioOutputs.map((dev) => (
+                          <option key={dev.deviceId} value={dev.deviceId}>
+                            {dev.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+              )}
+
               {/* Sesteki Katılımcılar */}
               <div className="max-h-[200px] space-y-1.5 overflow-y-auto">
                 {voicePeers.length === 0 ? (
@@ -531,14 +642,33 @@ export function FloatingCommsDock({
                                 <Crown className="h-3 w-3 shrink-0 text-[#C91868]" aria-hidden="true" />
                               )}
                             </div>
-                            <div className="text-[10px] font-bold text-[#7D4B65]">
-                              {peer.isListenOnly
-                                ? 'Sadece dinliyor'
-                                : peer.isMuted
-                                  ? 'Mikrofon kapalı'
-                                  : isSpeaking
-                                    ? 'Konuşuyor...'
-                                    : 'Bağlı'}
+                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#7D4B65]">
+                              <span>
+                                {peer.isListenOnly
+                                  ? 'Sadece dinliyor'
+                                  : peer.isMuted
+                                    ? 'Mikrofon kapalı'
+                                    : isSpeaking
+                                      ? 'Konuşuyor...'
+                                      : 'Bağlı'}
+                              </span>
+                              {inVoice && !isSelf && peerTransportMap[peer.peerId] && (
+                                <span
+                                  className={`rounded-full px-1.5 py-0.2 text-[9px] font-extrabold ${
+                                    peerTransportMap[peer.peerId] === 'p2p'
+                                      ? 'bg-[#DDF6EB] text-[#06472C]'
+                                      : peerTransportMap[peer.peerId] === 'relay'
+                                        ? 'bg-[#FFF5D6] text-[#8C5A00]'
+                                        : 'bg-white text-[#7D4B65]'
+                                  }`}
+                                >
+                                  {peerTransportMap[peer.peerId] === 'p2p'
+                                    ? 'P2P'
+                                    : peerTransportMap[peer.peerId] === 'relay'
+                                      ? 'Aktarma'
+                                      : 'Bağlanıyor'}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>

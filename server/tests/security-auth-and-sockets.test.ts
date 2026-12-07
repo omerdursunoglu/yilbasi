@@ -721,6 +721,26 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     expect(receivedOffer.kind).toBe('offer');
     expect(receivedOffer.sdp.sdp).toBe(largeSdp);
 
+    // Dinleyiciden mikrofona geçiş (voice:mode) ve PCM ses aktarma fallback'i (voice:relay-targets + voice:pcm) çalışır
+    const modeAck = await new Promise<ActionAck>((resolve) => {
+      p2.emit('voice:mode', { isListenOnly: false, isMuted: false }, resolve);
+    });
+    expect(modeAck.ok).toBe(true);
+
+    const relayAck = await new Promise<ActionAck>((resolve) => {
+      p1.emit('voice:relay-targets', { peerIds: [join2.selfPeerId!] }, resolve);
+    });
+    expect(relayAck.ok).toBe(true);
+
+    const pcmPromise = new Promise<{ from: string; pcm: Buffer | ArrayBuffer }>((resolve) => {
+      p2.once('voice:pcm', resolve);
+    });
+    const pcmSample = new Int16Array([1000, -1000, 500, -500]);
+    p1.emit('voice:pcm', Buffer.from(pcmSample.buffer));
+    const receivedPcm = await pcmPromise;
+    expect(receivedPcm.from).toBe(join1.selfPeerId);
+    expect(Buffer.from(receivedPcm.pcm as Buffer).byteLength).toBe(8);
+
     // Moderatör sesli katılımcıyı çıkarabilir
     const kickedPromise = new Promise<{ reason?: string }>((resolve) => {
       p2.once('voice:kicked', resolve);

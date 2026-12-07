@@ -20,7 +20,14 @@ const EnvSchema = z.object({
     .transform((v) =>
       v === undefined ? undefined : v === true || v === 'true' || v === '1'
     ),
+  VOICE_ICE_SERVERS_JSON: z.string().optional(),
 });
+
+export interface IceServerConfig {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
 
 export interface AppConfig {
   port: number;
@@ -32,6 +39,7 @@ export interface AppConfig {
   maxConnectionsPerIp: number;
   sqlitePath: string;
   trustProxy: boolean;
+  voiceIceServers: IceServerConfig[];
 }
 
 const DEFAULT_PLACEHOLDER_SECRET = 'dev-only-insecure-secret-change-in-production-32chars';
@@ -58,6 +66,25 @@ export function loadEnvConfig(rawEnv: Record<string, string | undefined> = proce
   const moderatorPin =
     parsed.MODERATOR_PIN === 'ECE2027!Manifest#Live' ? '1234' : parsed.MODERATOR_PIN;
 
+  let voiceIceServers: IceServerConfig[] = [];
+  if (parsed.VOICE_ICE_SERVERS_JSON) {
+    try {
+      const rawIce = JSON.parse(parsed.VOICE_ICE_SERVERS_JSON) as unknown;
+      if (Array.isArray(rawIce)) {
+        voiceIceServers = rawIce.filter(
+          (item): item is IceServerConfig =>
+            typeof item === 'object' &&
+            item !== null &&
+            'urls' in item &&
+            (typeof (item as { urls: unknown }).urls === 'string' ||
+              Array.isArray((item as { urls: unknown }).urls))
+        );
+      }
+    } catch {
+      voiceIceServers = [];
+    }
+  }
+
   return {
     port: parsed.PORT,
     host: parsed.HOST,
@@ -68,5 +95,6 @@ export function loadEnvConfig(rawEnv: Record<string, string | undefined> = proce
     maxConnectionsPerIp: parsed.MAX_CONNECTIONS_PER_IP,
     sqlitePath: parsed.SQLITE_PATH,
     trustProxy: parsed.TRUST_PROXY ?? parsed.NODE_ENV === 'production',
+    voiceIceServers,
   };
 }

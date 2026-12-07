@@ -9,8 +9,10 @@ import {
   PlayerReconnectSchema,
   PlayerReturnFromAfkSchema,
   VoiceJoinSchema,
+  VoiceModeSchema,
   VoiceModKickSchema,
   VoiceMuteSchema,
+  VoiceRelayTargetsSchema,
   VoiceSignalSchema,
   type ActionAck,
   type BanScope,
@@ -91,7 +93,9 @@ export function attachSocketHandlers(
   const { config, room, store, ipTracker } = deps;
   const sessions = new Map<string, SocketSessionData>();
   const voicePeers = new Map<string, VoicePeerPublic>();
-  const voiceSignalLimiter = new SlidingWindowLimiter(120, 1000);
+  const voiceRelayTargets = new Map<string, Set<string>>();
+  const voiceSignalLimiter = new SlidingWindowLimiter(160, 1000);
+  const voicePcmLimiter = new SlidingWindowLimiter(65, 1000);
 
   room.setConnectionsCountProvider(() => ipTracker.getTotalConnections());
 
@@ -212,6 +216,10 @@ export function attachSocketHandlers(
   }
 
   function removeVoicePeer(socketId: string): boolean {
+    voiceRelayTargets.delete(socketId);
+    for (const targets of voiceRelayTargets.values()) {
+      targets.delete(socketId);
+    }
     if (!voicePeers.has(socketId)) return false;
     voicePeers.delete(socketId);
     for (const peerId of voicePeers.keys()) {
@@ -599,7 +607,13 @@ export function attachSocketHandlers(
       'voice:join',
       (
         payload: unknown,
-        ack?: (res: ActionAck & { selfPeerId?: string; peers?: VoicePeerPublic[] }) => void
+        ack?: (
+          res: ActionAck & {
+            selfPeerId?: string;
+            peers?: VoicePeerPublic[];
+            iceServers?: AppConfig['voiceIceServers'];
+          }
+        ) => void
       ) => {
         if (!guardEvent(socket, session, payload, ack)) return;
         const isMod = isSessionActiveMod(session);
@@ -640,6 +654,7 @@ export function attachSocketHandlers(
           ok: true,
           selfPeerId: socket.id,
           peers: existingPeers,
+          iceServers: config.voiceIceServers,
         });
       }
     );
@@ -665,6 +680,75 @@ export function attachSocketHandlers(
       peer.isMuted = peer.isListenOnly ? true : parsed.data.muted;
       broadcastVoicePeers();
       ack?.({ ok: true });
+    });
+
+    socket.on('voice:mode', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      const peer = voicePeers.get(socket.id);
+      if (!peer) {
+        ack?.({ ok: false, code: 'NOT_IN_VOICE', message: 'Sesli sohbette değilsiniz.' });
+        return;
+      }
+      const parsed = VoiceModeSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA' });
+        return;
+      }
+      peer.isListenOnly = parsed.data.isListenOnly;
+      peer.isMuted = parsed.data.isListenOnly ? true : parsed.data.isMuted;
+      broadcastVoicePeers();
+      ack?.({ ok: true });
+    });
+
+    socket.on('voice:relay-targets', (payload: unknown, ack?: (res: ActionAck) => void) => {
+      if (!guardEvent(socket, session, payload, ack)) return;
+      if (!voicePeers.has(socket.id)) {
+        ack?.({ ok: false, code: 'NOT_IN_VOICE' });
+        return;
+      }
+      const parsed = VoiceRelayTargetsSchema.safeParse(payload);
+      if (!parsed.success) {
+        ack?.({ ok: false, code: 'INVALID_SCHEMA' });
+        return;
+      }
+      const validTargets = new Set<string>();
+      for (const pid of parsed.data.peerIds) {
+        if (pid !== socket.id && voicePeers.has(pid)) {
+          validTargets.add(pid);
+        }
+      }
+      voiceRelayTargets.set(socket.id, validTargets);
+      ack?.({ ok: true });
+    });
+
+    socket.on('voice:pcm', (pcmPayload: unknown) => {
+      const peer = voicePeers.get(socket.id);
+      if (!peer || peer.isListenOnly || peer.isMuted) return;
+
+      let byteLen = 0;
+      if (Buffer.isBuffer(pcmPayload)) {
+        byteLen = pcmPayload.byteLength;
+      } else if (pcmPayload instanceof ArrayBuffer) {
+        byteLen = pcmPayload.byteLength;
+      } else if (ArrayBuffer.isView(pcmPayload)) {
+        byteLen = pcmPayload.byteLength;
+      } else {
+        return;
+      }
+
+      if (byteLen === 0 || byteLen > 4096) return;
+      if (!voicePcmLimiter.allow(`voice-pcm:${socket.id}`)) return;
+
+      const targets = voiceRelayTargets.get(socket.id);
+      if (!targets || targets.size === 0) return;
+
+      for (const targetPeerId of targets) {
+        if (targetPeerId === socket.id || !voicePeers.has(targetPeerId)) continue;
+        io.sockets.sockets.get(targetPeerId)?.emit('voice:pcm', {
+          from: socket.id,
+          pcm: pcmPayload,
+        });
+      }
     });
 
     socket.on('voice:signal', (payload: unknown, ack?: (res: ActionAck) => void) => {
