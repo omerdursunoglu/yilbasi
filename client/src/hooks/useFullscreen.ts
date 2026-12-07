@@ -70,10 +70,15 @@ export function useFullscreen() {
 
     if (canTryNative) {
       try {
-        if (typeof el.requestFullscreen === 'function') {
-          await el.requestFullscreen({ navigationUI: 'hide' });
-        } else if (typeof el.webkitRequestFullscreen === 'function') {
-          await el.webkitRequestFullscreen();
+        const reqPromise =
+          typeof el.requestFullscreen === 'function'
+            ? el.requestFullscreen({ navigationUI: 'hide' })
+            : el.webkitRequestFullscreen?.();
+        if (reqPromise && typeof (reqPromise as Promise<unknown>).then === 'function') {
+          await Promise.race([
+            reqPromise,
+            new Promise<void>((resolve) => setTimeout(resolve, 400)),
+          ]);
         }
         if (getNativeFullscreenElement()) {
           setIsNativeFullscreen(true);
