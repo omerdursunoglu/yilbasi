@@ -177,8 +177,8 @@ export function LobbyView({
       )}
 
       {isMod && roomState.roomActive && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C91868]/20 bg-[#FDF2F7] px-4 py-3 dark:border-[#FF6BB0]/20 dark:bg-[#2B1422]">
-          <div className="flex items-center gap-2.5">
+        <div className="mb-5 flex flex-col items-stretch gap-3 rounded-2xl border border-[#C91868]/20 bg-[#FDF2F7] px-4 py-3 dark:border-[#FF6BB0]/20 dark:bg-[#2B1422] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             <KeyRound className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
             <span className="text-xs font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
               Giriş PIN&apos;i:
@@ -262,7 +262,7 @@ export function LobbyView({
       {/* 6 Oyun Seçici & Seçili Oyun Alanı (Parti başlatılınca görünür) */}
       {roomState.roomActive && (
         <>
-          <div role="tablist" aria-label="Parti oyunları" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div role="tablist" aria-label="Parti oyunları" className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 md:grid-cols-3">
         {GAME_IDS.map((gid) => {
           const g = GAME_CATALOG[gid];
           const theme = STAGE_GAME_THEME[gid];
@@ -295,12 +295,12 @@ export function LobbyView({
               >
                 <GameIcon gameId={gid} className="h-4 w-4" />
               </span>
-              <span className="min-w-0">
-                <span className="block truncate text-xs font-extrabold sm:text-sm">
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-extrabold leading-tight sm:text-sm">
                   {g.title}
                 </span>
                 <span
-                  className={`block truncate text-[11px] font-bold ${
+                  className={`mt-0.5 block truncate text-[11px] font-bold ${
                     active ? 'text-white/80' : 'text-[#7D4B65] dark:text-[#B488A0]'
                   }`}
                 >
@@ -317,7 +317,7 @@ export function LobbyView({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-2xl">
+              <h2 className="font-display break-words text-xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-2xl">
                 {featuredGame.title}
               </h2>
               <span className="font-scoreboard rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#5F2F48] dark:bg-[#200E19] dark:text-[#DAB5C9]">
@@ -406,7 +406,7 @@ export function LobbyView({
             return (
               <div
                 key={p.id}
-                className={`inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs transition ${
+                className={`inline-flex max-w-full items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs transition ${
                   isMe
                     ? 'bg-[#FCE2EE] dark:bg-[#471F36]'
                     : 'bg-[#FDF2F7] dark:bg-[#2B1422]'
@@ -421,7 +421,7 @@ export function LobbyView({
                   isConnected={p.isConnected}
                   size="sm"
                 />
-                <span className="font-extrabold text-[#240B18] dark:text-[#FCEEF5]">{p.nickname}</span>
+                <span className="min-w-0 truncate font-extrabold text-[#240B18] dark:text-[#FCEEF5]">{p.nickname}</span>
                 {isMe && (
                   <span className="text-[11px] font-bold text-[#C91868] dark:text-[#FF6BB0]">
                     (Sen)

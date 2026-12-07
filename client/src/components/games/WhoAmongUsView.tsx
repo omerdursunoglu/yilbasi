@@ -70,7 +70,7 @@ export function WhoAmongUsView({
         isPaused={isPaused}
       />
 
-      <h2 className="font-display text-2xl font-extrabold leading-snug text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
+      <h2 className="font-display break-words text-xl font-extrabold leading-snug text-[#240B18] dark:text-[#FCEEF5] sm:text-2xl md:text-3xl">
         {state.prompt}
       </h2>
 
@@ -78,7 +78,7 @@ export function WhoAmongUsView({
         <div className="space-y-3">
           {state.candidates.length > 9 && (
             <div className="flex justify-end">
-              <div className="relative">
+              <div className="relative w-full sm:w-auto">
                 <Search
                   className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7D4B65] dark:text-[#B488A0]"
                   aria-hidden="true"
@@ -89,13 +89,13 @@ export function WhoAmongUsView({
                   value={candSearch}
                   onChange={(e) => setCandSearch(e.target.value)}
                   placeholder="İsim ara..."
-                  className="candy-input min-h-[40px] w-48 rounded-xl pl-8 pr-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65] dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]"
+                  className="candy-input min-h-[40px] w-full rounded-xl pl-8 pr-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65] dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0] sm:w-48"
                 />
               </div>
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-2 md:grid-cols-3">
             {filteredCandidates.map((cand) => {
               const isMine = state.myVoteTargetId === cand.id;
               return (
@@ -144,12 +144,12 @@ export function WhoAmongUsView({
                     : 'bg-[#FDF2F7] dark:bg-[#2B1422]'
                 }`}
               >
-                <div className="flex items-center justify-between text-sm font-extrabold sm:text-base">
-                  <span className="text-[#240B18] dark:text-[#FCEEF5]">
+                <div className="flex items-center justify-between gap-2 text-sm font-extrabold sm:text-base">
+                  <span className="min-w-0 truncate text-[#240B18] dark:text-[#FCEEF5]">
                     {item.nickname}{' '}
                     {isWin && <span className="text-[#C91868] dark:text-[#FF6BB0]">★</span>}
                   </span>
-                  <span className="font-scoreboard text-[#C91868] dark:text-[#FF6BB0]">
+                  <span className="font-scoreboard shrink-0 text-[#C91868] dark:text-[#FF6BB0]">
                     {item.votes} oy ({item.percentage}%)
                   </span>
                 </div>

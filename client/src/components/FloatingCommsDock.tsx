@@ -253,7 +253,7 @@ export function FloatingCommsDock({
           <section
             role="dialog"
             aria-label="Canlı Sohbet"
-            className="pointer-events-auto flex w-[calc(100vw-1.5rem)] max-w-[360px] flex-col overflow-hidden rounded-[26px] bg-white/95 shadow-[0_24px_60px_-18px_rgba(136,20,74,0.32)] ring-1 ring-[#C91868]/12 backdrop-blur-xl dark:bg-[#200E19]/95 dark:shadow-[0_24px_60px_-18px_rgba(0,0,0,0.75)] dark:ring-[#FFB6D9]/12 sm:w-[370px]"
+            className="pointer-events-auto flex max-h-[calc(100dvh-6.5rem)] w-[calc(100vw-1.5rem)] max-w-[360px] flex-col overflow-hidden rounded-[26px] bg-white/95 shadow-[0_24px_60px_-18px_rgba(136,20,74,0.32)] ring-1 ring-[#C91868]/12 backdrop-blur-xl dark:bg-[#200E19]/95 dark:shadow-[0_24px_60px_-18px_rgba(0,0,0,0.75)] dark:ring-[#FFB6D9]/12 sm:w-[370px]"
           >
             <div className="flex items-center justify-between gap-2 bg-[#FDF2F7] px-4 py-3 dark:bg-[#2B1422]">
               <div className="flex items-center gap-2">
@@ -294,7 +294,7 @@ export function FloatingCommsDock({
               </div>
             </div>
 
-            <div className="flex max-h-[44dvh] min-h-[190px] flex-col gap-2 overflow-y-auto px-3.5 py-3 sm:max-h-[320px]">
+            <div className="flex min-h-[120px] flex-1 flex-col gap-2 overflow-y-auto px-3.5 py-3 sm:max-h-[320px]">
               {chatMessages.length === 0 ? (
                 <div className="my-auto rounded-2xl bg-[#FDF2F7] px-4 py-6 text-center text-xs font-bold text-[#7D4B65] dark:bg-[#2B1422] dark:text-[#B488A0]">
                   Henüz mesaj yok. İlk selamı sen gönder!
@@ -411,7 +411,7 @@ export function FloatingCommsDock({
           <section
             role="dialog"
             aria-label="Sesli İletişim"
-            className="pointer-events-auto flex w-[calc(100vw-1.5rem)] max-w-[360px] flex-col overflow-hidden rounded-[26px] bg-white/95 shadow-[0_24px_60px_-18px_rgba(136,20,74,0.32)] ring-1 ring-[#C91868]/12 backdrop-blur-xl dark:bg-[#200E19]/95 dark:shadow-[0_24px_60px_-18px_rgba(0,0,0,0.75)] dark:ring-[#FFB6D9]/12 sm:w-[370px]"
+            className="pointer-events-auto flex max-h-[calc(100dvh-6.5rem)] w-[calc(100vw-1.5rem)] max-w-[360px] flex-col overflow-hidden rounded-[26px] bg-white/95 shadow-[0_24px_60px_-18px_rgba(136,20,74,0.32)] ring-1 ring-[#C91868]/12 backdrop-blur-xl dark:bg-[#200E19]/95 dark:shadow-[0_24px_60px_-18px_rgba(0,0,0,0.75)] dark:ring-[#FFB6D9]/12 sm:w-[370px]"
           >
             <div className="flex items-center justify-between gap-2 bg-[#FDF2F7] px-4 py-3 dark:bg-[#2B1422]">
               <div className="flex items-center gap-2">

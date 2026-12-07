@@ -165,7 +165,7 @@ export function EmojiCipherView({
           <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#C91868] dark:text-[#FF6BB0]">
             Gizli Hedef
           </div>
-          <div className="font-display mt-1.5 text-2xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
+          <div className="font-display mt-1.5 break-words text-xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-2xl md:text-3xl">
             {state.secretTargetForNarrator.title}
           </div>
           <p className="mt-1.5 text-xs font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
@@ -177,8 +177,8 @@ export function EmojiCipherView({
       {state.phase === 'narrator-picking' &&
         (isNarrator ? (
           <div className="space-y-4">
-            <div className="flex min-h-[72px] items-center justify-between gap-2 rounded-2xl bg-[#FDF2F7] px-3 py-2.5 dark:bg-[#2B1422]">
-              <div className="grid flex-1 grid-cols-5 gap-2">
+            <div className="flex min-h-[72px] items-center justify-between gap-1.5 rounded-2xl bg-[#FDF2F7] px-2.5 py-2.5 dark:bg-[#2B1422] sm:gap-2 sm:px-3">
+              <div className="grid flex-1 grid-cols-5 gap-1.5 sm:gap-2">
                 {[0, 1, 2, 3, 4].map((slotIdx) => {
                   const emoji = selectedEmojis[slotIdx];
                   return emoji ? (
@@ -188,14 +188,14 @@ export function EmojiCipherView({
                       onClick={() => removeSlotAt(slotIdx)}
                       aria-label={`${emoji} emojisini çıkar`}
                       title="Çıkarmak için dokun"
-                      className="flex h-12 items-center justify-center rounded-xl bg-white text-3xl transition hover:bg-[#FFF0F3] active:scale-95 dark:bg-[#200E19] dark:hover:bg-[#43121E]"
+                      className="flex h-11 items-center justify-center rounded-xl bg-white text-2xl transition hover:bg-[#FFF0F3] active:scale-95 dark:bg-[#200E19] dark:hover:bg-[#43121E] sm:h-12 sm:text-3xl"
                     >
                       {emoji}
                     </button>
                   ) : (
                     <div
                       key={slotIdx}
-                      className="flex h-12 items-center justify-center rounded-xl bg-white/55 dark:bg-[#200E19]/65"
+                      className="flex h-11 items-center justify-center rounded-xl bg-white/55 dark:bg-[#200E19]/65 sm:h-12"
                     >
                       <span className="font-scoreboard text-xs font-extrabold text-[#7D4B65] dark:text-[#B488A0]">
                         {slotIdx + 1}
@@ -277,7 +277,7 @@ export function EmojiCipherView({
 
       {state.emojis.length > 0 && (
         <div className="rounded-2xl bg-[#E2F7EE] py-7 text-center dark:bg-[#0D3826]">
-          <div className="flex flex-wrap items-center justify-center gap-4 text-5xl sm:gap-5 sm:text-6xl">
+          <div className="flex flex-wrap items-center justify-center gap-3 text-4xl sm:gap-5 sm:text-5xl md:text-6xl">
             {state.emojis.map((em, idx) => (
               <span key={idx}>{em}</span>
             ))}
@@ -369,7 +369,7 @@ export function EmojiCipherView({
           <div className="text-xs font-extrabold uppercase tracking-wider text-[#5F2F48] dark:text-[#DAB5C9]">
             Doğru Cevap ({state.reveal.categoryLabel})
           </div>
-          <div className="font-display text-3xl font-extrabold text-[#C91868] dark:text-[#FF6BB0]">
+          <div className="font-display break-words text-2xl font-extrabold text-[#C91868] dark:text-[#FF6BB0] sm:text-3xl">
             {state.reveal.title}
           </div>
           <p className="font-scoreboard text-xs font-bold text-[#5F2F48] dark:text-[#DAB5C9]">

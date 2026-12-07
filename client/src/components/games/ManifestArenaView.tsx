@@ -50,7 +50,7 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
         isPaused={isPaused}
       />
 
-      <h2 className="font-display text-2xl font-extrabold leading-snug text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
+      <h2 className="font-display break-words text-xl font-extrabold leading-snug text-[#240B18] dark:text-[#FCEEF5] sm:text-2xl md:text-3xl">
         {state.question.prompt}
       </h2>
 
@@ -84,7 +84,7 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
                       : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]'
               } disabled:cursor-default`}
             >
-              <div className="flex items-center gap-3.5">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <span
                   className={`font-scoreboard flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold transition ${
                     isCorrect
@@ -98,7 +98,7 @@ export function ManifestArenaView({ state, serverNow, isPaused, isAfk, onAction 
                 >
                   {OPTION_LABELS[idx]}
                 </span>
-                <span className="text-base font-extrabold leading-snug sm:text-lg">{opt}</span>
+                <span className="min-w-0 break-words text-sm font-extrabold leading-snug sm:text-base md:text-lg">{opt}</span>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">

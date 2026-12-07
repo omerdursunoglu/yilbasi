@@ -133,7 +133,7 @@ export function CommonMindView({
         isPaused={isPaused}
       />
 
-      <h2 className="font-display text-2xl font-extrabold leading-snug text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
+      <h2 className="font-display break-words text-xl font-extrabold leading-snug text-[#240B18] dark:text-[#FCEEF5] sm:text-2xl md:text-3xl">
         {state.prompt}
       </h2>
 
@@ -205,7 +205,7 @@ export function CommonMindView({
       {(state.phase === 'review' || state.phase === 'reveal' || state.phase === 'finished') && (
         <div className="space-y-3">
           {state.phase === 'review' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#EAF4B6] p-3.5 text-xs font-extrabold text-[#1A2603] dark:bg-[#2B3709] dark:text-[#DDF46E]">
+            <div className="flex flex-col items-stretch gap-2.5 rounded-2xl bg-[#EAF4B6] p-3.5 text-xs font-extrabold text-[#1A2603] dark:bg-[#2B3709] dark:text-[#DDF46E] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <span>
                 {isMod
                   ? mergeSourceId
@@ -258,17 +258,17 @@ export function CommonMindView({
 
                 const inner = (
                   <>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-display text-lg font-extrabold text-[#240B18] dark:text-[#FCEEF5]">
+                        <span className="font-display min-w-0 break-words text-base font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-lg">
                           {grp.displayText}
                         </span>
                         {canMerge && (
-                          <Merge className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+                          <Merge className="h-4 w-4 shrink-0 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
                         )}
                       </div>
                       {grp.playerNicknames.length > 0 && (
-                        <p className="mt-1 text-xs font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
+                        <p className="mt-1 break-words text-xs font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
                           {grp.playerNicknames.join(', ')}
                         </p>
                       )}

@@ -107,7 +107,7 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
           <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{isFinal ? 'Genel Sıralama' : 'Oyun Sıralaması'}</span>
         </div>
-        <h2 className="font-display mt-3 text-2xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
+        <h2 className="font-display mt-3 break-words text-xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
           {isFinal ? 'Genel Sıralama' : `${podium.gameTitle} Tamamlandı`}
         </h2>
         {isFinal && bestN && (
@@ -197,7 +197,7 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
                       : ''
                   }`}
                 >
-                  <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
                     {tier.isTop3 && TierIcon ? (
                       <div
                         className={`font-scoreboard flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold sm:h-10 sm:w-10 sm:text-sm ${tier.rankBadgeClass}`}
@@ -221,10 +221,10 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
                       size={tier.avatarSize}
                     />
 
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
                         <span
-                          className={`font-display truncate font-extrabold text-[#240B18] dark:text-[#FCEEF5] ${tier.nameClass}`}
+                          className={`font-display min-w-0 max-w-full truncate font-extrabold text-[#240B18] dark:text-[#FCEEF5] ${tier.nameClass}`}
                         >
                           {entry.nickname}
                         </span>

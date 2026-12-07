@@ -232,28 +232,6 @@ export function App() {
           />
         )}
 
-        {toast && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="pointer-events-none fixed bottom-20 left-1/2 z-50 w-[92%] max-w-md -translate-x-1/2 sm:bottom-5"
-          >
-            <div
-              className={`rounded-2xl px-4 py-3 text-center text-xs font-extrabold shadow-lg backdrop-blur-xl sm:text-sm ${
-                toast.type === 'error'
-                  ? 'bg-[#FFF0F3]/96 text-[#9F1239] dark:bg-[#43121E]/96 dark:text-[#FDA4AF]'
-                  : toast.type === 'warning'
-                    ? 'bg-[#FFF8EB]/96 text-[#78350F] dark:bg-[#3B2609]/96 dark:text-[#FCD34D]'
-                    : toast.type === 'success'
-                      ? 'bg-[#E6FAF1]/96 text-[#06472C] dark:bg-[#0D3826]/96 dark:text-[#6EE7B7]'
-                      : 'bg-white/96 text-[#240B18] dark:bg-[#200E19]/96 dark:text-[#FCEEF5]'
-              }`}
-            >
-              {toast.text}
-            </div>
-          </div>
-        )}
-
         <main
           id="main-content"
           className={`relative z-10 mx-auto w-full max-w-6xl flex-1 ${
@@ -261,9 +239,30 @@ export function App() {
               ? 'px-2 pt-2 pb-20 sm:px-5 sm:pt-4 sm:pb-24'
               : canAccessStage
                 ? 'px-3 pt-4 pb-20 sm:px-5 sm:py-6 sm:pb-24'
-                : 'px-3 py-4 sm:px-5 sm:py-6'
+                : 'px-3 py-2 sm:px-5 sm:py-4'
           }`}
         >
+          {toast && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="pointer-events-none sticky top-[4.25rem] z-40 mx-auto mb-3 w-full max-w-md sm:top-20"
+            >
+              <div
+                className={`break-words rounded-2xl px-4 py-2.5 text-center text-xs font-extrabold leading-snug shadow-lg backdrop-blur-xl sm:text-sm ${
+                  toast.type === 'error'
+                    ? 'bg-[#FFF0F3]/96 text-[#9F1239] dark:bg-[#43121E]/96 dark:text-[#FDA4AF]'
+                    : toast.type === 'warning'
+                      ? 'bg-[#FFF8EB]/96 text-[#78350F] dark:bg-[#3B2609]/96 dark:text-[#FCD34D]'
+                      : toast.type === 'success'
+                        ? 'bg-[#E6FAF1]/96 text-[#06472C] dark:bg-[#0D3826]/96 dark:text-[#6EE7B7]'
+                        : 'bg-white/96 text-[#240B18] dark:bg-[#200E19]/96 dark:text-[#FCEEF5]'
+                }`}
+              >
+                {toast.text}
+              </div>
+            </div>
+          )}
           {canAccessStage && !connected && (
             <div
               role="alert"

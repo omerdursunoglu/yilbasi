@@ -199,7 +199,7 @@ export function ModeratorDrawer({
               soundEngine.playPop();
               setActiveTab('stage');
             }}
-            className={`min-h-[42px] rounded-xl px-2 text-xs font-extrabold transition ${
+            className={`min-h-[42px] rounded-xl px-1.5 text-[11px] font-extrabold leading-tight transition sm:px-2 sm:text-xs ${
               activeTab === 'stage'
                 ? 'bg-white text-[#C91868] shadow-xs dark:bg-[#200E19] dark:text-[#FF6BB0]'
                 : 'text-[#5F2F48] hover:text-[#240B18] dark:text-[#DAB5C9] dark:hover:text-[#FCEEF5]'
@@ -215,7 +215,7 @@ export function ModeratorDrawer({
               soundEngine.playPop();
               setActiveTab('security');
             }}
-            className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition ${
+            className={`flex min-h-[42px] flex-wrap items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-extrabold leading-tight transition sm:gap-1.5 sm:px-2 sm:text-xs ${
               activeTab === 'security'
                 ? 'bg-white text-[#C91868] shadow-xs dark:bg-[#200E19] dark:text-[#FF6BB0]'
                 : 'text-[#5F2F48] hover:text-[#240B18] dark:text-[#DAB5C9] dark:hover:text-[#FCEEF5]'
@@ -236,7 +236,7 @@ export function ModeratorDrawer({
               soundEngine.playPop();
               setActiveTab('players');
             }}
-            className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition ${
+            className={`flex min-h-[42px] flex-wrap items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-extrabold leading-tight transition sm:gap-1.5 sm:px-2 sm:text-xs ${
               activeTab === 'players'
                 ? 'bg-white text-[#C91868] shadow-xs dark:bg-[#200E19] dark:text-[#FF6BB0]'
                 : 'text-[#5F2F48] hover:text-[#240B18] dark:text-[#DAB5C9] dark:hover:text-[#FCEEF5]'

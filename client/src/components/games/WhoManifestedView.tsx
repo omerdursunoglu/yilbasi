@@ -114,7 +114,7 @@ export function WhoManifestedView({
 
       {state.phase === 'collecting' && (
         <div className="space-y-4">
-          <h2 className="font-display text-2xl font-extrabold leading-snug text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
+          <h2 className="font-display break-words text-xl font-extrabold leading-snug text-[#240B18] dark:text-[#FCEEF5] sm:text-2xl md:text-3xl">
             {state.prompt}
           </h2>
 
@@ -183,8 +183,8 @@ export function WhoManifestedView({
 
       {(state.phase === 'guessing' || state.phase === 'reveal') && state.currentManifest && (
         <div className="space-y-5">
-          <div className="rounded-2xl bg-[#FDF2F7] p-6 text-center dark:bg-[#2B1422]">
-            <p className="font-display text-2xl font-extrabold leading-snug text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
+          <div className="rounded-2xl bg-[#FDF2F7] p-5 text-center dark:bg-[#2B1422] sm:p-6">
+            <p className="font-display break-words text-xl font-extrabold leading-snug text-[#240B18] dark:text-[#FCEEF5] sm:text-2xl md:text-3xl">
               &ldquo;{state.currentManifest.text}&rdquo;
             </p>
           </div>
@@ -196,7 +196,7 @@ export function WhoManifestedView({
                   Bunu kim yazdı?
                 </p>
                 {candidates.length > 9 && (
-                  <div className="relative">
+                  <div className="relative w-full sm:w-auto">
                     <Search
                       className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7D4B65] dark:text-[#B488A0]"
                       aria-hidden="true"
@@ -207,13 +207,13 @@ export function WhoManifestedView({
                       value={candSearch}
                       onChange={(e) => setCandSearch(e.target.value)}
                       placeholder="İsim ara..."
-                      className="candy-input min-h-[40px] w-44 rounded-xl pl-8 pr-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65] dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0]"
+                      className="candy-input min-h-[40px] w-full rounded-xl pl-8 pr-3 text-xs font-bold text-[#240B18] placeholder:text-[#7D4B65] dark:text-[#FCEEF5] dark:placeholder:text-[#B488A0] sm:w-44"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-2 md:grid-cols-3">
                 {filteredCandidates.map((cand) => {
                   const isMine = state.myVoteAuthorId === cand.id;
                   return (

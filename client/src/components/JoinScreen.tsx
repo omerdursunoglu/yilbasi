@@ -130,14 +130,14 @@ export function JoinScreen({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center py-2 sm:py-8">
+    <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center py-1 sm:py-2">
       <motion.div
         initial={{ y: 10, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         className="stage-surface w-full overflow-hidden rounded-[28px]"
       >
-        <div className="p-6 sm:p-8">
+        <div className="p-5 sm:p-6">
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
             Hoş Geldin Sevgili İzleyicim
           </h1>
@@ -190,7 +190,7 @@ export function JoinScreen({
               )}
             </div>
           ) : (
-            <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-3">
               {roomState && !roomActive && (
                 <div className="flex items-center gap-2.5 rounded-2xl bg-[#FFF8EB] p-3.5 text-xs font-bold text-[#78350F] dark:bg-[#3B2609] dark:text-[#FCD34D]">
                   <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -237,7 +237,7 @@ export function JoinScreen({
                   className="hidden"
                   aria-label="Profil fotoğrafı seç"
                 />
-                <div className="mb-4 flex items-center gap-3.5 rounded-2xl bg-[#FDF2F7] p-3 dark:bg-[#2B1422]">
+                <div className="mb-3 flex items-center gap-3.5 rounded-2xl bg-[#FDF2F7] p-3 dark:bg-[#2B1422]">
                   <VipAvatarBadge
                     nickname={nickname.trim() || 'TP'}
                     avatarUrl={avatarPreviewUrl}

@@ -73,7 +73,7 @@ export function TopBar({
                 </span>
               )}
             </div>
-            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] font-bold">
+            <div className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold">
               <span
                 aria-hidden="true"
                 className={`h-2 w-2 shrink-0 rounded-full ${
@@ -102,7 +102,7 @@ export function TopBar({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={() => {
@@ -191,7 +191,7 @@ export function TopBar({
                 }}
                 aria-label="Moderatör Çekmecesi"
                 aria-expanded={modDrawerOpen}
-                className={`relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold transition active:scale-95 ${
+                className={`relative inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-2xl px-2.5 text-xs font-extrabold transition active:scale-95 sm:min-h-[44px] sm:min-w-[44px] sm:px-3 ${
                   modDrawerOpen
                     ? 'bg-[#C91868] text-white'
                     : 'bg-[#FDF2F7] text-[#C91868] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FF6BB0] dark:hover:bg-[#381B2C]'
@@ -214,7 +214,7 @@ export function TopBar({
                 }}
                 aria-label="Panik Ekranı Temizle"
                 title="Acil Durum: Tüm Ekranları Temizle"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl bg-[#C81E3D] px-3 text-xs font-extrabold text-white transition hover:bg-[#A81631] active:scale-95"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-2xl bg-[#C81E3D] px-2.5 text-xs font-extrabold text-white transition hover:bg-[#A81631] active:scale-95 sm:min-h-[44px] sm:min-w-[44px] sm:px-3"
               >
                 <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">Panik</span>

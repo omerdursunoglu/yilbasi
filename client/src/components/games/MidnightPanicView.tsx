@@ -176,7 +176,7 @@ export function MidnightPanicView({
           <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#7D4B65] dark:text-[#B488A0]">
             Kategori
           </div>
-          <div className="font-display mt-0.5 text-2xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
+          <div className="font-display mt-0.5 break-words text-xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-2xl md:text-3xl">
             {state.category}
           </div>
         </div>
@@ -324,13 +324,13 @@ export function MidnightPanicView({
             {state.usedWords.map((uw) => (
               <div
                 key={uw.id}
-                className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs ${
+                className={`inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl px-3 py-1.5 text-xs ${
                   uw.approved
                     ? 'bg-[#FDF2F7] text-[#240B18] dark:bg-[#2B1422] dark:text-[#FCEEF5]'
                     : 'bg-[#FFF0F3] text-[#9F1239] line-through dark:bg-[#43121E] dark:text-[#FDA4AF]'
                 }`}
               >
-                <span className="font-extrabold">{uw.word}</span>
+                <span className="break-words font-extrabold">{uw.word}</span>
                 <span className="font-semibold text-[#7D4B65] dark:text-[#B488A0]">
                   ({uw.nickname})
                 </span>
