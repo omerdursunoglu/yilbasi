@@ -140,7 +140,7 @@ export function useVoiceChat({
   const relayMuteGainRef = useRef<GainNode | null>(null);
   const lastVoiceActiveAtRef = useRef<number>(0);
   const relayNextPlayTimeRef = useRef<Map<string, number>>(new Map());
-  const relaySpeakingTimeoutRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const lastSpokeAtRef = useRef<Map<string, number>>(new Map());
 
   const supportsOutputSelect =
     typeof HTMLMediaElement !== 'undefined' &&
@@ -531,11 +531,7 @@ export function useVoiceChat({
       }
       playerWorkletNodeRef.current?.port.postMessage({ type: 'remove', peerId });
       relayNextPlayTimeRef.current.delete(peerId);
-      const t = relaySpeakingTimeoutRef.current.get(peerId);
-      if (t) {
-        clearTimeout(t);
-        relaySpeakingTimeoutRef.current.delete(peerId);
-      }
+      lastSpokeAtRef.current.delete(peerId);
       if (remoteStreamsMapRef.current.delete(peerId)) {
         syncRemoteStreamsState();
       }
@@ -605,6 +601,7 @@ export function useVoiceChat({
       setIsMuted(false);
       setIsListenOnly(false);
       setSelfPeerId(null);
+      lastSpokeAtRef.current.clear();
       setSpeakingMap({});
       setPeerTransportMap({});
       setAutoplayBlocked(false);
@@ -901,11 +898,17 @@ export function useVoiceChat({
 
   useEffect(() => {
     if (!inVoice) return;
+    const SPEAK_HOLD_MS = 850;
+    const SPEAK_RMS_THRESHOLD = 0.014;
+
     const timer = setInterval(() => {
-      const next: Record<string, boolean> = {};
+      const now = Date.now();
+
       for (const [key, entry] of analysersRef.current.entries()) {
         if (key === '__self__' && (isMutedRef.current || isListenOnlyRef.current)) {
-          if (selfPeerIdRef.current) next[selfPeerIdRef.current] = false;
+          if (selfPeerIdRef.current) {
+            lastSpokeAtRef.current.delete(selfPeerIdRef.current);
+          }
           continue;
         }
         entry.analyser.getByteTimeDomainData(entry.data);
@@ -916,12 +919,55 @@ export function useVoiceChat({
         }
         const rms = Math.sqrt(sumSq / entry.data.length);
         const targetId = key === '__self__' ? selfPeerIdRef.current : key;
-        if (targetId) {
-          next[targetId] = rms > 0.02;
+        if (targetId && rms > SPEAK_RMS_THRESHOLD) {
+          lastSpokeAtRef.current.set(targetId, now);
         }
       }
-      setSpeakingMap((prev) => ({ ...prev, ...next }));
-    }, 140);
+
+      // iOS Safari ve mobil tarayıcılarda WebRTC inbound audioLevel yedek okuması
+      for (const [peerId, peerEntry] of peersRef.current.entries()) {
+        for (const receiver of peerEntry.pc.getReceivers()) {
+          if (receiver.track?.kind === 'audio' && typeof receiver.getSynchronizationSources === 'function') {
+            try {
+              const sources = receiver.getSynchronizationSources();
+              for (const src of sources) {
+                if (typeof src.audioLevel === 'number' && src.audioLevel > 0.015) {
+                  lastSpokeAtRef.current.set(peerId, now);
+                  break;
+                }
+              }
+            } catch {
+              // Yoksay
+            }
+          }
+        }
+      }
+
+      setSpeakingMap((prev) => {
+        let changed = false;
+        const next: Record<string, boolean> = {};
+        const candidateIds = new Set<string>([
+          ...Object.keys(prev),
+          ...Array.from(lastSpokeAtRef.current.keys()),
+        ]);
+
+        for (const id of candidateIds) {
+          const spokeAt = lastSpokeAtRef.current.get(id) ?? 0;
+          const active = spokeAt > 0 && now - spokeAt < SPEAK_HOLD_MS;
+          if (!active && spokeAt > 0) {
+            lastSpokeAtRef.current.delete(id);
+          }
+          if (active) {
+            next[id] = true;
+          }
+          if (Boolean(prev[id]) !== active) {
+            changed = true;
+          }
+        }
+
+        return changed ? next : prev;
+      });
+    }, 120);
     return () => clearInterval(timer);
   }, [inVoice]);
 
@@ -934,8 +980,14 @@ export function useVoiceChat({
 
       if (inVoiceRef.current) {
         const activeIds = new Set(nextPeers.map((p) => p.peerId));
+        for (const p of nextPeers) {
+          if (p.isMuted || p.isListenOnly) {
+            lastSpokeAtRef.current.delete(p.peerId);
+          }
+        }
         for (const existingId of Array.from(peersRef.current.keys())) {
           if (!activeIds.has(existingId)) {
+            lastSpokeAtRef.current.delete(existingId);
             closePeerConnection(existingId);
           }
         }
@@ -1044,16 +1096,9 @@ export function useVoiceChat({
       }
 
       const rms = Math.sqrt(sumSq / sampleCount);
-      if (rms > 0.02) {
+      if (rms > 0.014) {
+        lastSpokeAtRef.current.set(from, Date.now());
         setSpeakingMap((prev) => (prev[from] ? prev : { ...prev, [from]: true }));
-        const prevTimer = relaySpeakingTimeoutRef.current.get(from);
-        if (prevTimer) clearTimeout(prevTimer);
-        relaySpeakingTimeoutRef.current.set(
-          from,
-          setTimeout(() => {
-            setSpeakingMap((prev) => (prev[from] ? { ...prev, [from]: false } : prev));
-          }, 300)
-        );
       }
 
       const playerNode = await ensurePlayerWorklet();
@@ -1330,6 +1375,11 @@ export function useVoiceChat({
     }
     if (nextMuted) {
       stopRelayCapture();
+      if (selfPeerIdRef.current) {
+        lastSpokeAtRef.current.delete(selfPeerIdRef.current);
+        const selfId = selfPeerIdRef.current;
+        setSpeakingMap((prev) => (prev[selfId] ? { ...prev, [selfId]: false } : prev));
+      }
     } else if (relayTargetsRef.current.length > 0) {
       void startRelayCaptureIfNeeded();
     }
