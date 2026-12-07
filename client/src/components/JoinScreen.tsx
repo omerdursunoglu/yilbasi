@@ -92,22 +92,9 @@ export function JoinScreen({
         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         className="stage-surface w-full overflow-hidden rounded-[28px]"
       >
-        {/* Toz Pembe Stüdyo Görseli */}
-        <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#F7D1E3] dark:bg-[#2B1422]">
-          <img
-            src="/toz-pembe-stage.jpg"
-            alt="Toz Pembe Stüdyo Sahnesi"
-            className="h-full w-full object-cover object-top"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent dark:from-[#200E19]"
-          />
-        </div>
-
-        <div className="px-6 pb-7 pt-2 sm:px-8 sm:pb-8">
+        <div className="p-6 sm:p-8">
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
-            Test
+            Hoş Geldin
           </h1>
           <p className="mt-1.5 text-sm font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
             Rumuzunu yaz, canlı parti oyunlarına katıl.
