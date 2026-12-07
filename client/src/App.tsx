@@ -73,7 +73,6 @@ export function App() {
   const { isFullscreen, toggleFullscreen } = useFullscreen();
   const { isDark, toggleTheme } = useTheme();
   const [modDrawerOpen, setModDrawerOpen] = useState(false);
-  const [cameraSafeMode, setCameraSafeMode] = useState(false);
   const [featuredGameId, setFeaturedGameId] = useState<GameId>('manifest-arena');
   const [dismissedCelebrationAt, setDismissedCelebrationAt] = useState<number | null>(null);
   const [liveStreamOpen, setLiveStreamOpen] = useState(false);
@@ -216,8 +215,6 @@ export function App() {
           showModControls={canAccessStage && isMod}
           onToggleModDrawer={() => setModDrawerOpen((v) => !v)}
           modDrawerOpen={modDrawerOpen}
-          cameraSafeMode={cameraSafeMode}
-          onToggleCameraSafeMode={() => setCameraSafeMode((v) => !v)}
           isFullscreen={isFullscreen}
           onToggleFullscreen={toggleFullscreen}
           isDark={isDark}
@@ -310,8 +307,6 @@ export function App() {
                 {isMod && roomState.mod && (
                   <ModPendingQueue
                     items={roomState.mod.pendingQueue}
-                    cameraSafeMode={cameraSafeMode}
-                    onDisableCameraSafe={() => setCameraSafeMode(false)}
                     onModAction={sendModAction}
                   />
                 )}

@@ -1,7 +1,5 @@
 import {
   Crown,
-  Eye,
-  EyeOff,
   Lock,
   Maximize2,
   Minimize2,
@@ -23,8 +21,6 @@ interface TopBarProps {
   showModControls?: boolean;
   onToggleModDrawer: () => void;
   modDrawerOpen: boolean;
-  cameraSafeMode: boolean;
-  onToggleCameraSafeMode: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   isDark: boolean;
@@ -42,8 +38,6 @@ export function TopBar({
   showModControls,
   onToggleModDrawer,
   modDrawerOpen,
-  cameraSafeMode,
-  onToggleCameraSafeMode,
   isFullscreen,
   onToggleFullscreen,
   isDark,
@@ -209,28 +203,6 @@ export function TopBar({
 
           {isMod && (
             <>
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playPop();
-                  onToggleCameraSafeMode();
-                }}
-                aria-label={cameraSafeMode ? 'Kamera Gizliliğini Kapat' : 'Kamera Gizliliğini Aç'}
-                aria-pressed={cameraSafeMode}
-                title="Kamera Modu: Onay bekleyen mesajları gizle"
-                className={`hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl transition active:scale-95 sm:flex ${
-                  cameraSafeMode
-                    ? 'bg-[#DDF6EB] text-[#06472C] dark:bg-[#0D3826] dark:text-[#6EE7B7]'
-                    : 'bg-[#FDF2F7] text-[#5F2F48] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#DAB5C9] dark:hover:bg-[#381B2C]'
-                }`}
-              >
-                {cameraSafeMode ? (
-                  <EyeOff className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-
               <button
                 type="button"
                 onClick={() => {

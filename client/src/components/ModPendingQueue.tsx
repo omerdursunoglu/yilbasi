@@ -1,45 +1,17 @@
-import { Check, Eye, EyeOff, ShieldAlert, X } from 'lucide-react';
+import { Check, ShieldAlert, X } from 'lucide-react';
 import { GAME_CATALOG, type ModActionInput, type PendingModerationItem } from '@yilbasi/shared';
 import { soundEngine } from '../lib/soundEngine.js';
 
 interface ModPendingQueueProps {
   items: PendingModerationItem[];
-  cameraSafeMode: boolean;
-  onDisableCameraSafe: () => void;
   onModAction: (action: ModActionInput) => Promise<unknown>;
 }
 
 export function ModPendingQueue({
   items,
-  cameraSafeMode,
-  onDisableCameraSafe,
   onModAction,
 }: ModPendingQueueProps) {
   if (items.length === 0) return null;
-
-  if (cameraSafeMode) {
-    return (
-      <div className="stage-panel mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs">
-        <div className="flex items-center gap-2 font-extrabold text-[#C91868] dark:text-[#FF6BB0]">
-          <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            Kamera Gizliliği Açık — <strong className="font-scoreboard">{items.length}</strong> mesaj bekliyor
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.playPop();
-            onDisableCameraSafe();
-          }}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#FCE6F0] px-3 text-xs font-extrabold text-[#C91868] transition hover:bg-[#FAD6E7] dark:bg-[#3B1A2D] dark:text-[#FF6BB0] dark:hover:bg-[#4A2038]"
-        >
-          <Eye className="h-4 w-4" aria-hidden="true" />
-          <span>Göster</span>
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div className="stage-surface mb-4 rounded-[24px] p-4 sm:p-5">
