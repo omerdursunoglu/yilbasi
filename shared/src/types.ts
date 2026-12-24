@@ -1,35 +1,18 @@
-export const ARCADE_IDS = [
-  'pulse',
-  'poll',
-  'lights',
-  'word',
-  'bid',
-  'maze',
-  'odd',
-  'sum',
-  'sort',
-] as const;
+export const ARCADE_IDS = ['onu', 'tombala', 'isim', 'vampir'] as const;
 export type ArcadeId = (typeof ARCADE_IDS)[number];
 export type GameId = 'manifest-quiz' | ArcadeId;
 export const GAME_CATEGORY_TABS = [
   { id: 'all', label: 'Tümü' },
   { id: 'party', label: 'Oda oyunları' },
-  { id: 'focus', label: 'Dikkat' },
-  { id: 'logic', label: 'Mantık' },
   { id: 'trivia-word', label: 'Bilgi & Söz' },
 ] as const;
 export type GameCategoryId = (typeof GAME_CATEGORY_TABS)[number]['id'];
 export const GAME_CATEGORY_MAP = {
   'manifest-quiz': 'trivia-word',
-  pulse: 'focus',
-  poll: 'party',
-  lights: 'logic',
-  word: 'trivia-word',
-  bid: 'party',
-  maze: 'logic',
-  odd: 'focus',
-  sum: 'logic',
-  sort: 'focus',
+  onu: 'party',
+  tombala: 'party',
+  isim: 'trivia-word',
+  vampir: 'party',
 } as const;
 export function getGameCategory(gameId: GameId): Exclude<GameCategoryId, 'all'> {
   return GAME_CATEGORY_MAP[gameId] ?? 'trivia-word';
@@ -58,92 +41,50 @@ export const GAME_CATALOG: Record<GameId, GameModuleMeta> = {
     id: 'manifest-quiz',
     title: 'Manifest Quiz',
     subtitle: 'Gerçek Manifam Testi • 2026 Güncel',
-    description: 'Manifest’i ne kadar iyi tanıyorsun? Üst üste doğru cevaplarla seri çarpanını yükselt.',
+    description:
+      'Manifest’i ne kadar iyi tanıyorsun? Üst üste doğru cevaplarla seri çarpanını yükselt.',
     minPlayers: 1,
     badge: 'Bilgi',
     accentHex: '#C5DF3A',
   },
-  pulse: {
-    id: 'pulse',
-    title: 'Neon Hafıza',
-    subtitle: 'Hafıza',
-    badge: 'Hafıza',
-    description: 'Işıkların sırasını tekrarla. Her doğru konum puan getirir.',
-    minPlayers: 1,
-    accentHex: '#a78bfa',
-  },
-  poll: {
-    id: 'poll',
-    title: 'Chat Radarı',
-    subtitle: 'Oylama',
-    badge: 'Oylama',
-    description: 'Kendi oyun tahmine dahil değil. Her yüzde puanlık sapma 2 puan götürür.',
-    minPlayers: 3,
-    accentHex: '#22d3ee',
-  },
-  lights: {
-    id: 'lights',
-    title: 'Gece Modu',
-    subtitle: 'Bulmaca',
-    badge: 'Bulmaca',
-    description: 'Dokunduğun kare ve bitişik kareler değişir. Tüm ışıkları söndür.',
-    minPlayers: 1,
-    accentHex: '#facc15',
-  },
-  word: {
-    id: 'word',
-    title: 'Harf Karması',
-    subtitle: 'Kelime',
-    badge: 'Kelime',
-    description: 'İpucundan kelimeyi bul. Harflere sırayla dokun.',
-    minPlayers: 1,
-    accentHex: '#fb7185',
-  },
-  bid: {
-    id: 'bid',
-    title: 'Tek Atış',
-    subtitle: 'Blöf',
-    badge: 'Blöf',
+  onu: {
+    id: 'onu',
+    title: 'Onu',
+    subtitle: 'Kart · 2+ kişi',
+    badge: 'Kart',
     description:
-      'Tek başına seçilen en büyük sayı 100 puan. Diğer tek seçimler sayının 5 katını alır. Çakışanlar sıfır!',
-    minPlayers: 3,
-    accentHex: '#fb923c',
+      'İki desteden birine aynı renk veya sayıyı oyna. Toplamı 10 yaparsan bir kez daha oynarsın. Elini ilk bitiren kazanır.',
+    minPlayers: 2,
+    accentHex: '#FAC5B4',
   },
-  maze: {
-    id: 'maze',
-    title: 'Kaçış Rotası',
-    subtitle: 'Rota',
-    badge: 'Rota',
-    description: 'Duvarlara çarpmadan yıldızı al ve bayrağa ulaş.',
+  tombala: {
+    id: 'tombala',
+    title: 'Tombala',
+    subtitle: 'Şans · 1+ kişi',
+    badge: 'Şans',
+    description:
+      '90 taş, üç sıra. Taşlar otomatik işaretlenir. İki çinkodan sonra ilk dolan kart tombala yapar.',
     minPlayers: 1,
-    accentHex: '#34d399',
+    accentHex: '#B6EADB',
   },
-  odd: {
-    id: 'odd',
-    title: 'Kaçak Üçlü',
-    subtitle: 'Dikkat',
-    badge: 'Dikkat',
-    description: 'Kalabalığın arasına karışan üç farklı simgeyi yakala.',
-    minPlayers: 1,
-    accentHex: '#f472b6',
+  isim: {
+    id: 'isim',
+    title: 'İsim Şehir',
+    subtitle: 'Kelime · 2+ kişi',
+    badge: 'Kelime',
+    description: 'Beş kategoriyi aynı harfle doldur. Şüpheli cevaba itiraz et, kararı masa versin.',
+    minPlayers: 2,
+    accentHex: '#FFDE8F',
   },
-  sum: {
-    id: 'sum',
-    title: 'Tam Hesap',
-    subtitle: 'Sayı',
-    badge: 'Sayı',
-    description: 'Üç taşı seçerek hedefi tuttur. Her bir fark 15 puan götürür.',
-    minPlayers: 1,
-    accentHex: '#a3e635',
-  },
-  sort: {
-    id: 'sort',
-    title: 'Ters Köşe',
-    subtitle: 'Sıralama',
-    badge: 'Sıralama',
-    description: 'İşlemleri çöz ve sonuçlarına göre sırala. Yön her tur değişir.',
-    minPlayers: 1,
-    accentHex: '#60a5fa',
+  vampir: {
+    id: 'vampir',
+    title: 'Vampir Köylü',
+    subtitle: 'Gizli rol · 4+ kişi',
+    badge: 'Gizli rol',
+    description:
+      'Gece rolünü kullan, gündüz köyle tartış. Vampirleri sayıları köylülere yetişmeden bul.',
+    minPlayers: 4,
+    accentHex: '#D5C4FF',
   },
 };
 export interface ManifestQuizSettings {
@@ -171,15 +112,10 @@ export const DEFAULT_GAME_SETTINGS: AllGameSettings = {
     revealDurationSec: 6,
     autoAdvanceOnAllDone: true,
   },
-  pulse: { rounds: 5, questionDurationSec: 12, revealDurationSec: 5, autoAdvanceOnAllDone: true },
-  poll: { rounds: 5, questionDurationSec: 12, revealDurationSec: 5, autoAdvanceOnAllDone: true },
-  lights: { rounds: 5, questionDurationSec: 20, revealDurationSec: 5, autoAdvanceOnAllDone: true },
-  word: { rounds: 5, questionDurationSec: 20, revealDurationSec: 5, autoAdvanceOnAllDone: true },
-  bid: { rounds: 5, questionDurationSec: 12, revealDurationSec: 5, autoAdvanceOnAllDone: true },
-  maze: { rounds: 5, questionDurationSec: 20, revealDurationSec: 5, autoAdvanceOnAllDone: true },
-  odd: { rounds: 5, questionDurationSec: 12, revealDurationSec: 5, autoAdvanceOnAllDone: true },
-  sum: { rounds: 5, questionDurationSec: 12, revealDurationSec: 5, autoAdvanceOnAllDone: true },
-  sort: { rounds: 5, questionDurationSec: 20, revealDurationSec: 5, autoAdvanceOnAllDone: true },
+  onu: { rounds: 1, questionDurationSec: 20, revealDurationSec: 10, autoAdvanceOnAllDone: true },
+  tombala: { rounds: 1, questionDurationSec: 5, revealDurationSec: 10, autoAdvanceOnAllDone: true },
+  isim: { rounds: 3, questionDurationSec: 60, revealDurationSec: 10, autoAdvanceOnAllDone: true },
+  vampir: { rounds: 1, questionDurationSec: 35, revealDurationSec: 10, autoAdvanceOnAllDone: true },
 };
 export function cloneDefaultGameSettings() {
   return structuredClone(DEFAULT_GAME_SETTINGS);
@@ -189,25 +125,44 @@ export function mergeWithDefaultGameSettings(raw?: Partial<AllGameSettings> | nu
   for (const key of Object.keys(out) as GameId[]) Object.assign(out[key], raw?.[key]);
   return out;
 }
-export interface ArcadeBoard {
-  prompt: string;
-  tiles: string[];
-  columns: number;
-  count: number;
-  preview?: number[];
-  target?: number;
+export type Role = 'Vampir' | 'Şifacı' | 'Kâhin' | 'Köylü';
+export type Stage = 'yaz' | 'incele' | 'oyla' | 'gece' | 'gündüz' | 'çekiliş' | 'hamle' | 'sonuç';
+export interface Entry {
+  key: string;
+  owner: string;
+  category: number;
+  text: string;
+  challenger?: string;
+  yes: number;
+  no: number;
+  vote?: string;
+  points?: number;
 }
-export interface ArcadePublicState extends ArcadeBoard {
+export interface ArcadePublicState {
   gameId: ArcadeId;
   roundId: string;
   roundNumber: number;
   totalRounds: number;
-  phase: 'preview' | 'question' | 'reveal' | 'finished';
+  phase: 'question' | 'reveal' | 'finished';
+  stage: Stage;
   startedAt: number;
   endsAt: number | null;
   submittedPlayerIds: string[];
-  mine: number[] | null;
-  result?: { answer: string; points: number; stars: string[]; counts: number[]; solution: number[] };
+  me: string;
+  players: { id: string; name: string; alive: boolean; count: number; role?: Role; points: number }[];
+  hand: number[];
+  piles: number[];
+  turn: string;
+  drawn: number[];
+  log: string[];
+  letter: string;
+  entries: Entry[];
+  answers?: string[];
+  role?: Role;
+  clue: string;
+  targets: string[];
+  choice?: string;
+  day: number;
 }
 export type GamePublicState = ManifestQuizPublicState | ArcadePublicState;
 export interface PlayerPublic {

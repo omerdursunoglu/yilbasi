@@ -401,7 +401,15 @@ export function GameSettingsPanel({
             />
             <DurationField
               id="arena-question-sec"
-              label="Cevaplama Süresi"
+              label={
+                gameId === 'tombala'
+                  ? 'Taş Çekme Aralığı'
+                  : gameId === 'onu'
+                    ? 'Hamle Süresi'
+                    : gameId === 'vampir'
+                      ? 'Gece ve Gündüz Süresi'
+                      : 'Yazma Süresi'
+              }
               valueSec={s.questionDurationSec}
               minSec={5}
               maxSec={300}
@@ -411,7 +419,7 @@ export function GameSettingsPanel({
             />
             <DurationField
               id="arena-reveal-sec"
-              label="Doğru Cevap & Sohbet Süresi"
+              label="Sonuç Süresi"
               valueSec={s.revealDurationSec}
               minSec={5}
               maxSec={180}
@@ -419,12 +427,14 @@ export function GameSettingsPanel({
               presets={[8, 15, 30]}
               onCommit={(revealDurationSec) => update(gameId, { revealDurationSec })}
             />
-            <ToggleField
-              label="Herkes Cevaplayınca Cevabı Otomatik Aç"
-              hint="Kapalı olursa moderatörün açmasını bekler"
-              checked={s.autoAdvanceOnAllDone}
-              onChange={(autoAdvanceOnAllDone) => update(gameId, { autoAdvanceOnAllDone })}
-            />
+            {(gameId === 'isim' || gameId === 'vampir') && (
+              <ToggleField
+                label="Herkes seçince otomatik ilerle"
+                hint="Kapalıysa süre sonunu veya moderatörü bekler"
+                checked={s.autoAdvanceOnAllDone}
+                onChange={(autoAdvanceOnAllDone) => update(gameId, { autoAdvanceOnAllDone })}
+              />
+            )}
           </div>
         );
       }

@@ -28,15 +28,15 @@ function describeStep(game: GamePublicState): StepDescriptor {
   const isLast = game.roundNumber >= game.totalRounds;
   return {
     nextLabel:
-      game.phase === 'preview'
-        ? 'Deseni gizle'
-        : game.phase === 'question'
+      game.phase === 'question'
+        ? game.gameId === 'manifest-quiz'
           ? 'Cevabı Aç'
-          : isLast
-            ? 'Oyunu Bitir'
-            : 'Sonraki Tur',
+          : 'Adımı Geç'
+        : isLast
+          ? 'Oyunu Bitir'
+          : 'Sonraki Tur',
     isManual: game.endsAt == null,
-    canMakeManual: game.phase !== 'preview' && game.endsAt != null,
+    canMakeManual: game.endsAt != null,
     isFinished: game.phase === 'finished',
   };
 }
@@ -98,7 +98,7 @@ export function ModStepBar({ game, isPaused, onModAction }: ModStepBarProps) {
 
         <button
           type="button"
-          disabled={game.phase === 'preview'}
+
           onClick={() => {
             soundEngine.playPop();
             void onModAction({ kind: 'adjust-timer', deltaSec: 15 });

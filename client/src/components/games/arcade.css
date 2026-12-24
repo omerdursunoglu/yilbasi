@@ -1,240 +1,324 @@
-.arcade {
-  --ink: #121124;
-  background:
-    radial-gradient(
-      ellipse at 50% -35%,
-      color-mix(in srgb, var(--neon) 32%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(155deg, #211d38, #100f20 72%);
-  color: #fafaff;
-  border-radius: 26px;
-  padding: clamp(14px, 3vw, 28px);
-  text-align: center;
-  box-shadow: 0 14px 40px #120c2524;
-  isolation: isolate;
-  position: relative;
-  font-weight: 750;
-  overflow: hidden;
+.masa {
+  --accent: #ffe09b;
+  --base: #252039;
+  background: var(--base);
+  color: #fffcf3;
+  padding: clamp(12px, 3vw, 26px);
+  border-radius: 24px;
+  max-width: 680px;
+  margin: auto;
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  box-shadow: 0 12px 30px #23132a24;
 }
-.arcade:before {
-  position: absolute;
-  content: '';
-  inset: 0;
-  z-index: -1;
-  background-image: radial-gradient(#ffffff1a 0.8px, transparent 0.9px);
-  background-size: 16px 16px;
-  mask-image: linear-gradient(transparent, #000, transparent);
+.masa.onu {
+  --base: #152e39;
+  --accent: #fcd19a;
 }
-.arcade header,
-.arcade footer,
-.arcade footer > *,
-.arc-count,
-.arc-logo {
+.masa.vampir {
+  --base: #211a37;
+  --accent: #d9c2ff;
+  background: radial-gradient(ellipse at top right, #503666, transparent 60%), var(--base);
+}
+.masa.tombala {
+  --base: #103f3a;
+  --accent: #ffdb85;
+}
+.masa fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.masa header,
+.masa .letter,
+.masa label,
+.masa .identity,
+.masa .entry,
+.masa .seats,
+.masa .balls,
+.masa .piles {
   display: flex;
   align-items: center;
-  gap: 8px;
-  justify-content: center;
+  gap: 10px;
 }
-.arcade header {
-  text-align: left;
+.masa header,
+.masa .entry,
+.masa label {
+  justify-content: space-between;
+}
+.masa header {
+  border-bottom: 1px solid #ffffff29;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+}
+.masa h2,
+.masa h3,
+.masa strong {
+  font-weight: 900;
+}
+.masa h2 {
+  font-size: 23px;
   line-height: 1.15;
-  font-size: 15px;
 }
-.arc-logo {
-  background: var(--neon);
-  color: var(--ink);
-  width: 40px;
-  height: 40px;
-  border-radius: 14px;
+.masa h3 {
+  font-size: 17px;
+  margin: 12px 0 7px;
+  color: var(--accent);
 }
-.arcade header small {
+.masa small {
   display: block;
-  color: var(--neon);
-  letter-spacing: 0.14em;
-  font-size: 10px;
-  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
 }
-.arcade header b,
-.arc-count {
-  font-size: 13px;
-  padding: 8px 10px;
-  background: #0c0b1c85;
-  border-radius: 20px;
+.masa header strong,
+.masa .letter strong {
+  font-size: 18px;
+  background: var(--accent);
+  color: var(--base);
+  padding: 8px 13px;
+  border-radius: 14px;
   font-variant-numeric: tabular-nums;
 }
-.arc-count {
-  margin-left: auto;
+.masa p,
+.masa details {
+  margin: 12px 0;
+  color: #f3effc;
 }
-.arcade .urgent {
-  color: #ff9aab;
+.masa summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--accent);
+  padding: 10px 0;
 }
-.fuse {
-  margin: 14px 0 20px;
-  background: #ffffff17;
-  border-radius: 9px;
+.masa button,
+.masa input {
+  border-radius: 13px;
+  font-weight: 750;
+  min-height: 46px;
+  padding: 10px 13px;
+  background: #ffffff14;
+  border: 1px solid #ffffff30;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-.fuse div {
-  height: 4px;
-  background: var(--neon);
-  box-shadow: 0 0 12px var(--neon);
-  border-radius: 9px;
-  transition: width 0.25s linear;
+.masa button:disabled {
+  cursor: default;
 }
-.arcade h2 {
-  font-size: clamp(21px, 4vw, 32px);
-  letter-spacing: -0.035em;
-  font-weight: 900;
-  line-height: 1.15;
-  text-wrap: balance;
+.masa button:enabled:active {
+  transform: scale(0.96);
 }
-.arcade p {
+.masa .primary,
+.masa [aria-pressed='true'],
+.masa [aria-current='true'] {
+  background: var(--accent);
+  color: var(--base);
+}
+.masa .primary {
+  margin-top: 14px;
+  width: 100%;
+}
+.masa .primary:disabled {
+  opacity: 0.5;
+}
+.masa label {
+  font-weight: 800;
+  margin: 7px 0;
+}
+.masa input {
+  width: 73%;
+  min-width: 0;
+  font-size: 16px;
+  cursor: text;
+}
+.masa .letter strong {
+  font-size: 34px;
+  min-width: 60px;
+  text-align: center;
+}
+.masa .entry {
+  padding: 10px;
+  background: #ffffff0f;
+  border-radius: 14px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.masa .entry b {
+  font-size: 17px;
+}
+.masa .ballot {
+  width: 100%;
+}
+.masa .ballot button {
+  margin: 6px 5px 0 0;
+}
+.masa .ballot button:first-child:not([aria-pressed='true']) {
+  color: #96f6ce;
+}
+.masa .ballot button:last-child:not([aria-pressed='true']) {
+  color: #ffa3ad;
+}
+.masa .summary span,
+.masa .seats span {
+  display: inline-block;
+  border-radius: 10px;
+  padding: 6px 9px;
+  background-color: #ffffff1c;
   font-size: 13px;
-  color: #cfcbdf;
-  max-width: 420px;
-  margin: 6px auto;
-  text-wrap: balance;
-  font-weight: 550;
+  font-weight: bold;
+  margin: 2px;
 }
-.arc-hint,
-.arc-result {
-  color: var(--neon);
-  font-size: 15px;
-  min-height: 24px;
-  margin: 12px auto;
+.masa .seats {
+  flex-wrap: wrap;
+  gap: 3px;
 }
-.arc-result {
-  animation: pop-in 0.3s ease-out;
+.masa .seats [aria-current='true'] {
+  background-color: var(--accent);
 }
-.arc-result strong {
-  display: block;
-  font-size: 24px;
+.masa .piles,
+.masa .balls {
+  justify-content: center;
 }
-.arc-grid,
-.arcade footer,
-.arc-poll {
-  max-width: 360px;
-  margin: 0 auto;
-}
-.arc-grid {
+.masa .hand {
   display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
   gap: 7px;
 }
-.arcade .cell {
-  position: relative;
-  display: grid;
-  place-content: center;
-  min-width: 0;
-  border-radius: 15px;
-  min-height: clamp(52px, 9svh, 82px);
-  background: linear-gradient(#ffffff13, #ffffff09), #211f37;
-  border: 1px solid #ffffff20;
-  box-shadow: 0 3px #090819;
-  font-size: clamp(19px, 4vw, 26px);
-  font-weight: 850;
-  transition:
-    transform 0.12s,
-    background 0.15s;
-  touch-action: manipulation;
-  opacity: 1;
+.masa .hand button,
+.masa .piles button {
+  padding: 3px;
+  border: 2px solid transparent;
+  background: none;
+  color: white;
 }
-.arcade button:enabled {
-  cursor: pointer;
+.masa .piles button {
+  width: 96px;
 }
-.arcade button:enabled:active {
-  transform: scale(0.93);
+.masa .piles button:enabled,
+.masa .hand button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #ffffff18;
 }
-.arcade .cell.bright {
-  color: var(--ink);
-  background: var(--neon);
-  box-shadow: 0 0 20px color-mix(in srgb, var(--neon) 24%, transparent);
+.masa .hand button:enabled[aria-pressed='true'] {
+  transform: translateY(-5px);
 }
-.arcade .cell.my-pick {
-  outline: 2px solid white;
-  outline-offset: -4px;
+.masa .hand button:disabled {
+  opacity: 0.65;
 }
-.arcade .cell sup {
-  position: absolute;
-  right: 4px;
-  top: 5px;
-  font-size: 11px;
-  line-height: 1;
-}
-.arcade .cell small {
-  font-size: 11px;
-}
-.arcade.odd .cell,
-.arcade.maze .cell {
-  min-height: 0;
-  border-radius: 10px;
-  aspect-ratio: 1;
-}
-.arcade.odd .arc-grid,
-.arcade.maze .arc-grid {
-  gap: 4px;
-  max-width: min(355px, 42svh);
-}
-.arcade.maze .wall {
-  background: #080717;
-  box-shadow: none;
-  border-color: transparent;
-}
-.arcade.maze .open {
-  border-color: var(--neon);
-}
-.arcade.poll .cell {
-  font-size: 17px;
-  min-height: 105px;
-  padding: 6px;
-}
-.arc-poll {
-  display: block;
-  font-size: 14px;
-  margin-top: 22px;
-}
-.arc-poll b {
-  color: var(--neon);
-}
-.arc-poll input {
-  display: block;
+.masa .tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 9px;
+  color: #fff8df;
+  padding: 4px;
+  aspect-ratio: 2/3;
   width: 100%;
-  height: 40px;
-  accent-color: var(--neon);
+  max-width: 88px;
+  margin: auto;
+  border: 2px solid #fff5da;
+  box-shadow:
+    inset 0 0 0 3px #0001,
+    0 4px 6px #0002;
 }
-.arcade footer {
-  margin-top: 22px;
-  font-size: 14px;
-  min-height: 48px;
+.masa .tile b {
+  font-size: 21px;
+  line-height: 1;
+  align-self: flex-start;
 }
-.arcade footer button {
-  padding: 0 16px;
-  background: #ffffff19;
-  border-radius: 16px;
-  height: 48px;
+.masa .tile svg {
+  width: 65%;
+  max-height: 44%;
 }
-.arcade footer button:last-child {
-  flex: 1;
-  background: var(--neon);
-  color: var(--ink);
-  font-weight: 850;
+.masa .tile small {
+  color: inherit;
+  font-size: 10px;
 }
-.arcade footer button:disabled {
-  opacity: 0.55;
+.suit0 {
+  background: #ba3237;
 }
-.arcade footer span {
-  color: var(--neon);
-  overflow-wrap: anywhere;
+.suit1 {
+  background: #1e7180;
 }
-@keyframes pop-in {
-  from {
-    transform: scale(0.84);
-    opacity: 0.25;
-  }
+.suit2 {
+  background: #264ca5;
 }
-@media (prefers-reduced-motion: reduce) {
-  .arcade * {
-    transition: none !important;
-    animation: none !important;
-  }
+.masa .suit3 {
+  background: #ffba49;
+  color: #42212a;
+}
+.masa .balls b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff4d9;
+  color: #123a36;
+  width: 36px;
+  aspect-ratio: 1;
+  font-size: 17px;
+  box-shadow: inset 0 -4px #0002;
+}
+.masa .balls b:first-child {
+  width: 64px;
+  font-size: 30px;
+  background: var(--accent);
+}
+.masa .ticket {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  padding: 5px;
+  gap: 2px;
+  background: #ffdfb6;
+  border-radius: 10px;
+}
+.masa .ticket b {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: #fff9ee;
+  color: #19202e;
+  border-radius: 3px;
+  font-size: clamp(12px, 3.9vw, 24px);
+  font-weight: 900;
+}
+.masa .ticket .blank {
+  background: #da5945;
+}
+.masa .ticket .hit {
+  background: #184e47;
+  color: white;
+  border-radius: 50%;
+}
+.masa .identity {
+  width: 100%;
+  justify-content: center;
+  text-align: left;
+  background: #120c254d;
+}
+.masa .identity svg {
+  flex: none;
+  width: 34%;
+}
+.masa .identity b {
+  display: block;
+  color: var(--accent);
+}
+.masa .voters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.masa .voters button:disabled:not([aria-pressed='true']) {
+  opacity: 0.6;
+}
+.masa .voters button[aria-pressed='true'] small {
+  color: inherit;
+}
+.masa [role='alert'] {
+  color: #ffbfbc;
 }

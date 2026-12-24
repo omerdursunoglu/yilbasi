@@ -42,9 +42,14 @@ export const GameActionSchema = z.discriminatedUnion('kind', [
     optionIndex: z.number().int().min(0).max(3),
   }),
   z.strictObject({
-    kind: z.literal('arcade:lock'),
+    kind: z.literal('party:play'),
     roundId: z.string().min(1).max(80),
-    picks: z.array(z.number().int().min(0).max(100)).min(1).max(36),
+    move: z.enum(['write', 'challenge', 'vote', 'target', 'play', 'draw']),
+    words: z.array(z.string().max(36)).length(5).optional(),
+    target: z.string().max(100).optional(),
+    vote: z.enum(['yes', 'no']).optional(),
+    card: z.number().int().min(0).max(39).optional(),
+    pile: z.number().int().min(0).max(1).optional(),
   }),
 ]);
 
@@ -68,7 +73,10 @@ const arcadeSettings = z
   })
   .partial();
 export const GameSettingsUpdatePayloadSchema = z.discriminatedUnion('gameId', [
-  z.strictObject({ gameId: z.literal('manifest-quiz'), settings: ManifestQuizSettingsSchema.partial() }),
+  z.strictObject({
+    gameId: z.literal('manifest-quiz'),
+    settings: ManifestQuizSettingsSchema.partial(),
+  }),
   z.strictObject({ gameId: z.enum(ARCADE_IDS), settings: arcadeSettings }),
 ]);
 export const ModStartGameSchema = z.strictObject({

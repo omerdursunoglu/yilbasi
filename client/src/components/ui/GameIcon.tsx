@@ -1,15 +1,4 @@
-import {
-  Crown,
-  Grid3X3,
-  Radio,
-  Lightbulb,
-  WholeWord,
-  Flame,
-  Route,
-  ScanEye,
-  Target,
-  ArrowDownUp,
-} from 'lucide-react';
+import { Crown, Layers, Grid3X3, NotebookPen, MoonStar } from 'lucide-react';
 import { GAME_CATALOG } from '@yilbasi/shared';
 import type { GameId } from '@yilbasi/shared';
 
@@ -27,59 +16,29 @@ export const STAGE_GAME_THEME: Record<GameId, GameVisualMeta> = {
     tagline: 'Gerçek Manifam Testi • 2026 Güncel',
     formatLabel: '25 Güncel Soru • 2026',
   },
-  pulse: {
+  onu: {
     accent: '#352342',
-    accentSoft: '#a78bfa66',
-    tagline: GAME_CATALOG.pulse.description,
-    formatLabel: 'Hafıza',
+    accentSoft: '#FAC5B4',
+    tagline: GAME_CATALOG.onu.description,
+    formatLabel: 'Kart · 2+ kişi',
   },
-  poll: {
+  tombala: {
     accent: '#352342',
-    accentSoft: '#22d3ee66',
-    tagline: GAME_CATALOG.poll.description,
-    formatLabel: 'Oylama',
+    accentSoft: '#B6EADB',
+    tagline: GAME_CATALOG.tombala.description,
+    formatLabel: 'Şans · 1+ kişi',
   },
-  lights: {
+  isim: {
     accent: '#352342',
-    accentSoft: '#facc1566',
-    tagline: GAME_CATALOG.lights.description,
-    formatLabel: 'Bulmaca',
+    accentSoft: '#FFDE8F',
+    tagline: GAME_CATALOG.isim.description,
+    formatLabel: 'Kelime · 2+ kişi',
   },
-  word: {
+  vampir: {
     accent: '#352342',
-    accentSoft: '#fb718566',
-    tagline: GAME_CATALOG.word.description,
-    formatLabel: 'Kelime',
-  },
-  bid: {
-    accent: '#352342',
-    accentSoft: '#fb923c66',
-    tagline: GAME_CATALOG.bid.description,
-    formatLabel: 'Blöf',
-  },
-  maze: {
-    accent: '#352342',
-    accentSoft: '#34d39966',
-    tagline: GAME_CATALOG.maze.description,
-    formatLabel: 'Rota',
-  },
-  odd: {
-    accent: '#352342',
-    accentSoft: '#f472b666',
-    tagline: GAME_CATALOG.odd.description,
-    formatLabel: 'Dikkat',
-  },
-  sum: {
-    accent: '#352342',
-    accentSoft: '#a3e63566',
-    tagline: GAME_CATALOG.sum.description,
-    formatLabel: 'Sayı',
-  },
-  sort: {
-    accent: '#352342',
-    accentSoft: '#60a5fa66',
-    tagline: GAME_CATALOG.sort.description,
-    formatLabel: 'Sıralama',
+    accentSoft: '#D5C4FF',
+    tagline: GAME_CATALOG.vampir.description,
+    formatLabel: 'Gizli rol · 4+ kişi',
   },
 };
 export function GameIcon({
@@ -94,23 +53,13 @@ export function GameIcon({
   switch (gameId) {
     case 'manifest-quiz':
       return <Crown className={className} style={style} strokeWidth={2.1} aria-hidden="true" />;
-    case 'pulse':
+    case 'onu':
+      return <Layers className={className} style={style} aria-hidden />;
+    case 'tombala':
       return <Grid3X3 className={className} style={style} aria-hidden />;
-    case 'poll':
-      return <Radio className={className} style={style} aria-hidden />;
-    case 'lights':
-      return <Lightbulb className={className} style={style} aria-hidden />;
-    case 'word':
-      return <WholeWord className={className} style={style} aria-hidden />;
-    case 'bid':
-      return <Flame className={className} style={style} aria-hidden />;
-    case 'maze':
-      return <Route className={className} style={style} aria-hidden />;
-    case 'odd':
-      return <ScanEye className={className} style={style} aria-hidden />;
-    case 'sum':
-      return <Target className={className} style={style} aria-hidden />;
-    case 'sort':
-      return <ArrowDownUp className={className} style={style} aria-hidden />;
+    case 'isim':
+      return <NotebookPen className={className} style={style} aria-hidden />;
+    case 'vampir':
+      return <MoonStar className={className} style={style} aria-hidden />;
   }
 }

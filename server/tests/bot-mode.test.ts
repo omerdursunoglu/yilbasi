@@ -54,7 +54,7 @@ describe('Test Bot Modu', () => {
     store.close();
   });
 
-  it('Tüm 10 oyun 4 bot ile hatasız başlatılıp otomatik tick ile ilerler', () => {
+  it('Tüm 5 oyun 4 bot ile hatasız başlatılıp otomatik tick ile ilerler', () => {
     const { store, room } = createTestRoom();
     let now = 1_700_000_000_000;
 
@@ -114,8 +114,8 @@ describe('Test Bot Modu', () => {
     );
     expect(switchRes.ok).toBe(true);
 
-    // 3 koltukla en az 3 kişi isteyen oyun başlatılabilir
-    const startRes = room.startGame('poll', { modSessionId: 'mod-1', now });
+    // 3 koltukla İsim Şehir başlatılabilir
+    const startRes = room.startGame('isim', { modSessionId: 'mod-1', now });
     expect(startRes.ok).toBe(true);
 
     room.handleModAction({ kind: 'back-to-lobby' }, 'mod-1', now);

@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import {
-  adjacent,
-  lit,
   DEFAULT_GAME_SETTINGS,
   GAME_CATALOG,
-  type ArcadeBoard,
+  matches,
+  ten,
+  categories,
   type ArcadeId,
-  type ArcadePublicState,
   type ArcadeSettings,
+  type ArcadePublicState,
+  type Entry,
+  type Role,
+  type Stage,
 } from '@yilbasi/shared';
 import { shuffleArray as mix } from '../data/loader.js';
 import {
@@ -15,364 +18,355 @@ import {
   applyTimerAdjustment,
   computeEndsAt,
   type GameModule,
-  type GameRuntimeContext,
+  type GameRuntimeContext as Context,
 } from './GameModule.js';
 
-const words = [
-  'KULİS|Sahneye çıkmadan önce son durak',
-  'NAKARAT|Şarkının hep bir ağızdan söylenen bölümü',
-  'YANKI|Sesinin sana geri dönmesi',
-  'KONFETİ|Kutlamadan sonra yerden toplanır',
-  'FİLTRE|Kamerada tek tuşla kedi olursun',
-  'SÜRPRİZ|Beklenmedik bir hediye',
-  'PİL|Telefonun yüzde biri korkutur',
-  'ALKIŞ|İki elinle verdiğin beğeni',
-  'SAHNE|Spotların çevrildiği yer',
-  'GECE|Gündüzün öteki yarısı',
-  'EKSEN|Dünya kendi etrafında dönerken bu hayali çizgiyi izler',
-  'PUSULA|Kuzeyi gösterir',
-  'DÜET|İki kişinin söylediği şarkı',
-  'VİRAL|Bir gecede herkesin ekranına düşen',
-  'KOSTÜM|Rolüne girerken giyersin',
-  'KURGU|Çekimden sonra görüntüleri kesip birleştirme',
-  'BİLET|Konser kapısında okutursun',
-  'MİKROFON|Sesini kalabalığa ulaştırır',
-  'KAMERA|Kayıtta kırmızı ışığı yanar',
-  'DAVUL|Tokmakla çalınır',
-  'YILDIZ|Hem gökte hem sahnede parlar',
-  'PROVA|Gösteriden önceki deneme',
-  'KORO|Birlikte şarkı söyleyen topluluk',
-  'KULAKLIK|Müziği yalnız sen duyarsın',
-];
-const polls = [
-  'Birini sonsuza kadar seç|Konser|Festival',
-  'Hangisi daha fena?|Görüldü yemek|Yanlış kişiye DM',
-  'Yayına kim bassın?|Eski sevgili|Annen',
-  'Bir güç seç|Zihin okuma|Işınlanma',
-  'Sahne senin|Dans et|Şarkı söyle',
-  'Gece üçte|Tost|Çorba',
-  'Bir daha asla|Sosyal medya|Tatlı',
-  'Bedava bilet|En ön sıra|Kulis turu',
-  'Hangisi silinsin?|Arama geçmişi|Eski fotoğraflar',
-  'Yeni yılda|Dünya turu|Hayalindeki ev',
-  'Tek tuşla|10 yıl ileri|5 yıl geri',
-  'Bir günlüğüne|Görünmez ol|Zamanı durdur',
-  'Kim seçsin?|Chat|Yayıncı',
-  'Son dilim|Pizza|Pasta',
-  'Tatilde|Karlı dağ|Sakin koy',
-];
-const pairs = ['🌕🌖', '😶😐', '🍊🍑', '🙃🙂', '🐱😸', '💿📀', '🌲🎄', '⚽🏐', '😅😂', '🍋🍐'];
-const range = (n: number) => Array.from({ length: n }, (_, i) => i);
-const sample = (n: number, k: number) => mix(range(n)).slice(0, k);
-type Puzzle = { board: ArcadeBoard; solution: number[] };
-export function puzzle(id: ArcadeId, r: number, seed: number): Puzzle {
-  function make(
-    prompt: string,
-    tiles: string[],
-    columns: number,
-    solution: number[],
-    count = solution.length,
-    target?: number,
-  ) {
-    return { board: { prompt, tiles, columns, count, target }, solution };
-  }
-  switch (id) {
-    case 'pulse':
-      return make('Işıkları aynı sırayla yak', range(9).map(String), 3, sample(9, Math.min(3 + r, 8)));
-    case 'poll': {
-      const [q, ...tiles] = polls[seed]!.split('|');
-      return make(q!, tiles, 2, [], 2);
-    }
-    case 'bid':
-      return make(
-        'En yüksek benzersiz sayı kimde?',
-        range(9).map((i) => String(i + 1)),
-        3,
-        [],
-        1,
-      );
-    case 'word': {
-      const [word, hint] = words[seed]!.split('|');
-      const solution = sample(word!.length, word!.length);
-      if (solution.map((_, i) => word![solution.indexOf(i)]).join('') === word)
-        solution.push(solution.shift()!);
-      return make(
-        hint!,
-        solution.map((_, i) => word![solution.indexOf(i)]!),
-        Math.ceil(word!.length / 2),
-        solution,
-      );
-    }
-    case 'sum': {
-      const values = sample(24, 9).map((v) => v + 1);
-      const solution = sample(9, 3);
-      const goal = solution.reduce((s, i) => s + values[i]!, 0);
-      return make('Üç taşla ' + goal + ' yap', values.map(String), 3, solution, 3, goal);
-    }
-    case 'odd': {
-      const [a, b] = Array.from(pairs[seed]!);
-      const width = r < 2 ? 5 : 6;
-      const solution = sample(width ** 2, 3);
-      return make(
-        'Üç kaçağı yakala',
-        range(width ** 2).map((i) => (solution.includes(i) ? b! : a!)),
-        width,
-        solution,
-      );
-    }
-    case 'lights': {
-      const solution = sample(9, Math.min(2 + r, 6));
-      const off = range(9).map(() => '0');
-      return make(
-        'Bütün ışıkları söndür',
-        off.map((_, i) => (lit(off, solution, i) ? '1' : '0')),
-        3,
-        solution,
-      );
-    }
-    case 'sort': {
-      const values = sample(30, r < 2 ? 4 : 6).map((i) => i + 3);
-      const tiles = values.map((v) => {
-        const b = 1 + Math.floor(Math.random() * 10);
-        return Math.random() < 0.5 ? v + b + ' − ' + b : v - b + ' + ' + b;
-      });
-      return make(
-        r % 2 ? 'Büyükten küçüğe ↓' : 'Küçükten büyüğe ↑',
-        tiles,
-        2,
-        range(values.length).sort((a, b) => (r % 2 ? -1 : 1) * (values[a]! - values[b]!)),
-      );
-    }
-    case 'maze': {
-      const path = [0];
-      function walk(i: number): boolean {
-        if (i === 24) return path.length >= 11;
-        if (path.length >= 17) return false;
-        for (const next of mix([i + 1, i - 1, i + 5, i - 5])) {
-          if (next < 0 || next >= 25 || !adjacent(i, next, 5) || path.includes(next)) continue;
-          path.push(next);
-          if (walk(next)) return true;
-          path.pop();
-        }
-        return false;
-      }
-      walk(0);
-      const star = path[Math.floor(path.length / 2)];
-      return make(
-        'Yıldızı al, bayrağa git',
-        range(25).map((i) =>
-          i === 0
-            ? '●'
-            : i === star
-              ? '★'
-              : i === 24
-                ? '⚑'
-                : !path.includes(i) && Math.random() < 0.75
-                  ? '#'
-                  : '',
-        ),
-        5,
-        path.slice(1),
-      );
-    }
-  }
-}
-export interface ArcadeState extends Puzzle {
+type Table<T> = Record<string, T>;
+export interface ArcadeState {
   gameId: ArcadeId;
   settings: ArcadeSettings;
   roundId: string;
   roundNumber: number;
   phase: ArcadePublicState['phase'];
+  stage: Stage;
   startedAt: number;
   endsAt: number | null;
+  ids: string[];
+  names: Table<string>;
+  scores: Table<number>;
+  log: string[];
+  hands: Table<number[]>;
   deck: number[];
-  votes: Record<string, number[]>;
-  scores: Record<string, number>;
-  participants: string[];
-  counts: number[];
-  answer: string;
-  stars: string[];
+  piles: number[];
+  turn: string;
+  drawn: number[];
+  lines: number;
+  moves: number;
+  letters: string[];
+  answers: Table<string[]>;
+  entries: Entry[];
+  ballots: Table<Table<string>>;
+  roles: Table<Role>;
+  alive: string[];
+  choices: Table<string>;
+  clues: Table<string>;
+  day: number;
 }
-function round(
-  id: ArcadeId,
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+const upper = (v: string) => v.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr');
+const letter = (s: ArcadeState) => s.letters[s.roundNumber - 1]!;
+function stage(c: Context, s: ArcadeState, next: Stage, seconds = s.settings.questionDurationSec) {
+  s.stage = next;
+  s.roundId = randomUUID();
+  s.startedAt = c.now;
+  s.endsAt = computeEndsAt(c.now, seconds);
+  s.choices = {};
+}
+function ticket() {
+  const order = mix(range(9));
+  const rows = [0, 1, 2].map((i) => {
+    const required = order.slice(i * 3, i * 3 + 3);
+    return required.concat(mix(order.filter((x) => !required.includes(x))).slice(0, 2));
+  });
+  const columns = range(9).map((i) =>
+    mix(range(i === 0 ? 9 : i === 8 ? 11 : 10).map((x) => x + Math.max(1, i * 10)))
+      .slice(0, 3)
+      .sort((a, b) => a - b),
+  );
+  return rows.flatMap((row) => range(9).map((i) => (row.includes(i) ? columns[i]!.shift()! : 0)));
+}
+function start(
+  c: Context,
+  gameId: ArcadeId,
   settings: ArcadeSettings,
-  deck: number[],
-  r: number,
-  now: number,
-  participants: string[],
-): ArcadeState {
-  const p = puzzle(id, r, deck[r]!);
-  return {
-    ...p,
-    gameId: id,
+  roundNumber = 1,
+  letters = mix(Array.from('ABCÇDEFGHİKLMNOPRSTUYZ')),
+) {
+  const ids = mix(c.activePlayers.map((p) => p.id));
+  const s: ArcadeState = {
+    gameId,
     settings,
-    roundNumber: r + 1,
-    roundId: randomUUID(),
-    deck,
-    participants,
-    votes: {},
+    roundNumber,
+    letters,
+    ids,
+    names: Object.fromEntries(c.activePlayers.map((p) => [p.id, p.nickname])),
+    phase: 'question',
+    stage: 'yaz',
+    startedAt: c.now,
+    endsAt: null,
+    roundId: '',
     scores: {},
-    counts: [],
-    answer: '',
-    stars: [],
-    startedAt: now,
-    phase: id === 'pulse' ? 'preview' : 'question',
-    endsAt:
-      id === 'pulse'
-        ? now + 1500 + 750 * p.solution.length
-        : computeEndsAt(now, settings.questionDurationSec),
+    log: [],
+    hands: {},
+    deck: [],
+    piles: [],
+    turn: ids[0]!,
+    drawn: [],
+    lines: 0,
+    moves: 0,
+    answers: {},
+    entries: [],
+    ballots: {},
+    roles: {},
+    alive: [...ids],
+    choices: {},
+    clues: {},
+    day: 1,
   };
-}
-function valid(s: ArcadeState, p: number[]) {
-  const { tiles, count } = s.board;
-  if (s.gameId === 'poll') return p.length === 2 && p[0]! <= 1 && p[1]! <= 100;
-  if (p.some((i) => i >= tiles.length) || new Set(p).size !== p.length) return false;
-  if (s.gameId === 'maze')
-    return (
-      p.every((i, k) => i !== 0 && tiles[i] !== '#' && adjacent(i, p[k - 1] ?? 0, 5)) &&
-      p.at(-1) === 24 &&
-      p.includes(tiles.indexOf('★'))
+  if (gameId === 'onu') {
+    s.deck = mix(range(Math.ceil((ids.length * 9 + 20) / 40) * 40).map((i) => i % 40));
+    s.piles = s.deck.splice(0, 2);
+    for (const id of ids) s.hands[id] = s.deck.splice(0, 6);
+    stage(c, s, 'hamle');
+  } else if (gameId === 'tombala') {
+    s.deck = mix(range(90).map((i) => i + 1));
+    for (const id of ids) s.hands[id] = ticket();
+    stage(c, s, 'çekiliş');
+  } else if (gameId === 'vampir') {
+    const vampires = Math.max(1, Math.floor(ids.length / 4));
+    ids.forEach(
+      (p, i) =>
+        (s.roles[p] =
+          i < vampires ? 'Vampir' : i === vampires ? 'Şifacı' : i === vampires + 1 ? 'Kâhin' : 'Köylü'),
     );
-  return s.gameId === 'lights' ? p.length > 0 : p.length === count;
+    // Keep the public seating order independent of role assignment.
+    s.ids = c.activePlayers.map((p) => p.id);
+    s.alive = [...s.ids];
+    s.turn = '';
+    stage(c, s, 'gece');
+  } else stage(c, s, 'yaz');
+  return s;
 }
-function score(s: ArcadeState, p: number[]) {
-  const { tiles, target } = s.board;
-  const sol = s.solution;
-  switch (s.gameId) {
-    case 'poll': {
-      const others = Object.keys(s.votes).length - 1;
-      if (!others) return 0;
-      const percent = Math.round((100 * (s.counts[0]! - Number(p[0] === 0))) / others);
-      return Math.max(0, 100 - 2 * Math.abs(percent - p[1]!));
-    }
-    case 'bid':
-      return Object.keys(s.votes).length < 2
-        ? 0
-        : s.counts[p[0]!] !== 1
-          ? 0
-          : p[0] === sol[0]
-            ? 100
-            : 5 * (p[0]! + 1);
-    case 'lights':
-      return tiles.every((_, i) => !lit(tiles, p, i)) ? 100 : 0;
-    case 'sum':
-      return Math.max(0, 100 - 15 * Math.abs(p.reduce((a, i) => a + Number(tiles[i]), 0) - target!));
-    case 'maze':
-      return 100;
-    case 'word':
-      return p.every((i, k) => tiles[i] === tiles[sol[k]!]) ? 100 : 0;
-    case 'odd':
-      return Math.round((100 * p.filter((i) => sol.includes(i)).length) / 3);
-    default:
-      return Math.round((100 * p.filter((i, k) => i === sol[k]).length) / p.length);
+function finish(c: Context, s: ArcadeState, message: string) {
+  s.log.unshift(message);
+  s.phase = 'reveal';
+  stage(c, s, 'sonuç', s.settings.revealDurationSec);
+  for (const id of s.ids) c.awardPoints(id, s.scores[id] ?? 0);
+  c.onRoundFinished('party-result', s.ids);
+}
+function play(c: Context, s: ArcadeState, card?: number, pile?: number) {
+  const p = s.turn,
+    hand = s.hands[p]!;
+  let extra = false;
+  if (card !== undefined && pile !== undefined) {
+    const old = s.piles[pile]!;
+    extra = ten(card, old);
+    hand.splice(hand.indexOf(card), 1);
+    s.piles[pile] = card;
+    s.deck.unshift(old);
+    s.log.unshift(s.names[p] + (extra ? ' 10 yaptı, tekrar oynuyor!' : ' kart oynadı.'));
+  } else {
+    if (!s.deck.length) s.deck = mix(range(40));
+    hand.push(s.deck.pop()!);
+    s.log.unshift(s.names[p] + ' pas geçti.');
+  }
+  s.moves++;
+  if (!hand.length || s.moves >= s.ids.length * 30) {
+    const min = Math.min(...s.ids.map((id) => s.hands[id]!.length));
+    const winners = s.ids.filter((id) => s.hands[id]!.length === min);
+    for (const id of winners) s.scores[id] = 100;
+    finish(c, s, 'Kazanan · ' + winners.map((id) => s.names[id]).join(', '));
+    return;
+  }
+  if (!extra) s.turn = s.ids[(s.ids.indexOf(p) + 1) % s.ids.length]!;
+  stage(c, s, 'hamle');
+}
+function draw(c: Context, s: ArcadeState) {
+  s.drawn.unshift(s.deck.pop()!);
+  const rows = (p: string) =>
+    range(3).filter((r) => s.hands[p]!.slice(9 * r, 9 * r + 9).every((x) => !x || s.drawn.includes(x)))
+      .length;
+  const winners = s.ids.filter((p) => rows(p) > s.lines);
+  if (!winners.length) return stage(c, s, 'çekiliş');
+  const n = ++s.lines;
+  for (const p of winners) s.scores[p] = n === 3 ? 100 : (s.scores[p] ?? 0) + 20;
+  const msg =
+    (n === 3 ? 'Tombala!' : n + '. çinko') + ' · ' + winners.map((p) => s.names[p]).join(', ');
+  if (n === 3) finish(c, s, msg);
+  else {
+    s.log.unshift(msg);
+    stage(c, s, 'çekiliş');
   }
 }
-function advance(ctx: GameRuntimeContext, s: ArcadeState) {
-  const {
-    settings,
-    gameId,
-    board: { tiles },
-  } = s;
+function scoreWords(c: Context, s: ArcadeState) {
+  const counts = new Map<string, number>();
+  const key = (e: Entry) => e.category + upper(e.text);
+  for (const e of s.entries) if (e.yes >= e.no) counts.set(key(e), (counts.get(key(e)) ?? 0) + 1);
+  for (const e of s.entries) {
+    e.points = e.no > e.yes ? 0 : counts.get(key(e)) === 1 ? 20 : 10;
+    s.scores[e.owner] = (s.scores[e.owner] ?? 0) + e.points;
+  }
+  finish(c, s, letter(s) + ' harfi · Puanlar hesaplandı');
+}
+function targets(s: ArcadeState, p: string) {
+  if (s.phase !== 'question' || !s.alive.includes(p) || !s.roles[p]) return [];
+  if (s.stage === 'gündüz') return s.alive.filter((x) => x !== p);
+  switch (s.roles[p]) {
+    case 'Vampir':
+      return s.alive.filter((x) => s.roles[x] !== 'Vampir');
+    case 'Şifacı':
+      return s.alive;
+    case 'Kâhin':
+      return s.alive.filter((x) => x !== p);
+    default:
+      return [];
+  }
+}
+function village(c: Context, s: ArcadeState) {
+  const night = s.stage === 'gece';
+  const votes: Table<number> = {};
+  for (const [p, x] of Object.entries(s.choices)) {
+    if (!night || s.roles[p] === 'Vampir') votes[x] = (votes[x] ?? 0) + 1;
+    if (night && s.roles[p] === 'Kâhin')
+      s.clues[p] = s.names[x] + (s.roles[x] === 'Vampir' ? ' bir vampir.' : ' vampir değil.');
+  }
+  const top = Math.max(...Object.values(votes));
+  const tied = Object.keys(votes).filter((x) => votes[x] === top);
+  const victim = tied[0];
+  const saved = night && s.alive.some((p) => s.roles[p] === 'Şifacı' && s.choices[p] === victim);
+  let msg = 'Kimse elenmedi.';
+  if (victim && tied.length === 1 && !saved) {
+    s.alive = s.alive.filter((p) => p !== victim);
+    msg = s.names[victim] + ' elendi · ' + s.roles[victim];
+  }
+  s.log.unshift(s.day + '. ' + s.stage + ' · ' + msg);
+  const vampires = s.alive.filter((p) => s.roles[p] === 'Vampir').length;
+  if (!vampires || 2 * vampires >= s.alive.length || (!night && s.day >= 10)) {
+    const draw = vampires > 0 && 2 * vampires < s.alive.length;
+    for (const p of s.ids) s.scores[p] = draw ? 50 : (s.roles[p] === 'Vampir') === !!vampires ? 100 : 0;
+    finish(c, s, draw ? '10 gün doldu · Berabere' : vampires ? 'Vampirler kazandı!' : 'Köy kazandı!');
+  } else {
+    if (!night) s.day++;
+    stage(c, s, night ? 'gündüz' : 'gece');
+  }
+}
+function advance(c: Context, s: ArcadeState) {
   if (s.phase === 'finished') return false;
-  if (s.phase === 'preview') {
-    s.phase = 'question';
-    s.startedAt = ctx.now;
-    s.endsAt = computeEndsAt(ctx.now, settings.questionDurationSec);
-  } else if (s.phase === 'question') {
-    s.phase = 'reveal';
-    s.startedAt = ctx.now;
-    s.endsAt = computeEndsAt(ctx.now, settings.revealDurationSec);
-    const entries = Object.entries(s.votes);
-    if (gameId === 'bid' || gameId === 'poll') {
-      s.counts = tiles.map((_, i) => entries.filter(([, p]) => p[0] === i).length);
-      if (gameId === 'bid') {
-        const i = entries.length < 2 ? -1 : s.counts.lastIndexOf(1);
-        s.solution = i < 0 ? [] : [i];
-        s.answer =
-          entries.length < 2
-            ? 'En az iki seçim gerekli'
-            : i < 0
-              ? 'Benzersiz seçim yok'
-              : 'Kazanan sayı · ' + tiles[i];
-      } else
-        s.answer =
-          entries.length < 2
-            ? 'Tahmin için en az iki oy gerekli'
-            : tiles.join('  /  ') + ' • ' + s.counts.join(' – ');
-    } else
-      s.answer =
-        gameId === 'word'
-          ? s.solution.map((i) => tiles[i]).join('')
-          : gameId === 'sum'
-            ? s.solution.map((i) => tiles[i]).join(' + ') + ' = ' + s.board.target
-            : gameId === 'sort'
-              ? s.solution.map((i) => tiles[i]).join(' → ')
-              : gameId === 'lights'
-                ? 'Çözüm için işaretli karelere bas'
-                : gameId === 'maze'
-                  ? 'Örnek rota'
-                  : gameId === 'odd'
-                    ? 'Kaçaklar burada'
-                    : 'Doğru sıra';
-    for (const [id, p] of entries) {
-      const pts = score(s, p);
-      s.scores[id] = pts;
-      ctx.awardPoints(id, pts, true);
-      if (pts === 100) s.stars.push(ctx.getPlayerNickname(id));
+  switch (s.stage) {
+    case 'sonuç':
+      if (
+        s.roundNumber >= s.settings.rounds ||
+        c.activePlayers.length < GAME_CATALOG[s.gameId].minPlayers
+      ) {
+        s.phase = 'finished';
+        c.onGameFinished(s.ids);
+      } else Object.assign(s, start(c, s.gameId, s.settings, s.roundNumber + 1, s.letters));
+      break;
+    case 'hamle':
+      play(c, s);
+      break;
+    case 'çekiliş':
+      draw(c, s);
+      break;
+    case 'gece':
+    case 'gündüz':
+      village(c, s);
+      break;
+    case 'yaz':
+      for (const category of range(categories.length))
+        for (const owner of s.ids) {
+          const text = s.answers[owner]?.[category];
+          if (text)
+            s.entries.push({ owner, text, category, key: String(s.entries.length), yes: 0, no: 0 });
+        }
+      if (s.entries.length) stage(c, s, 'incele', Math.max(30, Math.min(120, s.entries.length * 2)));
+      else scoreWords(c, s);
+      break;
+    case 'incele': {
+      const n = s.entries.filter((e) => e.challenger).length;
+      if (n) stage(c, s, 'oyla', Math.min(120, 15 + n * 7));
+      else scoreWords(c, s);
+      break;
     }
-    ctx.onRoundFinished('arcade-reveal', Object.keys(s.votes));
-  } else if (s.roundNumber >= settings.rounds) {
-    s.phase = 'finished';
-    ctx.onGameFinished(s.participants);
-  } else Object.assign(s, round(gameId, settings, s.deck, s.roundNumber, ctx.now, s.participants));
+    case 'oyla':
+      scoreWords(c, s);
+  }
   return true;
+}
+function done(s: ArcadeState) {
+  if (s.stage === 'yaz') return s.ids.every((p) => s.answers[p]);
+  if (s.stage === 'oyla')
+    return s.entries.every(
+      (e) => !e.challenger || s.ids.every((p) => p === e.owner || s.ballots[e.key]?.[p]),
+    );
+  if (s.gameId === 'vampir' && s.phase === 'question')
+    return s.alive.every((p) => !targets(s, p).length || s.choices[p]);
+  return false;
 }
 export function arcadeModule(id: ArcadeId): GameModule<ArcadeState> {
   return {
     id,
     meta: GAME_CATALOG[id],
-    createInitialState(ctx, opts) {
-      const settings =
-        opts?.settings && 'rounds' in opts.settings ? opts.settings : DEFAULT_GAME_SETTINGS[id];
-      return round(
+    createInitialState(c, o) {
+      return start(
+        c,
         id,
-        settings,
-        mix(range(id === 'poll' ? polls.length : id === 'word' ? words.length : 10)),
-        0,
-        ctx.now,
-        [],
+        o?.settings && 'rounds' in o.settings ? o.settings : DEFAULT_GAME_SETTINGS[id],
       );
     },
-    handlePlayerAction(ctx, s, p, a) {
+    handlePlayerAction(c, s, p, a) {
+      const reject = { accepted: false, message: 'Bu hamle şu anda yapılamaz.' };
       if (
-        a.kind !== 'arcade:lock' ||
+        a.kind !== 'party:play' ||
         a.roundId !== s.roundId ||
+        !s.ids.includes(p) ||
         s.phase !== 'question' ||
-        s.votes[p] ||
-        (s.endsAt !== null && ctx.now >= s.endsAt) ||
-        !valid(s, a.picks)
+        (s.endsAt !== null && c.now >= s.endsAt)
       )
-        return { accepted: false, silent: true };
-      s.votes[p] = a.picks;
-      if (!s.participants.includes(p)) s.participants.push(p);
-      ctx.markPlayerAction(p);
+        return reject;
+      const { move, card, pile, target, vote, words } = a;
+      if (move === 'write' && s.stage === 'yaz' && words && !s.answers[p]) {
+        const clean = words.map((w) =>
+          w.trim() ? c.validateText(w.trim(), { minLength: 2, maxLength: 36 }) : null,
+        );
+        if (
+          !clean.some(Boolean) ||
+          clean.some((x) => x && (!x.ok || !upper(x.sanitized).startsWith(letter(s))))
+        )
+          return {
+            accepted: false,
+            message:
+              'En az bir cevap yaz. Her cevap ' +
+              letter(s) +
+              ' ile başlamalı ve en az iki harf olmalı.',
+          };
+        s.answers[p] = clean.map((x) => x?.sanitized ?? '');
+      } else if (move === 'challenge' && s.stage === 'incele') {
+        const e = s.entries.find((x) => x.key === target);
+        if (!e || e.owner === p || e.challenger) return reject;
+        e.challenger = p;
+        s.ballots[e.key] = {};
+      } else if (move === 'vote' && s.stage === 'oyla' && vote) {
+        const e = s.entries.find((x) => x.key === target);
+        if (!e?.challenger || e.owner === p || s.ballots[e.key]?.[p]) return reject;
+        s.ballots[e.key]![p] = vote;
+        e[vote]++;
+      } else if (move === 'target' && target && targets(s, p).includes(target) && !s.choices[p])
+        s.choices[p] = target;
+      else if (
+        move === 'play' &&
+        s.stage === 'hamle' &&
+        s.turn === p &&
+        card !== undefined &&
+        pile !== undefined &&
+        s.hands[p]!.includes(card) &&
+        matches(card, s.piles[pile]!)
+      )
+        play(c, s, card, pile);
+      else if (move === 'draw' && s.stage === 'hamle' && s.turn === p) play(c, s);
+      else return reject;
+      c.markPlayerAction(p);
       return { accepted: true };
     },
-    onTick(ctx, s) {
-      if (
-        (s.endsAt !== null && ctx.now >= s.endsAt) ||
-        (s.phase === 'question' &&
-          s.settings.autoAdvanceOnAllDone &&
-          ctx.activePlayers.length &&
-          ctx.activePlayers.every((p) => s.votes[p.id]))
-      )
-        return advance(ctx, s);
-      return false;
+    onTick(c, s) {
+      return (
+        ((s.endsAt !== null && c.now >= s.endsAt) || (s.settings.autoAdvanceOnAllDone && done(s))) &&
+        advance(c, s)
+      );
     },
     advanceNextStep: advance,
     adjustTimersForPause: adjustSimplePhaseTimers,
     adjustActiveTimer(s, now, o) {
-      if (s.phase === 'preview') return false;
       const res = applyTimerAdjustment(s.endsAt, now, o);
       s.endsAt = res.nextEndsAt;
       return res.changed;
@@ -380,34 +374,53 @@ export function arcadeModule(id: ArcadeId): GameModule<ArcadeState> {
     updateSettings(s, v) {
       if ('rounds' in v) s.settings = { ...v, rounds: s.settings.rounds };
     },
-    wipeUserTexts() {},
+    wipeUserTexts(s) {
+      s.answers = {};
+      s.entries = [];
+      s.ballots = {};
+    },
     handleModAction() {
       return { accepted: false };
     },
-    getPublicState(s, p) {
-      const { roundNumber, phase, roundId, startedAt, endsAt } = s;
+    getPublicState(s, viewer) {
+      const { roundNumber, phase, roundId, stage, startedAt, endsAt, piles, turn, drawn, day } = s;
+      const me = viewer && s.ids.includes(viewer) ? viewer : '';
+      const role = s.roles[me];
       return {
-        ...s.board,
         gameId: id,
         roundNumber,
         totalRounds: s.settings.rounds,
         phase,
         roundId,
+        stage,
         startedAt,
         endsAt,
-        submittedPlayerIds: Object.keys(s.votes),
-        mine: p ? (s.votes[p] ?? null) : null,
-        preview: phase === 'preview' ? s.solution : undefined,
-        result:
-          phase === 'reveal'
-            ? {
-                points: p ? (s.scores[p] ?? 0) : 0,
-                answer: s.answer,
-                stars: s.stars,
-                counts: s.counts,
-                solution: s.solution,
-              }
-            : undefined,
+        piles,
+        turn,
+        drawn,
+        day,
+        me,
+        role,
+        submittedPlayerIds: Object.keys(s.answers),
+        hand: s.hands[me] ?? [],
+        letter: letter(s),
+        answers: s.answers[me],
+        log: s.log.slice(0, 4),
+        players: s.ids.map((p) => ({
+          id: p,
+          name: s.names[p]!,
+          alive: s.alive.includes(p),
+          count: s.hands[p]?.length ?? 0,
+          points: s.scores[p] ?? 0,
+          role:
+            phase === 'reveal' || !s.alive.includes(p) || (role === 'Vampir' && s.roles[p] === 'Vampir')
+              ? s.roles[p]
+              : undefined,
+        })),
+        entries: s.entries.map((e) => ({ ...e, vote: s.ballots[e.key]?.[me] })),
+        clue: s.clues[me] ?? '',
+        choice: s.choices[me],
+        targets: targets(s, me),
       };
     },
   };

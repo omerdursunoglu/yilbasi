@@ -274,12 +274,15 @@ export class RoomManager {
       this.roomLocked = Boolean(parsed.roomLocked);
       this.waitingRoomEnabled = Boolean(parsed.waitingRoomEnabled);
       this.safeModeEnabled = parsed.safeModeEnabled ?? true;
-      if (parsed.season !== 2) {
-        parsed.completedGames = [];
+      if (parsed.season === 2) {
+        parsed.completedGames = parsed.completedGames?.filter(g => g.gameId === 'manifest-quiz') ?? [];
+      }
+      if (parsed.season !== 3 && !(parsed.season === 2 && parsed.activeGame?.gameId === 'manifest-quiz')) {
+        if (parsed.season !== 2) parsed.completedGames = [];
         parsed.podium = null;
         parsed.activeGame = null;
-        parsed.roomPhase = 'lobby';
-        parsed.bestN = 5;
+        this.roomPhase = 'lobby';
+        if (parsed.season !== 2) parsed.bestN = 5;
         for (const p of parsed.players ?? []) {
           p.currentGameScore = 0;
           p.participatedCurrentGame = false;
@@ -321,7 +324,7 @@ export class RoomManager {
 
   saveSnapshot(reason: string, now = Date.now()): void {
     const snapshot: PersistedRoomSnapshot = {
-      season: 2,
+      season: 3,
       roomEpoch: this.roomEpoch,
       roomActive: this.roomActive,
       roomPhase: this.roomPhase,

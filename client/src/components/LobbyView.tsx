@@ -1,3 +1,4 @@
+import { Portrait } from './games/Portrait.js';
 import { useEffect, useRef, useState } from 'react';
 import {
   Check,
@@ -420,7 +421,7 @@ export function LobbyView({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className="text-base">Yayın ligi</strong>
               <span className="rounded-full bg-[#c5df3a] px-3 py-1 text-xs font-extrabold text-[#18172a]">
-                10 oyun · {roomState.bestN === 'all' ? '1000' : roomState.bestN * 100} puan
+                5 oyun · {roomState.bestN === 'all' ? '500' : roomState.bestN * 100} puan
               </span>
             </div>
             <p className="mt-2 text-xs leading-5 text-[#e0dced]">
@@ -518,6 +519,19 @@ export function LobbyView({
                 <p className="mt-1.5 text-sm font-semibold leading-relaxed text-[#5F2F48] dark:text-[#DAB5C9]">
                   {featuredGame.description}
                 </p>
+                {featuredGameId === 'vampir' && (
+                  <div className="mt-3 grid grid-cols-4 gap-1 text-center text-xs font-bold text-[#482444] dark:text-[#ffdef2]">
+                    {(['Vampir', 'Şifacı', 'Kâhin', 'Köylü'] as const).map((role) => (
+                      <div
+                        key={role}
+                        className="flex flex-col items-center [&_svg]:h-auto [&_svg]:max-w-full"
+                      >
+                        <Portrait role={role} />
+                        {role}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {isMod ? (
