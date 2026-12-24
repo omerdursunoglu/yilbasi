@@ -1,14 +1,5 @@
 import type { BestNSetting, GameId, LeaderboardEntry } from './types.js';
 
-export const F1_POINTS_BY_RANK: readonly number[] = [25, 18, 15, 12, 10, 8, 6, 4, 2];
-export const F1_PARTICIPATION_POINTS = 1;
-
-export function getF1PointsForRank(rank: number): number {
-  if (rank <= 0) return 0;
-  const indexed = F1_POINTS_BY_RANK[rank - 1];
-  return indexed !== undefined ? indexed : F1_PARTICIPATION_POINTS;
-}
-
 export interface CompletedGameRecord {
   id: string;
   gameId: GameId;
@@ -17,24 +8,20 @@ export interface CompletedGameRecord {
     playerId: string;
     score: number;
     rank: number;
-    f1Points: number;
+    leaguePoints: number;
   }>;
 }
 
-/**
- * Ranks players for a single game using dense/standard competition ranking (1, 1, 3...)
- * and awards F1 points based on placement. Only players with participation in the game
- * (present in participantIds) receive placement/participation F1 points.
- */
 export function computeGamePlacements(
-  participants: Array<{ playerId: string; score: number; joinedAt: number }>
-): Array<{ playerId: string; score: number; rank: number; f1Points: number }> {
+  participants: Array<{ playerId: string; score: number; joinedAt: number }>,
+  maximum: number,
+): Array<{ playerId: string; score: number; rank: number; leaguePoints: number }> {
   const sorted = [...participants].sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     return a.joinedAt - b.joinedAt;
   });
 
-  const output: Array<{ playerId: string; score: number; rank: number; f1Points: number }> = [];
+  const output: Array<{ playerId: string; score: number; rank: number; leaguePoints: number }> = [];
   let prevScore: number | null = null;
   let prevRank = 1;
 
@@ -47,7 +34,7 @@ export function computeGamePlacements(
       playerId: item.playerId,
       score: item.score,
       rank,
-      f1Points: getF1PointsForRank(rank),
+      leaguePoints: maximum > 0 ? Math.min(100, Math.round((100 * item.score) / maximum)) : 0,
     });
   }
 
@@ -60,39 +47,33 @@ export interface OverallPlayerSummary {
   bestGamePoints: number[];
 }
 
-/**
- * Computes each player's overall championship score using the F1 + Best-N rule.
- * Late joiners can compete fairly by counting only their top N game finishes (default N = 3).
- */
 export function computeOverallScoreForPlayer(
   playerId: string,
   completedGames: readonly CompletedGameRecord[],
-  bestN: BestNSetting
+  bestN: BestNSetting,
 ): OverallPlayerSummary {
-  const f1Scores: number[] = [];
+  const personalBests = new Map<GameId, number>();
 
   for (const game of completedGames) {
     const found = game.results.find((r) => r.playerId === playerId);
     if (found) {
-      f1Scores.push(found.f1Points);
+      personalBests.set(game.gameId, Math.max(found.leaguePoints, personalBests.get(game.gameId) ?? 0));
     }
   }
 
-  const desc = [...f1Scores].sort((a, b) => b - a);
+  const desc = [...personalBests.values()].sort((a, b) => b - a);
   const limit = bestN === 'all' ? desc.length : bestN;
   const bestSlice = desc.slice(0, limit);
   const overallPoints = bestSlice.reduce((sum, val) => sum + val, 0);
 
   return {
     overallPoints,
-    gamesPlayedCount: f1Scores.length,
+    gamesPlayedCount: personalBests.size,
     bestGamePoints: bestSlice,
   };
 }
 
-export function sortLeaderboardEntries(
-  entries: Omit<LeaderboardEntry, 'rank'>[]
-): LeaderboardEntry[] {
+export function sortLeaderboardEntries(entries: Omit<LeaderboardEntry, 'rank'>[]): LeaderboardEntry[] {
   const sorted = [...entries].sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     return a.nickname.localeCompare(b.nickname, 'tr');

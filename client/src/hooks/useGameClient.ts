@@ -14,7 +14,6 @@ import {
   type GameActionInput,
   type GameId,
   type GamePublicState,
-  type ManifestArenaCategory,
   type ModActionInput,
   type RateLimitWarningPayload,
   type RoomPublicState,
@@ -24,7 +23,7 @@ const STORAGE_DEVICE_ID = 'yilbasi2027_device_id';
 const STORAGE_RECONNECT_TOKEN = 'yilbasi2027_reconnect_token';
 const STORAGE_SAVED_PROFILE = 'yilbasi2027_saved_profile';
 const STORAGE_MOD_TOKEN = 'yilbasi2027_mod_token';
-const STORAGE_STAGE_CACHE = 'yilbasi2027_stage_cache_v1';
+const STORAGE_STAGE_CACHE = 'yilbasi2027_stage_cache_v2';
 
 export interface SavedPlayerProfile {
   nickname: string;
@@ -94,12 +93,6 @@ function writeStoredString(storage: 'local' | 'session', key: string, value: str
 
 function normalizeActiveGame(game: GamePublicState | null | undefined): GamePublicState | null {
   if (!game) return null;
-  if (game.gameId === 'midnight-panic') {
-    return {
-      ...game,
-      roundOverEndsAt: game.roundOverEndsAt ?? null,
-    };
-  }
   return {
     ...game,
     endsAt: game.endsAt ?? null,
@@ -800,11 +793,11 @@ export function useGameClient() {
   }, []);
 
   const startGame = useCallback(
-    async (gameId: GameId, category?: ManifestArenaCategory): Promise<ActionAck> => {
+    async (gameId: GameId): Promise<ActionAck> => {
       const socket = socketRef.current;
       if (!socket) return { ok: false };
       return new Promise((resolve) => {
-        socket.emit('mod:start-game', { gameId, category }, (ack: ActionAck) => {
+        socket.emit('mod:start-game', { gameId }, (ack: ActionAck) => {
           if (!ack.ok && ack.message) showToast('error', ack.message);
           resolve(ack);
         });

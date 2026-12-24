@@ -18,23 +18,8 @@ import { SafeWaitingScreen } from './components/SafeWaitingScreen.js';
 import { AfkBanner } from './components/AfkBanner.js';
 import { LobbyView } from './components/LobbyView.js';
 import { PodiumView } from './components/PodiumView.js';
-import { ManifestArenaView } from './components/games/ManifestArenaView.js';
 import { ManifestQuizView } from './components/games/ManifestQuizView.js';
-import { WhoManifestedView } from './components/games/WhoManifestedView.js';
-import { CommonMindView } from './components/games/CommonMindView.js';
-import { EmojiCipherView } from './components/games/EmojiCipherView.js';
-import { WhoAmongUsView } from './components/games/WhoAmongUsView.js';
-import { MidnightPanicView } from './components/games/MidnightPanicView.js';
-import { SilentAgentView } from './components/games/SilentAgentView.js';
-import { BluffMasterView } from './components/games/BluffMasterView.js';
-import { ChaosDuelView } from './components/games/ChaosDuelView.js';
-import { ShareOrStealView } from './components/games/ShareOrStealView.js';
-import { CursedGiftsView } from './components/games/CursedGiftsView.js';
-import { BlindRankingView } from './components/games/BlindRankingView.js';
-import { ClosestShotView } from './components/games/ClosestShotView.js';
-import { WavelengthView } from './components/games/WavelengthView.js';
-import { CatchLyricsView } from './components/games/CatchLyricsView.js';
-import { PixelDrawView } from './components/games/PixelDrawView.js';
+import { ArcadeView } from './components/games/ArcadeView.js';
 import { ModStepBar } from './components/games/ModStepBar.js';
 
 export function App() {
@@ -73,7 +58,7 @@ export function App() {
   const { isFullscreen, toggleFullscreen } = useFullscreen();
   const { isDark, toggleTheme } = useTheme();
   const [modDrawerOpen, setModDrawerOpen] = useState(false);
-  const [featuredGameId, setFeaturedGameId] = useState<GameId>('manifest-arena');
+  const [featuredGameId, setFeaturedGameId] = useState<GameId>('manifest-quiz');
   const [dismissedCelebrationAt, setDismissedCelebrationAt] = useState<number | null>(null);
   const [liveStreamOpen, setLiveStreamOpen] = useState(false);
 
@@ -138,15 +123,12 @@ export function App() {
   };
 
   const activeCelebrationAt =
-    roomState?.celebrationTriggeredAt &&
-    roomState.celebrationTriggeredAt !== dismissedCelebrationAt
+    roomState?.celebrationTriggeredAt && roomState.celebrationTriggeredAt !== dismissedCelebrationAt
       ? roomState.celebrationTriggeredAt
       : null;
 
   const banRemainingSec =
-    banState?.expiresAt != null
-      ? Math.max(0, Math.ceil((banState.expiresAt - serverNow) / 1000))
-      : null;
+    banState?.expiresAt != null ? Math.max(0, Math.ceil((banState.expiresAt - serverNow) / 1000)) : null;
 
   useEffect(() => {
     if (banState?.expiresAt != null && banRemainingSec === 0) {
@@ -299,16 +281,15 @@ export function App() {
                 {isMod && !isJoined && (
                   <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl bg-white/80 px-4 py-2.5 text-xs dark:bg-[#200E19]/88 dark:ring-1 dark:ring-[#FFB6D9]/10">
                     <span className="font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
-                      Yalnızca <strong className="text-[#C91868] dark:text-[#FF6BB0]">Yayıncı Kontrolü</strong> modundasın. Oyuncu olarak da katılmak istersen çıkış yapıp adınla katılabilirsin.
+                      Yalnızca{' '}
+                      <strong className="text-[#C91868] dark:text-[#FF6BB0]">Yayıncı Kontrolü</strong>{' '}
+                      modundasın. Oyuncu olarak da katılmak istersen çıkış yapıp adınla katılabilirsin.
                     </span>
                   </div>
                 )}
 
                 {isMod && roomState.mod && (
-                  <ModPendingQueue
-                    items={roomState.mod.pendingQueue}
-                    onModAction={sendModAction}
-                  />
+                  <ModPendingQueue items={roomState.mod.pendingQueue} onModAction={sendModAction} />
                 )}
 
                 {roomState.me?.isAfk && <AfkBanner onReturn={returnFromAfk} />}
@@ -328,7 +309,9 @@ export function App() {
                             <button
                               key={seat.id}
                               type="button"
-                              onClick={() => void sendModAction({ kind: 'switch-test-seat', playerId: seat.id })}
+                              onClick={() =>
+                                void sendModAction({ kind: 'switch-test-seat', playerId: seat.id })
+                              }
                               className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold transition ${
                                 isActiveSeat
                                   ? 'bg-[#0C7A4D] text-white shadow-sm ring-2 ring-[#34D399]/50'
@@ -349,69 +332,60 @@ export function App() {
                 )}
 
                 <section className="mx-auto w-full max-w-4xl min-w-0">
-                    {roomState.roomPhase === 'safe-waiting' && (
-                      <SafeWaitingScreen
-                        notice={roomState.panicNotice}
-                        isMod={isMod}
-                        onModAction={sendModAction}
-                      />
-                    )}
+                  {roomState.roomPhase === 'safe-waiting' && (
+                    <SafeWaitingScreen
+                      notice={roomState.panicNotice}
+                      isMod={isMod}
+                      onModAction={sendModAction}
+                    />
+                  )}
 
-                    {roomState.roomPhase === 'lobby' && (
-                      <LobbyView
-                        roomState={roomState}
-                        featuredGameId={featuredGameId}
-                        onSelectFeaturedGame={setFeaturedGameId}
-                        onStartGame={startGame}
-                        onModAction={sendModAction}
-                        onLeaveRoom={handleLeaveRoom}
-                      />
-                    )}
+                  {roomState.roomPhase === 'lobby' && (
+                    <LobbyView
+                      roomState={roomState}
+                      featuredGameId={featuredGameId}
+                      onSelectFeaturedGame={setFeaturedGameId}
+                      onStartGame={startGame}
+                      onModAction={sendModAction}
+                      onLeaveRoom={handleLeaveRoom}
+                    />
+                  )}
 
-                    {roomState.roomPhase === 'podium' && roomState.podium && (
-                      <PodiumView
-                        podium={roomState.podium}
-                        myPlayerId={roomState.me?.playerId ?? null}
-                        bestN={roomState.bestN}
-                        isMod={isMod}
-                        onModAction={sendModAction}
-                      />
-                    )}
+                  {roomState.roomPhase === 'podium' && roomState.podium && (
+                    <PodiumView
+                      podium={roomState.podium}
+                      myPlayerId={roomState.me?.playerId ?? null}
+                      bestN={roomState.bestN}
+                      isMod={isMod}
+                      onModAction={sendModAction}
+                    />
+                  )}
 
-                    {roomState.roomPhase === 'in-game' && roomState.activeGame && (
-                      <div className="space-y-4">
-                        {isMod && (
-                          <ModStepBar
-                            game={roomState.activeGame}
-                            isPaused={roomState.isPaused}
-                            onModAction={sendModAction}
-                          />
-                        )}
+                  {roomState.roomPhase === 'in-game' && roomState.activeGame && (
+                    <div className="space-y-4">
+                      {isMod && (
+                        <ModStepBar
+                          game={roomState.activeGame}
+                          isPaused={roomState.isPaused}
+                          onModAction={sendModAction}
+                        />
+                      )}
 
-                        {roomState.isPaused && (
-                          <div
-                            role="status"
-                            className="flex items-center justify-center gap-2 rounded-2xl bg-[#FFF0F6] px-4 py-3 text-xs font-extrabold text-[#9F1254] dark:bg-[#3B1A2D] dark:text-[#FF8CC2] sm:text-sm"
-                          >
-                            <PauseCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            <span>Oyun Duraklatıldı — Kısa süre içinde devam edecek</span>
-                          </div>
-                        )}
+                      {roomState.isPaused && (
+                        <div
+                          role="status"
+                          className="flex items-center justify-center gap-2 rounded-2xl bg-[#FFF0F6] px-4 py-3 text-xs font-extrabold text-[#9F1254] dark:bg-[#3B1A2D] dark:text-[#FF8CC2] sm:text-sm"
+                        >
+                          <PauseCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>Oyun Duraklatıldı — Kısa süre içinde devam edecek</span>
+                        </div>
+                      )}
 
-                        <div key={roomState.me?.playerId ?? 'anon'}>
-                        {roomState.activeGame.gameId === 'manifest-arena' && (
-                          <ManifestArenaView
-                            state={roomState.activeGame}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
+                      <div key={roomState.me?.playerId ?? 'anon'}>
                         {roomState.activeGame.gameId === 'manifest-quiz' && (
                           <ManifestQuizView
                             state={roomState.activeGame}
-                            serverNow={serverNow}
+                            serverNow={roomState.pausedAt ?? serverNow}
                             isPaused={roomState.isPaused}
                             isAfk={Boolean(roomState.me?.isAfk)}
                             isMod={isMod}
@@ -419,161 +393,35 @@ export function App() {
                             onModAction={sendModAction}
                           />
                         )}
-                        {roomState.activeGame.gameId === 'who-manifested' && (
-                          <WhoManifestedView
+                        {roomState.activeGame.gameId !== 'manifest-quiz' && (
+                          <ArcadeView
+                            key={roomState.activeGame.roundId}
                             state={roomState.activeGame}
-                            myPlayerId={roomState.me?.playerId ?? null}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
+                            serverNow={roomState.pausedAt ?? serverNow}
+                            disabled={
+                              roomState.isPaused || !roomState.me?.playerId || !!roomState.me?.isAfk
+                            }
                             onAction={sendGameAction}
                           />
                         )}
-                        {roomState.activeGame.gameId === 'common-mind' && (
-                          <CommonMindView
-                            state={roomState.activeGame}
-                            myNickname={roomState.me?.nickname ?? null}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            isMod={isMod}
-                            onAction={sendGameAction}
-                            onModAction={sendModAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'emoji-cipher' && (
-                          <EmojiCipherView
-                            state={roomState.activeGame}
-                            myPlayerId={roomState.me?.playerId ?? null}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'who-among-us' && (
-                          <WhoAmongUsView
-                            state={roomState.activeGame}
-                            myPlayerId={roomState.me?.playerId ?? null}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'midnight-panic' && (
-                          <MidnightPanicView
-                            state={roomState.activeGame}
-                            myPlayerId={roomState.me?.playerId ?? null}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            isMod={isMod}
-                            onAction={sendGameAction}
-                            onModAction={sendModAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'silent-agent' && (
-                          <SilentAgentView
-                            state={roomState.activeGame}
-                            myPlayerId={roomState.me?.playerId ?? null}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'bluff-master' && (
-                          <BluffMasterView
-                            state={roomState.activeGame}
-                            myPlayerId={roomState.me?.playerId ?? null}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'chaos-duel' && (
-                          <ChaosDuelView
-                            state={roomState.activeGame}
-                            myPlayerId={roomState.me?.playerId ?? null}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'share-or-steal' && (
-                          <ShareOrStealView
-                            state={roomState.activeGame}
-                            myPlayerId={roomState.me?.playerId ?? null}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'cursed-gifts' && (
-                          <CursedGiftsView
-                            state={roomState.activeGame}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'blind-ranking' && (
-                          <BlindRankingView
-                            state={roomState.activeGame}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'closest-shot' && (
-                          <ClosestShotView
-                            state={roomState.activeGame}
-                            myPlayerId={roomState.me?.playerId ?? null}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'wavelength' && (
-                          <WavelengthView
-                            state={roomState.activeGame}
-                            myPlayerId={roomState.me?.playerId ?? null}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'catch-lyrics' && (
-                          <CatchLyricsView
-                            state={roomState.activeGame}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
-                        {roomState.activeGame.gameId === 'pixel-draw' && (
-                          <PixelDrawView
-                            state={roomState.activeGame}
-                            myPlayerId={roomState.me?.playerId ?? null}
-                            serverNow={serverNow}
-                            isPaused={roomState.isPaused}
-                            isAfk={Boolean(roomState.me?.isAfk)}
-                            onAction={sendGameAction}
-                          />
-                        )}
-                        </div>
                       </div>
-                    )}
-                  </section>
+                      {roomState.activeGame.phase === 'reveal' &&
+                        roomState.currentGameLeaderboard.length > 0 && (
+                          <div className="stage-panel flex flex-wrap gap-3 rounded-2xl px-4 py-3 text-xs font-bold">
+                            <strong>Canlı sıralama</strong>
+                            {roomState.currentGameLeaderboard
+                              .filter((e) => e.rank <= 3 || e.playerId === roomState.me?.playerId)
+                              .map((e) => (
+                                <span key={e.playerId}>
+                                  #{e.rank} {e.nickname}{' '}
+                                  <b className="text-pink-600 dark:text-pink-300">{e.score}p</b>
+                                </span>
+                              ))}
+                          </div>
+                        )}
+                    </div>
+                  )}
+                </section>
               </>
             )
           )}

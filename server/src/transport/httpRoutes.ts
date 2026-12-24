@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { ModLoginHttpSchema, type SecuritySettings } from '@yilbasi/shared';
+import { GAME_IDS, ModLoginHttpSchema, type SecuritySettings } from '@yilbasi/shared';
 import type { AppConfig } from '../config/env.js';
 import {
   hashIp,
@@ -100,7 +100,7 @@ export function registerHttpRoutes(
     return {
       ok: true,
       serverTime: Date.now(),
-      features: { chat: true, voice: true },
+      features: { chat: true, voice: true, games: GAME_IDS },
     };
   });
 

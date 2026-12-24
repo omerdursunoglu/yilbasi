@@ -105,7 +105,7 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     expect(joinAck.ok).toBe(true);
 
     const unauthStart = await new Promise<ActionAck>((resolve) => {
-      socket.emit('mod:start-game', { gameId: 'manifest-arena' }, resolve);
+      socket.emit('mod:start-game', { gameId: 'manifest-quiz' }, resolve);
     });
     expect(unauthStart.ok).toBe(false);
     expect(unauthStart.code).toBe('UNAUTHORIZED');
@@ -245,7 +245,7 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
 
     // Moderatör oyunu başlatır
     const startAck = await new Promise<ActionAck>((resolve) => {
-      modSocket.emit('mod:start-game', { gameId: 'manifest-arena', category: 'mixed' }, resolve);
+      modSocket.emit('mod:start-game', { gameId: 'manifest-quiz' }, resolve);
     });
     expect(startAck.ok).toBe(true);
 
@@ -1235,7 +1235,7 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
 
     // 2) Oda açıp oyun başlattığında game:action NOT_JOINED hatası vermez
     const startGameAck = await new Promise<ActionAck>((resolve) => {
-      modSocket.emit('mod:start-game', { gameId: 'manifest-arena' }, resolve);
+      modSocket.emit('mod:start-game', { gameId: 'manifest-quiz' }, resolve);
     });
     expect(startGameAck.ok).toBe(true);
     await new Promise((r) => setTimeout(r, 30));
@@ -1245,7 +1245,7 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     const actionAck1 = await new Promise<ActionAck>((resolve) => {
       modSocket.emit(
         'game:action',
-        { kind: 'manifest-arena:answer', roundId: roundId1, optionIndex: 0 },
+        { kind: 'manifest-quiz:answer', roundId: roundId1, optionIndex: 0 },
         resolve
       );
     });
@@ -1282,7 +1282,7 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     expect(createAck.ok).toBe(true);
 
     const startGameAck2 = await new Promise<ActionAck>((resolve) => {
-      modSocket2.emit('mod:start-game', { gameId: 'manifest-arena' }, resolve);
+      modSocket2.emit('mod:start-game', { gameId: 'manifest-quiz' }, resolve);
     });
     expect(startGameAck2.ok).toBe(true);
     await new Promise((r) => setTimeout(r, 30));
@@ -1292,7 +1292,7 @@ describe('Yetkilendirme, Brute-Force, Bot ve Socket Güvenlik Testleri', () => {
     const actionAck2 = await new Promise<ActionAck>((resolve) => {
       modSocket2.emit(
         'game:action',
-        { kind: 'manifest-arena:answer', roundId: roundId2, optionIndex: 1 },
+        { kind: 'manifest-quiz:answer', roundId: roundId2, optionIndex: 1 },
         resolve
       );
     });

@@ -4,7 +4,6 @@ import type {
   GameId,
   GameModuleMeta,
   GamePublicState,
-  ManifestArenaCategory,
   ModActionInput,
   PendingModerationItem,
 } from '@yilbasi/shared';
@@ -40,7 +39,6 @@ export interface GameActionResult {
 }
 
 export interface GameInitOptions {
-  category?: ManifestArenaCategory;
   settings?: AllGameSettings[GameId];
 }
 

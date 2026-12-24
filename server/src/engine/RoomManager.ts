@@ -24,7 +24,6 @@ import {
   type GameId,
   type GamePublicState,
   type LeaderboardEntry,
-  type ManifestArenaCategory,
   type ModActionInput,
   type PendingModerationItem,
   type PlayerJoinInput,
@@ -36,84 +35,12 @@ import {
   type WaitingRoomEntry,
 } from '@yilbasi/shared';
 import type { GameInitOptions, GameModule, GameRuntimeContext } from '../games/GameModule.js';
-import { manifestArenaModule, type ManifestArenaInternalState } from '../games/manifestArena.js';
 import {
   enrichManifestQuizNicknames,
   manifestQuizModule,
+  quizMaximum,
   type ManifestQuizInternalState,
 } from '../games/manifestQuiz.js';
-import {
-  enrichWhoManifestedCandidates,
-  whoManifestedModule,
-  type WhoManifestedInternalState,
-} from '../games/whoManifested.js';
-import {
-  commonMindModule,
-  enrichCommonMindNicknames,
-  type CommonMindInternalState,
-} from '../games/commonMind.js';
-import {
-  emojiCipherModule,
-  enrichEmojiCipherNicknames,
-  type EmojiCipherInternalState,
-} from '../games/emojiCipher.js';
-import {
-  enrichWhoAmongUsNicknames,
-  whoAmongUsModule,
-  type WhoAmongUsInternalState,
-} from '../games/whoAmongUs.js';
-import {
-  enrichMidnightPanicNicknames,
-  midnightPanicModule,
-  type MidnightPanicInternalState,
-} from '../games/midnightPanic.js';
-import {
-  silentAgentModule,
-  type SilentAgentInternalState,
-} from '../games/silentAgent.js';
-import {
-  bluffMasterModule,
-  type BluffMasterInternalState,
-} from '../games/bluffMaster.js';
-import {
-  chaosDuelModule,
-  type ChaosDuelInternalState,
-} from '../games/chaosDuel.js';
-import {
-  enrichShareOrStealNicknames,
-  shareOrStealModule,
-  type ShareOrStealInternalState,
-} from '../games/shareOrSteal.js';
-import {
-  cursedGiftsModule,
-  enrichCursedGiftsNicknames,
-  type CursedGiftsInternalState,
-} from '../games/cursedGifts.js';
-import {
-  blindRankingModule,
-  enrichBlindRankingNicknames,
-  type BlindRankingInternalState,
-} from '../games/blindRanking.js';
-import {
-  closestShotModule,
-  enrichClosestShotNicknames,
-  type ClosestShotInternalState,
-} from '../games/closestShot.js';
-import {
-  enrichWavelengthNicknames,
-  wavelengthModule,
-  type WavelengthInternalState,
-} from '../games/wavelength.js';
-import {
-  enrichCatchLyricsNicknames,
-  catchLyricsModule,
-  type CatchLyricsInternalState,
-} from '../games/catchLyrics.js';
-import {
-  enrichPixelDrawNicknames,
-  pixelDrawModule,
-  type PixelDrawInternalState,
-} from '../games/pixelDraw.js';
 import type { AvatarStore } from '../persistence/avatarStore.js';
 import { PersistenceStore } from '../persistence/sqlite.js';
 import { signReconnectToken, verifyReconnectToken } from '../security/auth.js';
@@ -121,45 +48,13 @@ import { verifyJoinBotGuard } from '../security/rateLimit.js';
 import { validateNickname, validateUserContent } from '../security/sanitizer.js';
 import { BotRunner } from './botRunner.js';
 
-type AnyGameInternalState =
-  | ManifestArenaInternalState
-  | ManifestQuizInternalState
-  | WhoManifestedInternalState
-  | CommonMindInternalState
-  | EmojiCipherInternalState
-  | WhoAmongUsInternalState
-  | MidnightPanicInternalState
-  | SilentAgentInternalState
-  | BluffMasterInternalState
-  | ChaosDuelInternalState
-  | ShareOrStealInternalState
-  | CursedGiftsInternalState
-  | BlindRankingInternalState
-  | ClosestShotInternalState
-  | WavelengthInternalState
-  | CatchLyricsInternalState
-  | PixelDrawInternalState;
-
-const GAME_MODULES: { [K in GameId]: GameModule<Extract<AnyGameInternalState, { gameId: K }>> } = {
-  'manifest-arena': manifestArenaModule,
-  'manifest-quiz': manifestQuizModule,
-  'who-manifested': whoManifestedModule,
-  'common-mind': commonMindModule,
-  'emoji-cipher': emojiCipherModule,
-  'who-among-us': whoAmongUsModule,
-  'midnight-panic': midnightPanicModule,
-  'silent-agent': silentAgentModule,
-  'bluff-master': bluffMasterModule,
-  'chaos-duel': chaosDuelModule,
-  'share-or-steal': shareOrStealModule,
-  'cursed-gifts': cursedGiftsModule,
-  'blind-ranking': blindRankingModule,
-  'closest-shot': closestShotModule,
-  wavelength: wavelengthModule,
-  'catch-lyrics': catchLyricsModule,
-  'pixel-draw': pixelDrawModule,
-};
-
+import { ARCADE_IDS } from '@yilbasi/shared';
+import { arcadeModule, type ArcadeState } from '../games/arcade.js';
+type AnyGameInternalState = ManifestQuizInternalState | ArcadeState;
+const GAME_MODULES = Object.fromEntries([
+  ['manifest-quiz', manifestQuizModule],
+  ...ARCADE_IDS.map((id) => [id, arcadeModule(id)]),
+]) as Record<GameId, GameModule<AnyGameInternalState>>;
 const AVATAR_PALETTE = [
   '#FF2E93',
   '#FFD166',
@@ -202,6 +97,7 @@ interface WaitingRecord {
 }
 
 interface PersistedRoomSnapshot {
+  season?: number;
   roomEpoch: string;
   roomActive?: boolean;
   roomPhase: RoomPhase;
@@ -236,7 +132,7 @@ export interface RoomBroadcaster {
     deviceId: string,
     scope: BanScope,
     reason: string,
-    expiresAt: number | null
+    expiresAt: number | null,
   ) => void;
 }
 
@@ -254,7 +150,7 @@ export class RoomManager {
   private safeModeEnabled = true; // Varsayılan: AÇIK
   private isPaused = false;
   private pausedAt: number | null = null;
-  private bestN: BestNSetting = 3;
+  private bestN: BestNSetting = 5;
   private gameSettings: AllGameSettings = cloneDefaultGameSettings();
   private securitySettings: SecuritySettings = cloneDefaultSecuritySettings();
   private customModeratorPin: string | null = null;
@@ -286,7 +182,7 @@ export class RoomManager {
     store: PersistenceStore,
     jwtSecret: string,
     broadcaster: RoomBroadcaster = { onStateChanged: () => {} },
-    avatarStore?: AvatarStore
+    avatarStore?: AvatarStore,
   ) {
     this.store = store;
     this.jwtSecret = jwtSecret;
@@ -378,7 +274,18 @@ export class RoomManager {
       this.roomLocked = Boolean(parsed.roomLocked);
       this.waitingRoomEnabled = Boolean(parsed.waitingRoomEnabled);
       this.safeModeEnabled = parsed.safeModeEnabled ?? true;
-      this.bestN = parsed.bestN ?? 3;
+      if (parsed.season !== 2) {
+        parsed.completedGames = [];
+        parsed.podium = null;
+        parsed.activeGame = null;
+        parsed.roomPhase = 'lobby';
+        parsed.bestN = 5;
+        for (const p of parsed.players ?? []) {
+          p.currentGameScore = 0;
+          p.participatedCurrentGame = false;
+        }
+      }
+      this.bestN = parsed.bestN ?? 5;
       this.gameSettings = mergeWithDefaultGameSettings(parsed.gameSettings);
       this.securitySettings = mergeWithDefaultSecuritySettings(parsed.securitySettings);
       this.customModeratorPin =
@@ -414,6 +321,7 @@ export class RoomManager {
 
   saveSnapshot(reason: string, now = Date.now()): void {
     const snapshot: PersistedRoomSnapshot = {
+      season: 2,
       roomEpoch: this.roomEpoch,
       roomActive: this.roomActive,
       roomPhase: this.roomPhase,
@@ -456,7 +364,7 @@ export class RoomManager {
   addChatMessage(
     sender: { playerId: string | null; isMod: boolean; modSessionId: string | null },
     rawText: string,
-    now = Date.now()
+    now = Date.now(),
   ): { ok: true; message: ChatMessagePublic } | { ok: false; code: string; message: string } {
     const player = sender.playerId ? this.players.get(sender.playerId) : undefined;
     if (!player && !sender.isMod) {
@@ -526,11 +434,11 @@ export class RoomManager {
    * Moderatör oturumu açıldığında veya yenilendiğinde moderatörün her zaman
    * aktif bir oyuncu kaydına sahip olmasını sağlar.
    */
-  ensureModeratorPlayer(meta: {
-    ipHash: string;
-    deviceId?: string | null;
-    now?: number;
-  }): { playerId: string; nickname: string; reconnectToken: string } {
+  ensureModeratorPlayer(meta: { ipHash: string; deviceId?: string | null; now?: number }): {
+    playerId: string;
+    nickname: string;
+    reconnectToken: string;
+  } {
     const now = meta.now ?? Date.now();
     for (const p of this.players.values()) {
       if (p.isModeratorPlayer) {
@@ -587,7 +495,7 @@ export class RoomManager {
 
   joinOrReconnectPlayer(
     input: PlayerJoinInput,
-    meta: { ipHash: string; isModAuthenticated: boolean; now?: number }
+    meta: { ipHash: string; isModAuthenticated: boolean; now?: number },
   ): ActionAck & { waitingId?: string } {
     const now = meta.now ?? Date.now();
 
@@ -638,7 +546,7 @@ export class RoomManager {
         {
           botGuardEnabled: this.securitySettings.botGuardEnabled,
           minFormFillMs: this.securitySettings.minFormFillMs,
-        }
+        },
       );
       if (!botCheck.ok) {
         return {
@@ -788,7 +696,7 @@ export class RoomManager {
     reconnectToken: string,
     deviceId: string,
     ipHash: string,
-    isModAuthenticated: boolean
+    isModAuthenticated: boolean,
   ): ActionAck {
     if (!this.roomActive && !isModAuthenticated) {
       return { ok: false, code: 'NO_ACTIVE_ROOM', message: 'Şu an aktif bir oyun yok.' };
@@ -807,7 +715,11 @@ export class RoomManager {
 
     const payload = verifyReconnectToken(reconnectToken, this.roomEpoch, this.jwtSecret);
     if (!payload) {
-      return { ok: false, code: 'INVALID_TOKEN', message: 'Oturum süresi dolmuş, lütfen tekrar katılın.' };
+      return {
+        ok: false,
+        code: 'INVALID_TOKEN',
+        message: 'Oturum süresi dolmuş, lütfen tekrar katılın.',
+      };
     }
 
     const player = this.players.get(payload.pid);
@@ -835,7 +747,7 @@ export class RoomManager {
     reconnectToken: string,
     deviceId: string,
     ipHash: string,
-    isModAuthenticated = false
+    isModAuthenticated = false,
   ): ActionAck {
     if (!this.roomActive && !isModAuthenticated) {
       return { ok: false, code: 'NO_ACTIVE_ROOM' };
@@ -876,12 +788,10 @@ export class RoomManager {
     }
 
     const hasCompletedRecord = this.completedGames.some((g) =>
-      g.results.some((r) => r.playerId === playerId)
+      g.results.some((r) => r.playerId === playerId),
     );
     const hasCurrentActivity =
-      this.roomPhase === 'in-game' ||
-      player.participatedCurrentGame ||
-      player.currentGameScore > 0;
+      this.roomPhase === 'in-game' || player.participatedCurrentGame || player.currentGameScore > 0;
 
     if (!hasCompletedRecord && !hasCurrentActivity) {
       this.players.delete(playerId);
@@ -1049,10 +959,9 @@ export class RoomManager {
   startGame(
     gameId: GameId,
     options: {
-      category?: ManifestArenaCategory;
       settings?: Record<string, unknown>;
       now?: number;
-    } = {}
+    } = {},
   ): ActionAck {
     if (!this.roomActive) {
       return {
@@ -1063,7 +972,7 @@ export class RoomManager {
     }
     const now = options.now ?? Date.now();
     const meta = GAME_CATALOG[gameId];
-    const eligiblePlayers = Array.from(this.players.values()).filter((p) => !p.isAfk);
+    const eligiblePlayers = Array.from(this.players.values()).filter((p) => !p.isAfk && p.isConnected);
 
     if (eligiblePlayers.length < meta.minPlayers) {
       return {
@@ -1082,9 +991,6 @@ export class RoomManager {
         this.applyGameSettingsPatch(parsed.data.gameId, parsed.data.settings);
       }
     }
-    if (gameId === 'manifest-arena' && options.category) {
-      this.gameSettings['manifest-arena'].category = options.category;
-    }
 
     // Her yeni oyun başladığında aktif oyun puan tablosu 0'dan başlar
     for (const p of this.players.values()) {
@@ -1101,7 +1007,6 @@ export class RoomManager {
 
     const ctx = this.buildGameContext(now);
     const initOpts: GameInitOptions = {
-      category: options.category,
       settings: { ...this.gameSettings[gameId] },
     };
     const mod = GAME_MODULES[gameId] as GameModule<AnyGameInternalState>;
@@ -1115,19 +1020,11 @@ export class RoomManager {
     return { ok: true };
   }
 
-  private applyGameSettingsPatch<K extends GameId>(
-    gameId: K,
-    patch: Partial<AllGameSettings[K]>
-  ): void {
+  private applyGameSettingsPatch<K extends GameId>(gameId: K, patch: Partial<AllGameSettings[K]>): void {
     const merged = {
       ...this.gameSettings[gameId],
       ...patch,
     } as AllGameSettings[K];
-
-    if (gameId === 'midnight-panic') {
-      const mp = merged as AllGameSettings['midnight-panic'];
-      mp.minTurnSec = Math.min(mp.minTurnSec, mp.initialTurnSec);
-    }
 
     this.gameSettings[gameId] = merged;
 
@@ -1137,11 +1034,7 @@ export class RoomManager {
     }
   }
 
-  handlePlayerGameAction(
-    playerId: string,
-    action: GameActionInput,
-    now = Date.now()
-  ): ActionAck {
+  handlePlayerGameAction(playerId: string, action: GameActionInput, now = Date.now()): ActionAck {
     const player = this.players.get(playerId);
     if (!player) {
       return { ok: false, code: 'NOT_JOINED', message: 'Önce odaya katılmalısınız.' };
@@ -1175,7 +1068,7 @@ export class RoomManager {
     action: ModActionInput,
     modSessionId: string,
     now = Date.now(),
-    modMeta?: { ipHash?: string; deviceId?: string | null }
+    modMeta?: { ipHash?: string; deviceId?: string | null },
   ): ActionAck {
     switch (action.kind) {
       case 'create-room': {
@@ -1349,16 +1242,16 @@ export class RoomManager {
           gameId: 'overall',
           gameTitle: 'Nihai Genel Sıralama',
           finishedAt: this.lastGamePodium?.finishedAt ?? now,
-          top3: overallLeaderboard.slice(0, 3),
+          top3: overallLeaderboard.filter((p) => p.rank <= 3),
           rankings: overallLeaderboard,
-          f1PointsAwarded: [],
+          leaguePointsAwarded: [],
         };
         this.roomPhase = 'podium';
         this.store.logAudit(
           modSessionId,
           'show-final-podium',
           `players=${overallLeaderboard.length}`,
-          now
+          now,
         );
         this.saveSnapshot('show-final-podium', now);
         this.broadcaster.onStateChanged();
@@ -1392,9 +1285,9 @@ export class RoomManager {
           gameId: 'overall',
           gameTitle: 'Genel Sıralama',
           finishedAt: this.lastGamePodium?.finishedAt ?? now,
-          top3: overallLeaderboard.slice(0, 3),
+          top3: overallLeaderboard.filter((p) => p.rank <= 3),
           rankings: overallLeaderboard,
-          f1PointsAwarded: [],
+          leaguePointsAwarded: [],
         };
         this.store.logAudit(modSessionId, 'set-podium-view', 'view=overall', now);
         this.saveSnapshot('set-podium-view-overall', now);
@@ -1451,7 +1344,7 @@ export class RoomManager {
           modSessionId,
           `moderate-${action.decision}`,
           `${item?.nickname ?? ''}: ${item?.text ?? ''}`,
-          now
+          now,
         );
         this.broadcaster.onStateChanged();
         return { ok: true };
@@ -1505,7 +1398,7 @@ export class RoomManager {
           modSessionId,
           'remove-player',
           `${player.nickname} (${player.id}) engellenmeden odadan çıkarıldı`,
-          now
+          now,
         );
         this.broadcaster.onPlayerRemoved?.(player.id);
         this.saveSnapshot('remove-player', now);
@@ -1529,21 +1422,13 @@ export class RoomManager {
         let downgradedForSelfProtection = false;
 
         // Kendi IP adresini engelleme koruması (aynı ağ veya localhost testinde kendini kilitlemeyi önler)
-        if (
-          scope === 'ip-and-device' &&
-          modMeta?.ipHash &&
-          player.ipHash === modMeta.ipHash
-        ) {
+        if (scope === 'ip-and-device' && modMeta?.ipHash && player.ipHash === modMeta.ipHash) {
           scope = 'device';
           downgradedForSelfProtection = true;
         }
 
-        const durationMinutes =
-          action.durationMinutes !== undefined ? action.durationMinutes : null;
-        const expiresAt =
-          durationMinutes && durationMinutes > 0
-            ? now + durationMinutes * 60_000
-            : null;
+        const durationMinutes = action.durationMinutes !== undefined ? action.durationMinutes : null;
+        const expiresAt = durationMinutes && durationMinutes > 0 ? now + durationMinutes * 60_000 : null;
 
         const reason = action.reason?.trim() || 'Moderatör tarafından odadan uzaklaştırıldı.';
         this.store.addBan({
@@ -1559,7 +1444,7 @@ export class RoomManager {
           modSessionId,
           'kick-ban',
           `${player.nickname} (${player.id}) [${scope}${durationMinutes ? `, ${durationMinutes}dk` : ', kalıcı'}]`,
-          now
+          now,
         );
 
         // Oyuncunun bekleyen ön-onay içeriklerini temizle
@@ -1576,7 +1461,7 @@ export class RoomManager {
           player.deviceId,
           scope,
           reason,
-          expiresAt
+          expiresAt,
         );
         this.saveSnapshot('kick-ban-player', now);
         this.broadcaster.onStateChanged();
@@ -1617,10 +1502,7 @@ export class RoomManager {
         this.broadcaster.onStateChanged();
         return {
           ok: true,
-          message:
-            cleared > 0
-              ? `${cleared} PIN kilidi kaldırıldı.`
-              : 'Kilitli IP adresi bulunmuyor.',
+          message: cleared > 0 ? `${cleared} PIN kilidi kaldırıldı.` : 'Kilitli IP adresi bulunmuyor.',
         };
       }
 
@@ -1639,12 +1521,7 @@ export class RoomManager {
           ...patch,
         });
         this.onSecuritySettingsChangedHook?.(this.getSecuritySettings());
-        this.store.logAudit(
-          modSessionId,
-          'update-security-settings',
-          JSON.stringify(patch),
-          now
-        );
+        this.store.logAudit(modSessionId, 'update-security-settings', JSON.stringify(patch), now);
         this.saveSnapshot('update-security-settings', now);
         this.broadcaster.onStateChanged();
         return { ok: true };
@@ -1691,7 +1568,7 @@ export class RoomManager {
           modSessionId,
           'set-entry-pin',
           `enabled=${this.entryPinEnabled},length=${this.entryPin.length}`,
-          now
+          now,
         );
         this.saveSnapshot('set-entry-pin', now);
         this.broadcaster.onStateChanged();
@@ -1706,29 +1583,13 @@ export class RoomManager {
         };
       }
 
-      case 'common-mind:merge-groups':
-      case 'common-mind:finalize':
-      case 'midnight-panic:reject-word': {
-        if (!this.activeGame || this.roomPhase !== 'in-game') {
-          return { ok: false, message: 'Aktif bir oyun yok.' };
-        }
-        const ctx = this.buildGameContext(now);
-        const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
-        const res = mod.handleModAction(ctx, this.activeGame, action);
-        if (!res.accepted) {
-          return { ok: false, message: res.message ?? 'İşlem başarısız.' };
-        }
-        this.broadcaster.onStateChanged();
-        return { ok: true };
-      }
-
       case 'update-game-settings': {
         this.applyGameSettingsPatch(action.payload.gameId, action.payload.settings);
         this.store.logAudit(
           modSessionId,
           'update-game-settings',
           `${action.payload.gameId}: ${JSON.stringify(action.payload.settings)}`,
-          now
+          now,
         );
         this.saveSnapshot('update-game-settings', now);
         this.broadcaster.onStateChanged();
@@ -1790,10 +1651,7 @@ export class RoomManager {
           } else {
             try {
               const parsed = new URL(raw.startsWith('http') ? raw : `https://${raw}`);
-              if (
-                parsed.hostname === 'tiktok.com' ||
-                parsed.hostname.endsWith('.tiktok.com')
-              ) {
+              if (parsed.hostname === 'tiktok.com' || parsed.hostname.endsWith('.tiktok.com')) {
                 const pathMatch = parsed.pathname.match(/^\/@([a-zA-Z0-9._]{2,32})/);
                 if (pathMatch) {
                   normalized = `https://www.tiktok.com/@${pathMatch[1]}/live`;
@@ -1929,7 +1787,7 @@ export class RoomManager {
       let suffix = 2;
       while (
         Array.from(this.players.values()).some(
-          (p) => p.normalizedNickname === nickname.toLocaleLowerCase('tr-TR')
+          (p) => p.normalizedNickname === nickname.toLocaleLowerCase('tr-TR'),
         )
       ) {
         nickname = `${botNames[(existingBots + i) % botNames.length] ?? 'Bot'} ${suffix}`;
@@ -1998,7 +1856,7 @@ export class RoomManager {
       let nickname = `Ben ${index}`;
       while (
         Array.from(this.players.values()).some(
-          (p) => p.normalizedNickname === nickname.toLocaleLowerCase('tr-TR')
+          (p) => p.normalizedNickname === nickname.toLocaleLowerCase('tr-TR'),
         )
       ) {
         index += 1;
@@ -2088,10 +1946,14 @@ export class RoomManager {
 
     const gameId = this.activeGame.gameId;
     const gameMeta = GAME_CATALOG[gameId];
+    const maximum =
+      this.activeGame.gameId === 'manifest-quiz'
+        ? quizMaximum(this.activeGame)
+        : 100 * this.activeGame.settings.rounds;
     const participantSet = new Set(participantIds);
 
     const eligible = Array.from(this.players.values()).filter(
-      (p) => participantSet.has(p.id) || p.participatedCurrentGame || p.currentGameScore > 0
+      (p) => !p.isBot && !p.isTestSeat && (participantSet.has(p.id) || p.participatedCurrentGame),
     );
 
     const placements = computeGamePlacements(
@@ -2099,7 +1961,8 @@ export class RoomManager {
         playerId: p.id,
         score: p.currentGameScore,
         joinedAt: p.joinedAt,
-      }))
+      })),
+      maximum,
     );
 
     const completedRecord: CompletedGameRecord = {
@@ -2120,13 +1983,13 @@ export class RoomManager {
       gameId,
       gameTitle: gameMeta.title,
       finishedAt: now,
-      top3: gameLeaderboard.slice(0, 3),
+      top3: gameLeaderboard.filter((p) => p.rank <= 3),
       rankings: gameLeaderboard,
-      f1PointsAwarded: placements.map((pl) => ({
+      leaguePointsAwarded: placements.map((pl) => ({
         playerId: pl.playerId,
         nickname: this.getPlayerNickname(pl.playerId),
         rank: pl.rank,
-        f1Points: pl.f1Points,
+        leaguePoints: pl.leaguePoints,
       })),
     };
     this.lastGamePodium = gamePodium;
@@ -2139,16 +2002,18 @@ export class RoomManager {
   }
 
   private buildCurrentGameLeaderboard(): LeaderboardEntry[] {
-    const entries = Array.from(this.players.values()).map((p) => ({
-      playerId: p.id,
-      nickname: p.nickname,
-      avatarColor: p.avatarColor,
-      avatarUrl: p.avatarUrl,
-      score: p.currentGameScore,
-      isConnected: p.isConnected,
-      isAfk: p.isAfk,
-      isModeratorPlayer: p.isModeratorPlayer,
-    }));
+    const entries = Array.from(this.players.values())
+      .filter((p) => p.participatedCurrentGame && !p.isBot && !p.isTestSeat)
+      .map((p) => ({
+        playerId: p.id,
+        nickname: p.nickname,
+        avatarColor: p.avatarColor,
+        avatarUrl: p.avatarUrl,
+        score: p.currentGameScore,
+        isConnected: p.isConnected,
+        isAfk: p.isAfk,
+        isModeratorPlayer: p.isModeratorPlayer,
+      }));
     return sortLeaderboardEntries(entries);
   }
 
@@ -2168,7 +2033,7 @@ export class RoomManager {
         bestGamePoints: summary.bestGamePoints,
       };
     });
-    return sortLeaderboardEntries(entries);
+    return sortLeaderboardEntries(entries.filter((p) => p.gamesPlayedCount > 0));
   }
 
   getPublicStateForViewer(viewer: {
@@ -2204,48 +2069,9 @@ export class RoomManager {
     if (this.activeGame) {
       const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
       const rawGameState = mod.getPublicState(this.activeGame, viewer.playerId, viewer.isMod);
-      const activeIds = Array.from(this.players.values())
-        .filter((p) => !p.isAfk)
-        .map((p) => p.id);
 
       if (rawGameState.gameId === 'manifest-quiz') {
         activeGamePublic = enrichManifestQuizNicknames(rawGameState, this.getPlayerNickname);
-      } else if (rawGameState.gameId === 'who-manifested') {
-        activeGamePublic = enrichWhoManifestedCandidates(
-          rawGameState,
-          this.getPlayerNickname,
-          activeIds
-        );
-      } else if (rawGameState.gameId === 'common-mind') {
-        activeGamePublic = enrichCommonMindNicknames(rawGameState, this.getPlayerNickname);
-      } else if (rawGameState.gameId === 'emoji-cipher') {
-        activeGamePublic = enrichEmojiCipherNicknames(rawGameState, this.getPlayerNickname);
-      } else if (rawGameState.gameId === 'who-among-us') {
-        activeGamePublic = enrichWhoAmongUsNicknames(rawGameState, this.getPlayerNickname);
-      } else if (rawGameState.gameId === 'midnight-panic') {
-        activeGamePublic = enrichMidnightPanicNicknames(rawGameState, this.getPlayerNickname);
-      } else if (rawGameState.gameId === 'silent-agent') {
-        activeGamePublic = {
-          ...rawGameState,
-          cards: rawGameState.cards.map((c) => ({
-            ...c,
-            nickname: this.getPlayerNickname(c.playerId),
-          })),
-        };
-      } else if (rawGameState.gameId === 'share-or-steal') {
-        activeGamePublic = enrichShareOrStealNicknames(rawGameState, this.getPlayerNickname);
-      } else if (rawGameState.gameId === 'cursed-gifts') {
-        activeGamePublic = enrichCursedGiftsNicknames(rawGameState, this.getPlayerNickname);
-      } else if (rawGameState.gameId === 'blind-ranking') {
-        activeGamePublic = enrichBlindRankingNicknames(rawGameState, this.getPlayerNickname);
-      } else if (rawGameState.gameId === 'closest-shot') {
-        activeGamePublic = enrichClosestShotNicknames(rawGameState, this.getPlayerNickname);
-      } else if (rawGameState.gameId === 'wavelength') {
-        activeGamePublic = enrichWavelengthNicknames(rawGameState, this.getPlayerNickname);
-      } else if (rawGameState.gameId === 'catch-lyrics') {
-        activeGamePublic = enrichCatchLyricsNicknames(rawGameState, this.getPlayerNickname);
-      } else if (rawGameState.gameId === 'pixel-draw') {
-        activeGamePublic = enrichPixelDrawNicknames(rawGameState, this.getPlayerNickname);
       } else {
         activeGamePublic = rawGameState;
       }
@@ -2280,6 +2106,12 @@ export class RoomManager {
       waitingRoomEnabled: this.waitingRoomEnabled,
       safeModeEnabled: this.safeModeEnabled,
       isPaused: this.isPaused,
+      pausedAt: this.pausedAt,
+      gameRecords: this.completedGames.reduce<Partial<Record<GameId, number>>>((records, g) => {
+        const result = g.results.find((r) => r.playerId === viewer.playerId);
+        if (result) records[g.gameId] = Math.max(records[g.gameId] ?? 0, result.leaguePoints);
+        return records;
+      }, {}),
       bestN: this.bestN,
       panicNotice: this.panicNotice,
       gameSettings: mergeWithDefaultGameSettings(this.gameSettings),
@@ -2310,13 +2142,11 @@ export class RoomManager {
     };
 
     if (viewer.isMod) {
-      const waitingEntries: WaitingRoomEntry[] = Array.from(this.waitingQueue.values()).map(
-        (w) => ({
-          id: w.id,
-          nickname: w.nickname,
-          requestedAt: w.requestedAt,
-        })
-      );
+      const waitingEntries: WaitingRoomEntry[] = Array.from(this.waitingQueue.values()).map((w) => ({
+        id: w.id,
+        nickname: w.nickname,
+        requestedAt: w.requestedAt,
+      }));
       const activeBans: BanRecordPublic[] = this.store.listBans(now).map((b) => ({
         id: b.id,
         nickname: b.nickname,

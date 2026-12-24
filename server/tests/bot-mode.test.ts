@@ -54,7 +54,7 @@ describe('Test Bot Modu', () => {
     store.close();
   });
 
-  it('Tüm 17 oyun 4 bot ile hatasız başlatılıp otomatik tick ile ilerler', () => {
+  it('Tüm 10 oyun 4 bot ile hatasız başlatılıp otomatik tick ile ilerler', () => {
     const { store, room } = createTestRoom();
     let now = 1_700_000_000_000;
 
@@ -64,7 +64,7 @@ describe('Test Bot Modu', () => {
       const startRes = room.startGame(gameId, { modSessionId: 'mod-1', now });
       expect(startRes.ok).toBe(true);
 
-      for (let step = 0; step < 30; step += 1) {
+      for (let step = 0; step < 100; step += 1) {
         now += 5000;
         room.tick(now);
         const state = room.getPublicStateForViewer({
@@ -78,6 +78,7 @@ describe('Test Bot Modu', () => {
         }
       }
 
+      expect(room.getPublicStateForViewer({playerId:null,waitingId:null,isMod:true,now}).roomPhase).toBe('podium');
       room.handleModAction({ kind: 'back-to-lobby' }, 'mod-1', now);
     }
 
@@ -114,7 +115,7 @@ describe('Test Bot Modu', () => {
     expect(switchRes.ok).toBe(true);
 
     // 3 koltukla en az 3 kişi isteyen oyun başlatılabilir
-    const startRes = room.startGame('silent-agent', { modSessionId: 'mod-1', now });
+    const startRes = room.startGame('poll', { modSessionId: 'mod-1', now });
     expect(startRes.ok).toBe(true);
 
     room.handleModAction({ kind: 'back-to-lobby' }, 'mod-1', now);

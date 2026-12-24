@@ -83,7 +83,7 @@ export const manifestQuizModule: GameModule<ManifestQuizInternalState> = {
     const selected = selectManifestQuizQuestions(
       pools.manifestQuiz,
       settings.questionCount,
-      settings.orderMode
+      settings.orderMode,
     );
 
     return {
@@ -97,7 +97,7 @@ export const manifestQuizModule: GameModule<ManifestQuizInternalState> = {
       endsAt: computeEndsAt(ctx.now, settings.questionDurationSec),
       submissions: {},
       streaks: {},
-      participants: ctx.activePlayers.map((p) => p.id),
+      participants: [],
       roundWinners: [],
       optionCounts: [0, 0, 0, 0],
     };
@@ -110,7 +110,7 @@ export const manifestQuizModule: GameModule<ManifestQuizInternalState> = {
     if (state.phase !== 'question') {
       return { accepted: false, silent: true };
     }
-    if (action.roundId !== state.roundId) {
+    if (action.roundId !== state.roundId || (state.endsAt !== null && ctx.now >= state.endsAt)) {
       return { accepted: false, silent: true };
     }
     // Race-condition koruması: aynı soruda aynı oyuncudan ikinci cevabı sessizce reddet
@@ -194,8 +194,8 @@ export const manifestQuizModule: GameModule<ManifestQuizInternalState> = {
 
   getPublicState(state, viewerPlayerId) {
     const q = state.questions[state.roundIndex] ?? state.questions[0]!;
-    const mySub = viewerPlayerId ? state.submissions[viewerPlayerId] ?? null : null;
-    const myStreak = viewerPlayerId ? state.streaks[viewerPlayerId] ?? 0 : 0;
+    const mySub = viewerPlayerId ? (state.submissions[viewerPlayerId] ?? null) : null;
+    const myStreak = viewerPlayerId ? (state.streaks[viewerPlayerId] ?? 0) : 0;
 
     const hotStreaks = Object.entries(state.streaks)
       .filter(([, streak]) => streak >= 3)
@@ -258,7 +258,7 @@ export const manifestQuizModule: GameModule<ManifestQuizInternalState> = {
 
 export function enrichManifestQuizNicknames(
   state: ManifestQuizPublicState,
-  getNickname: (playerId: string) => string
+  getNickname: (playerId: string) => string,
 ): ManifestQuizPublicState {
   if (state.hotStreaks.length === 0) return state;
   return {
@@ -299,16 +299,7 @@ function revealCurrentRound(ctx: GameRuntimeContext, state: ManifestQuizInternal
       const multiplier = getStreakMultiplier(nextStreak);
 
       const basePoints = BASE_POINTS_BY_DIFFICULTY[question.difficulty];
-      let speedBonus = 0;
-      if (state.endsAt !== null) {
-        const totalMs = Math.max(1000, state.endsAt - state.startedAt);
-        const remaining = Math.max(0, state.endsAt - sub.submittedAt);
-        speedBonus = Math.round((50 * remaining) / totalMs);
-      } else {
-        const elapsed = Math.max(0, sub.submittedAt - state.startedAt);
-        speedBonus = Math.round((50 * Math.max(0, 15_000 - elapsed)) / 15_000);
-      }
-
+      const speedBonus = 0;
       const total = Math.round((basePoints + speedBonus) * multiplier);
       sub.basePoints = basePoints;
       sub.speedBonus = speedBonus;
@@ -343,10 +334,7 @@ function revealCurrentRound(ctx: GameRuntimeContext, state: ManifestQuizInternal
   ctx.onRoundFinished(`manifest-quiz-round-${state.roundIndex + 1}`, roundParticipants);
 }
 
-function advanceToNextRoundOrFinish(
-  ctx: GameRuntimeContext,
-  state: ManifestQuizInternalState
-): boolean {
+function advanceToNextRoundOrFinish(ctx: GameRuntimeContext, state: ManifestQuizInternalState): boolean {
   if (state.roundIndex + 1 >= state.questions.length) {
     state.phase = 'finished';
     ctx.onGameFinished(state.participants);
@@ -362,4 +350,12 @@ function advanceToNextRoundOrFinish(
   state.roundWinners = [];
   state.optionCounts = [0, 0, 0, 0];
   return true;
+}
+
+export function quizMaximum(s: ManifestQuizInternalState) {
+  return s.questions.reduce(
+    (sum, q, i) =>
+      sum + Math.round(BASE_POINTS_BY_DIFFICULTY[q.difficulty] * getStreakMultiplier(i + 1)),
+    0,
+  );
 }

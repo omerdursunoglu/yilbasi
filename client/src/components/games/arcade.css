@@ -1,0 +1,240 @@
+.arcade {
+  --ink: #121124;
+  background:
+    radial-gradient(
+      ellipse at 50% -35%,
+      color-mix(in srgb, var(--neon) 32%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(155deg, #211d38, #100f20 72%);
+  color: #fafaff;
+  border-radius: 26px;
+  padding: clamp(14px, 3vw, 28px);
+  text-align: center;
+  box-shadow: 0 14px 40px #120c2524;
+  isolation: isolate;
+  position: relative;
+  font-weight: 750;
+  overflow: hidden;
+}
+.arcade:before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(#ffffff1a 0.8px, transparent 0.9px);
+  background-size: 16px 16px;
+  mask-image: linear-gradient(transparent, #000, transparent);
+}
+.arcade header,
+.arcade footer,
+.arcade footer > *,
+.arc-count,
+.arc-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+}
+.arcade header {
+  text-align: left;
+  line-height: 1.15;
+  font-size: 15px;
+}
+.arc-logo {
+  background: var(--neon);
+  color: var(--ink);
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+}
+.arcade header small {
+  display: block;
+  color: var(--neon);
+  letter-spacing: 0.14em;
+  font-size: 10px;
+  margin-bottom: 4px;
+}
+.arcade header b,
+.arc-count {
+  font-size: 13px;
+  padding: 8px 10px;
+  background: #0c0b1c85;
+  border-radius: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.arc-count {
+  margin-left: auto;
+}
+.arcade .urgent {
+  color: #ff9aab;
+}
+.fuse {
+  margin: 14px 0 20px;
+  background: #ffffff17;
+  border-radius: 9px;
+}
+.fuse div {
+  height: 4px;
+  background: var(--neon);
+  box-shadow: 0 0 12px var(--neon);
+  border-radius: 9px;
+  transition: width 0.25s linear;
+}
+.arcade h2 {
+  font-size: clamp(21px, 4vw, 32px);
+  letter-spacing: -0.035em;
+  font-weight: 900;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.arcade p {
+  font-size: 13px;
+  color: #cfcbdf;
+  max-width: 420px;
+  margin: 6px auto;
+  text-wrap: balance;
+  font-weight: 550;
+}
+.arc-hint,
+.arc-result {
+  color: var(--neon);
+  font-size: 15px;
+  min-height: 24px;
+  margin: 12px auto;
+}
+.arc-result {
+  animation: pop-in 0.3s ease-out;
+}
+.arc-result strong {
+  display: block;
+  font-size: 24px;
+}
+.arc-grid,
+.arcade footer,
+.arc-poll {
+  max-width: 360px;
+  margin: 0 auto;
+}
+.arc-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 7px;
+}
+.arcade .cell {
+  position: relative;
+  display: grid;
+  place-content: center;
+  min-width: 0;
+  border-radius: 15px;
+  min-height: clamp(52px, 9svh, 82px);
+  background: linear-gradient(#ffffff13, #ffffff09), #211f37;
+  border: 1px solid #ffffff20;
+  box-shadow: 0 3px #090819;
+  font-size: clamp(19px, 4vw, 26px);
+  font-weight: 850;
+  transition:
+    transform 0.12s,
+    background 0.15s;
+  touch-action: manipulation;
+  opacity: 1;
+}
+.arcade button:enabled {
+  cursor: pointer;
+}
+.arcade button:enabled:active {
+  transform: scale(0.93);
+}
+.arcade .cell.bright {
+  color: var(--ink);
+  background: var(--neon);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--neon) 24%, transparent);
+}
+.arcade .cell.my-pick {
+  outline: 2px solid white;
+  outline-offset: -4px;
+}
+.arcade .cell sup {
+  position: absolute;
+  right: 4px;
+  top: 5px;
+  font-size: 11px;
+  line-height: 1;
+}
+.arcade .cell small {
+  font-size: 11px;
+}
+.arcade.odd .cell,
+.arcade.maze .cell {
+  min-height: 0;
+  border-radius: 10px;
+  aspect-ratio: 1;
+}
+.arcade.odd .arc-grid,
+.arcade.maze .arc-grid {
+  gap: 4px;
+  max-width: min(355px, 42svh);
+}
+.arcade.maze .wall {
+  background: #080717;
+  box-shadow: none;
+  border-color: transparent;
+}
+.arcade.maze .open {
+  border-color: var(--neon);
+}
+.arcade.poll .cell {
+  font-size: 17px;
+  min-height: 105px;
+  padding: 6px;
+}
+.arc-poll {
+  display: block;
+  font-size: 14px;
+  margin-top: 22px;
+}
+.arc-poll b {
+  color: var(--neon);
+}
+.arc-poll input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  accent-color: var(--neon);
+}
+.arcade footer {
+  margin-top: 22px;
+  font-size: 14px;
+  min-height: 48px;
+}
+.arcade footer button {
+  padding: 0 16px;
+  background: #ffffff19;
+  border-radius: 16px;
+  height: 48px;
+}
+.arcade footer button:last-child {
+  flex: 1;
+  background: var(--neon);
+  color: var(--ink);
+  font-weight: 850;
+}
+.arcade footer button:disabled {
+  opacity: 0.55;
+}
+.arcade footer span {
+  color: var(--neon);
+  overflow-wrap: anywhere;
+}
+@keyframes pop-in {
+  from {
+    transform: scale(0.84);
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcade * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

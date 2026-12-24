@@ -1,5 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Copy, Dices, Eye, EyeOff, KeyRound, LogOut, Play, Plus, Power, SlidersHorizontal, Trophy, X } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  Dices,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LogOut,
+  Play,
+  Plus,
+  Power,
+  SlidersHorizontal,
+  Trophy,
+  X,
+} from 'lucide-react';
 import {
   GAME_CATALOG,
   GAME_CATEGORY_TABS,
@@ -32,78 +47,9 @@ function formatSec(sec: number): string {
 
 function summarizeGameSettings(gameId: GameId, rawAll?: AllGameSettings): string {
   const all = mergeWithDefaultGameSettings(rawAll);
-  switch (gameId) {
-    case 'manifest-arena': {
-      const s = all['manifest-arena'];
-      return `${s.rounds} soru • ${formatSec(s.questionDurationSec)}`;
-    }
-    case 'manifest-quiz': {
-      const s = all['manifest-quiz'];
-      return `${s.questionCount} soru • ${formatSec(s.questionDurationSec)}`;
-    }
-    case 'who-manifested': {
-      const s = all['who-manifested'];
-      return `Yazma ${formatSec(s.collectDurationSec)} • Tahmin ${formatSec(s.guessDurationSec)}`;
-    }
-    case 'common-mind': {
-      const s = all['common-mind'];
-      return `${s.rounds} tur • ${formatSec(s.answeringDurationSec)}`;
-    }
-    case 'emoji-cipher': {
-      const s = all['emoji-cipher'];
-      return `${s.rounds} tur • Tahmin ${formatSec(s.guessDurationSec)}`;
-    }
-    case 'who-among-us': {
-      const s = all['who-among-us'];
-      return `${s.rounds} soru • ${formatSec(s.votingDurationSec)}`;
-    }
-    case 'midnight-panic': {
-      const s = all['midnight-panic'];
-      return `${s.rounds} tur • ${s.initialTurnSec} sn`;
-    }
-    case 'silent-agent': {
-      const s = all['silent-agent'];
-      return `${s.rounds} tur • ${formatSec(s.clueDurationSec)}`;
-    }
-    case 'bluff-master': {
-      const s = all['bluff-master'];
-      return `${s.rounds} tur • ${formatSec(s.writingDurationSec)}`;
-    }
-    case 'chaos-duel': {
-      const s = all['chaos-duel'];
-      return `${s.rounds} tur • ${formatSec(s.writingDurationSec)}`;
-    }
-    case 'share-or-steal': {
-      const s = all['share-or-steal'];
-      return `${s.rounds} tur • Blöf ${formatSec(s.bluffDurationSec)} / Karar ${formatSec(s.decisionDurationSec)}`;
-    }
-    case 'cursed-gifts': {
-      const s = all['cursed-gifts'];
-      return `${s.rounds} tur • ${formatSec(s.decisionDurationSec)}`;
-    }
-    case 'blind-ranking': {
-      const s = all['blind-ranking'];
-      return `${s.rounds} tur • ${formatSec(s.itemDurationSec)}/öğe`;
-    }
-    case 'closest-shot': {
-      const s = all['closest-shot'];
-      return `${s.rounds} tur • ${formatSec(s.answeringDurationSec)}`;
-    }
-    case 'wavelength': {
-      const s = all.wavelength;
-      return `${s.rounds} tur • İpucu ${formatSec(s.clueDurationSec)}`;
-    }
-    case 'catch-lyrics': {
-      const s = all['catch-lyrics'];
-      return `${s.rounds} tur • ${formatSec(s.roundDurationSec)}`;
-    }
-    case 'pixel-draw': {
-      const s = all['pixel-draw'];
-      return `${s.rounds} tur • ${formatSec(s.drawDurationSec)}`;
-    }
-  }
+  const s = all[gameId];
+  return `${'rounds' in s ? s.rounds : s.questionCount} tur · ${formatSec(s.questionDurationSec)}`;
 }
-
 export function LobbyView({
   roomState,
   featuredGameId,
@@ -159,7 +105,7 @@ export function LobbyView({
   const featuredTheme = STAGE_GAME_THEME[featuredGameId];
   const safeGameSettings = mergeWithDefaultGameSettings(roomState.gameSettings);
   const filteredGameIds = GAME_IDS.filter(
-    (gid) => selectedCategory === 'all' || getGameCategory(gid) === selectedCategory
+    (gid) => selectedCategory === 'all' || getGameCategory(gid) === selectedCategory,
   );
 
   const visiblePlayers = showAllPlayers ? roomState.players : roomState.players.slice(0, 12);
@@ -171,9 +117,7 @@ export function LobbyView({
       <div className="flex flex-wrap items-start justify-between gap-3 pb-5">
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
-            {roomState.me?.nickname
-              ? `Hoş geldin, ${roomState.me.nickname}`
-              : 'Oyun Lobisi'}
+            {roomState.me?.nickname ? `Hoş geldin, ${roomState.me.nickname}` : 'Oyun Lobisi'}
           </h1>
           <p className="mt-1 text-sm font-semibold text-[#5F2F48] dark:text-[#DAB5C9]">
             {isMod
@@ -191,9 +135,7 @@ export function LobbyView({
                   <div
                     key={p.id}
                     className={`inline-flex max-w-full items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2 text-[11px] transition ${
-                      isMe
-                        ? 'bg-[#FCE2EE] dark:bg-[#471F36]'
-                        : 'bg-[#FDF2F7] dark:bg-[#2B1422]'
+                      isMe ? 'bg-[#FCE2EE] dark:bg-[#471F36]' : 'bg-[#FDF2F7] dark:bg-[#2B1422]'
                     }`}
                   >
                     <VipAvatarBadge
@@ -281,7 +223,10 @@ export function LobbyView({
                 <div className="absolute left-0 top-full z-30 mt-2 w-[min(calc(100vw-3rem),340px)] rounded-2xl border border-[#C91868]/20 bg-[#FDF2F7] p-3.5 shadow-[0_18px_40px_-12px_rgba(36,11,24,0.28)] dark:border-[#FF6BB0]/25 dark:bg-[#2B1422] dark:shadow-[0_18px_40px_-12px_rgba(0,0,0,0.65)] sm:left-auto sm:right-0">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
                     <div className="flex items-center gap-2">
-                      <KeyRound className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]" aria-hidden="true" />
+                      <KeyRound
+                        className="h-4 w-4 text-[#C91868] dark:text-[#FF6BB0]"
+                        aria-hidden="true"
+                      />
                       <span className="text-xs font-bold text-[#5F2F48] dark:text-[#DAB5C9]">
                         Giriş PIN&apos;i:
                       </span>
@@ -322,7 +267,11 @@ export function LobbyView({
                       onClick={() => void handleCopyRoomPin()}
                       className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#240B18] transition hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]"
                     >
-                      {pinCopied ? <Check className="h-3.5 w-3.5 text-[#0C7A4D]" /> : <Copy className="h-3.5 w-3.5" />}
+                      {pinCopied ? (
+                        <Check className="h-3.5 w-3.5 text-[#0C7A4D]" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
                       <span>{pinCopied ? 'Kopyalandı' : 'Kopyala'}</span>
                     </button>
                     <button
@@ -448,7 +397,7 @@ export function LobbyView({
                     soundEngine.playTap();
                     setSelectedCategory(cat.id);
                     const matching = GAME_IDS.filter(
-                      (gid) => cat.id === 'all' || getGameCategory(gid) === cat.id
+                      (gid) => cat.id === 'all' || getGameCategory(gid) === cat.id,
                     );
                     if (matching.length > 0 && !matching.includes(featuredGameId)) {
                       onSelectFeaturedGame(matching[0]!);
@@ -467,132 +416,164 @@ export function LobbyView({
             })}
           </div>
 
-          <div role="tablist" aria-label="Parti oyunları" className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 md:grid-cols-3">
-        {filteredGameIds.map((gid) => {
-          const g = GAME_CATALOG[gid];
-          const theme = STAGE_GAME_THEME[gid];
-          const active = gid === featuredGameId;
-          return (
-            <button
-              key={gid}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => {
-                soundEngine.playTap();
-                onSelectFeaturedGame(gid);
-                if (editingGameId && editingGameId !== gid) {
-                  setEditingGameId(null);
-                }
-              }}
-              className={`flex min-h-[54px] items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left transition active:scale-[0.98] ${
-                active
-                  ? 'bg-[#C91868] text-white shadow-[0_10px_22px_-12px_rgba(201,24,104,0.7)]'
-                  : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]'
-              }`}
-            >
-              <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors"
-                style={{
-                  backgroundColor: active ? 'rgba(255,255,255,0.2)' : theme.accentSoft,
-                  color: active ? '#FFFFFF' : theme.accent,
-                }}
-              >
-                <GameIcon gameId={gid} className="h-4 w-4" />
+          <div className="mb-4 rounded-2xl bg-[#191629] p-4 text-white">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-base">Yayın ligi</strong>
+              <span className="rounded-full bg-[#c5df3a] px-3 py-1 text-xs font-extrabold text-[#18172a]">
+                10 oyun · {roomState.bestN === 'all' ? '1000' : roomState.bestN * 100} puan
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs font-extrabold leading-tight sm:text-sm">
-                  {g.title}
-                </span>
-                <span
-                  className={`mt-0.5 block truncate text-[11px] font-bold ${
-                    active ? 'text-white/80' : 'text-[#7D4B65] dark:text-[#B488A0]'
+            </div>
+            <p className="mt-2 text-xs leading-5 text-[#e0dced]">
+              Her oyun 100 puan değerinde. Tekrarda en iyi skorun korunur.{' '}
+              {roomState.bestN === 'all'
+                ? 'Tüm farklı oyunlar'
+                : 'En iyi ' + roomState.bestN + ' farklı oyunun'}{' '}
+              sayılır. Eşit puanlar aynı sırayı paylaşır. Mikrofon gerekmez.
+            </p>
+            {roomState.overallLeaderboard.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-3 text-xs font-bold">
+                {roomState.overallLeaderboard
+                  .filter((e) => e.rank <= 3 || e.playerId === roomState.me?.playerId)
+                  .map((e) => (
+                    <span key={e.playerId}>
+                      #{e.rank} {e.nickname} <b className="text-[#c5df3a]">{e.score}</b>
+                    </span>
+                  ))}
+              </div>
+            )}
+          </div>
+          <div
+            role="tablist"
+            aria-label="Parti oyunları"
+            className="grid grid-cols-2 gap-2 lg:grid-cols-5"
+          >
+            {filteredGameIds.map((gid) => {
+              const g = GAME_CATALOG[gid];
+              const theme = STAGE_GAME_THEME[gid];
+              const active = gid === featuredGameId;
+              return (
+                <button
+                  key={gid}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    soundEngine.playTap();
+                    onSelectFeaturedGame(gid);
+                    if (editingGameId && editingGameId !== gid) {
+                      setEditingGameId(null);
+                    }
+                  }}
+                  className={`flex flex-col min-h-[102px] items-start gap-2.5 rounded-2xl px-3 py-3 text-left transition active:scale-[0.98] ${
+                    active
+                      ? 'bg-[#C91868] text-white shadow-[0_10px_22px_-12px_rgba(201,24,104,0.7)]'
+                      : 'bg-[#FDF2F7] text-[#240B18] hover:bg-[#FCE2EE] dark:bg-[#2B1422] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]'
                   }`}
                 >
-                  {theme.formatLabel}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors"
+                    style={{
+                      backgroundColor: active ? 'rgba(255,255,255,0.2)' : theme.accentSoft,
+                      color: active ? '#FFFFFF' : theme.accent,
+                    }}
+                  >
+                    <GameIcon gameId={gid} className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 w-full flex-1">
+                    <span className="block text-xs font-extrabold leading-tight sm:text-sm">
+                      {g.title}
+                    </span>
+                    <span
+                      className={`mt-0.5 block truncate text-[11px] font-bold ${
+                        active ? 'text-white/80' : 'text-[#7D4B65] dark:text-[#B488A0]'
+                      }`}
+                    >
+                      {roomState.gameRecords?.[gid] !== undefined
+                        ? 'Rekorun · ' + roomState.gameRecords[gid] + '/100'
+                        : theme.formatLabel}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-      {/* Seçili Oyun Detayı & Başlatma Alanı */}
-      <div className="mt-4 rounded-[22px] bg-[#FDF2F7] p-5 dark:bg-[#2B1422] sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display break-words text-xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-2xl">
-                {featuredGame.title}
-              </h2>
-              <span className="font-scoreboard rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#5F2F48] dark:bg-[#200E19] dark:text-[#DAB5C9]">
-                Min. {featuredGame.minPlayers} kişi
-              </span>
-              {isMod && (
-                <span className="font-scoreboard rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#C91868] dark:bg-[#200E19] dark:text-[#FF6BB0]">
-                  {summarizeGameSettings(featuredGameId, safeGameSettings)}
-                </span>
+          {/* Seçili Oyun Detayı & Başlatma Alanı */}
+          <div className="mt-4 rounded-[22px] bg-[#FDF2F7] p-5 dark:bg-[#2B1422] sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display break-words text-xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-2xl">
+                    {featuredGame.title}
+                  </h2>
+                  <span className="font-scoreboard rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#5F2F48] dark:bg-[#200E19] dark:text-[#DAB5C9]">
+                    Min. {featuredGame.minPlayers} kişi
+                  </span>
+                  {isMod && (
+                    <span className="font-scoreboard rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#C91868] dark:bg-[#200E19] dark:text-[#FF6BB0]">
+                      {summarizeGameSettings(featuredGameId, safeGameSettings)}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1.5 text-sm font-semibold leading-relaxed text-[#5F2F48] dark:text-[#DAB5C9]">
+                  {featuredGame.description}
+                </p>
+              </div>
+
+              {isMod ? (
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playTap();
+                      setEditingGameId(editingGameId === featuredGameId ? null : featuredGameId);
+                    }}
+                    aria-expanded={editingGameId === featuredGameId}
+                    className={`inline-flex min-h-[48px] items-center gap-1.5 rounded-2xl px-4 text-xs font-extrabold transition active:scale-95 ${
+                      editingGameId === featuredGameId
+                        ? 'bg-[#C5DF3A] text-[#1A2603]'
+                        : 'bg-white text-[#240B18] hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]'
+                    }`}
+                  >
+                    {editingGameId === featuredGameId ? (
+                      <>
+                        <X className="h-4 w-4" aria-hidden="true" /> Kapat
+                      </>
+                    ) : (
+                      <>
+                        <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Ayarlar
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playSuccess();
+                      void onStartGame(featuredGameId);
+                    }}
+                    className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#C91868] px-6 text-sm font-extrabold text-white transition hover:bg-[#B0145A] active:scale-[0.98] sm:flex-initial"
+                  >
+                    <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                    <span>Başlat</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="shrink-0 rounded-2xl bg-[#EAF4B6] px-4 py-2.5 text-xs font-extrabold text-[#1A2603] dark:bg-[#2B3709] dark:text-[#DDF46E]">
+                  Başlatılmak için hazır
+                </div>
               )}
             </div>
-            <p className="mt-1.5 text-sm font-semibold leading-relaxed text-[#5F2F48] dark:text-[#DAB5C9]">
-              {featuredGame.description}
-            </p>
-          </div>
 
-          {isMod ? (
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playTap();
-                  setEditingGameId(editingGameId === featuredGameId ? null : featuredGameId);
-                }}
-                aria-expanded={editingGameId === featuredGameId}
-                className={`inline-flex min-h-[48px] items-center gap-1.5 rounded-2xl px-4 text-xs font-extrabold transition active:scale-95 ${
-                  editingGameId === featuredGameId
-                    ? 'bg-[#C5DF3A] text-[#1A2603]'
-                    : 'bg-white text-[#240B18] hover:bg-[#FCE2EE] dark:bg-[#200E19] dark:text-[#FCEEF5] dark:hover:bg-[#381B2C]'
-                }`}
-              >
-                {editingGameId === featuredGameId ? (
-                  <>
-                    <X className="h-4 w-4" aria-hidden="true" /> Kapat
-                  </>
-                ) : (
-                  <>
-                    <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Ayarlar
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playSuccess();
-                  void onStartGame(featuredGameId);
-                }}
-                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#C91868] px-6 text-sm font-extrabold text-white transition hover:bg-[#B0145A] active:scale-[0.98] sm:flex-initial"
-              >
-                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                <span>Başlat</span>
-              </button>
-            </div>
-          ) : (
-            <div className="shrink-0 rounded-2xl bg-[#EAF4B6] px-4 py-2.5 text-xs font-extrabold text-[#1A2603] dark:bg-[#2B3709] dark:text-[#DDF46E]">
-              Başlatılmak için hazır
-            </div>
-          )}
-        </div>
-
-        {isMod && editingGameId === featuredGameId && (
-          <div className="mt-5 border-t border-[#C91868]/10 pt-5 dark:border-[#FF6BB0]/15">
-            <GameSettingsPanel
-              gameId={featuredGameId}
-              allSettings={safeGameSettings}
-              onModAction={onModAction}
-            />
-          </div>
-        )}
+            {isMod && editingGameId === featuredGameId && (
+              <div className="mt-5 border-t border-[#C91868]/10 pt-5 dark:border-[#FF6BB0]/15">
+                <GameSettingsPanel
+                  gameId={featuredGameId}
+                  allSettings={safeGameSettings}
+                  onModAction={onModAction}
+                />
+              </div>
+            )}
           </div>
         </>
       )}

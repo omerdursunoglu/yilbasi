@@ -80,7 +80,7 @@ function getTierConfig(rank: number) {
 
 export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: PodiumViewProps) {
   const isFinal = podium.mode === 'final';
-  const f1Map = new Map(podium.f1PointsAwarded.map((item) => [item.playerId, item.f1Points]));
+  const leagueMap = new Map(podium.leaguePointsAwarded.map((item) => [item.playerId, item.leaguePoints]));
   const rankings = podium.rankings && podium.rankings.length > 0 ? podium.rankings : podium.top3;
 
   useEffect(() => {
@@ -110,9 +110,10 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
         <h2 className="font-display mt-3 break-words text-xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
           {isFinal ? 'Genel Sıralama' : `${podium.gameTitle} Tamamlandı`}
         </h2>
+        {!isFinal && <p className="mt-2 text-xs">Lig puanı, oyunda alabileceğin toplam puanın yüzdesidir. Tekrar oynarsan en iyi sonucun sayılır.</p>}
         {isFinal && bestN && (
           <p className="mt-1 text-xs font-bold text-[#7D4B65] dark:text-[#B488A0]">
-            {bestN === 'all' ? 'Tüm Oyunlar Toplamı' : `En İyi ${bestN} Oyun Puanı`}
+            {bestN === 'all' ? 'Tüm Oyunlar Toplamı' : `En iyi ${bestN} farklı oyunun toplamı`}
           </p>
         )}
       </div>
@@ -181,7 +182,7 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
           <div className="space-y-2.5">
             {rankings.map((entry, index) => {
               const isMe = entry.playerId === myPlayerId;
-              const f1Pts = f1Map.get(entry.playerId);
+              const leaguePts = leagueMap.get(entry.playerId);
               const tier = getTierConfig(entry.rank);
               const TierIcon = tier.Icon;
 
@@ -250,7 +251,7 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
                       </div>
                       {isFinal && typeof entry.gamesPlayedCount === 'number' && (
                         <div className="text-[11px] font-semibold text-[#7D4B65] dark:text-[#B488A0]">
-                          {entry.gamesPlayedCount} oyun
+                          {entry.gamesPlayedCount} oyun · {entry.bestGamePoints?.join(" + ")}
                         </div>
                       )}
                     </div>
@@ -261,9 +262,9 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
                       <NumberTicker value={entry.score} />
                       <span className="ml-0.5 text-[11px] font-bold opacity-80">p</span>
                     </span>
-                    {!isFinal && f1Pts !== undefined && f1Pts > 0 && (
+                    {!isFinal && leaguePts !== undefined && (
                       <span className="font-scoreboard rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-[#0C7A4D] shadow-xs dark:bg-[#200E19]/90 dark:text-[#34D399] sm:order-1 sm:px-2.5 sm:text-[11px]">
-                        +{f1Pts}p Genel
+                        {leaguePts}/100
                       </span>
                     )}
                   </div>

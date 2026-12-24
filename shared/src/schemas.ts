@@ -1,26 +1,7 @@
 import { z } from 'zod';
 
-export const GAME_IDS = [
-  'manifest-arena',
-  'manifest-quiz',
-  'who-manifested',
-  'common-mind',
-  'emoji-cipher',
-  'who-among-us',
-  'midnight-panic',
-  'silent-agent',
-  'bluff-master',
-  'chaos-duel',
-  'share-or-steal',
-  'cursed-gifts',
-  'blind-ranking',
-  'closest-shot',
-  'wavelength',
-  'catch-lyrics',
-  'pixel-draw',
-] as const;
-
-export const MANIFEST_ARENA_CATEGORIES = ['music-pop', 'gundem-2026', 'mixed'] as const;
+import { ARCADE_IDS } from './types.js';
+export const GAME_IDS = ['manifest-quiz', ...ARCADE_IDS] as const;
 export const MANIFEST_QUIZ_ORDER_MODES = ['progressive', 'shuffled'] as const;
 
 export const BEST_N_VALUES = [3, 4, 5, 'all'] as const;
@@ -56,179 +37,19 @@ export const PlayerReturnFromAfkSchema = z.strictObject({
 
 export const GameActionSchema = z.discriminatedUnion('kind', [
   z.strictObject({
-    kind: z.literal('manifest-arena:answer'),
-    roundId: z.string().min(1).max(80),
-    optionIndex: z.number().int().min(0).max(3),
-  }),
-  z.strictObject({
     kind: z.literal('manifest-quiz:answer'),
     roundId: z.string().min(1).max(80),
     optionIndex: z.number().int().min(0).max(3),
   }),
   z.strictObject({
-    kind: z.literal('who-manifested:submit'),
+    kind: z.literal('arcade:lock'),
     roundId: z.string().min(1).max(80),
-    text: z.string().min(2).max(160),
-  }),
-  z.strictObject({
-    kind: z.literal('who-manifested:vote'),
-    roundId: z.string().min(1).max(80),
-    manifestId: z.string().min(1).max(80),
-    authorId: z.string().min(1).max(80),
-  }),
-  z.strictObject({
-    kind: z.literal('common-mind:submit'),
-    roundId: z.string().min(1).max(80),
-    text: z.string().min(1).max(60),
-  }),
-  z.strictObject({
-    kind: z.literal('emoji-cipher:set-emojis'),
-    roundId: z.string().min(1).max(80),
-    emojis: z.array(z.string().min(1).max(16)).min(1).max(5),
-  }),
-  z.strictObject({
-    kind: z.literal('emoji-cipher:guess'),
-    roundId: z.string().min(1).max(80),
-    text: z.string().min(1).max(80),
-  }),
-  z.strictObject({
-    kind: z.literal('who-among-us:vote'),
-    roundId: z.string().min(1).max(80),
-    candidateId: z.string().min(1).max(80),
-  }),
-  z.strictObject({
-    kind: z.literal('midnight-panic:word'),
-    roundId: z.string().min(1).max(80),
-    word: z.string().min(2).max(40),
-  }),
-  z.strictObject({
-    kind: z.literal('silent-agent:clue'),
-    roundId: z.string().min(1).max(80),
-    text: z.string().min(1).max(20),
-  }),
-  z.strictObject({
-    kind: z.literal('silent-agent:tag'),
-    roundId: z.string().min(1).max(80),
-    targetPlayerId: z.string().min(1).max(80),
-    tag: z.enum(['too-general', 'super-suspicious', 'definitely-innocent']),
-  }),
-  z.strictObject({
-    kind: z.literal('silent-agent:vote'),
-    roundId: z.string().min(1).max(80),
-    targetId: z.string().min(1).max(80),
-  }),
-  z.strictObject({
-    kind: z.literal('bluff-master:lie'),
-    roundId: z.string().min(1).max(80),
-    text: z.string().min(1).max(50),
-  }),
-  z.strictObject({
-    kind: z.literal('bluff-master:vote'),
-    roundId: z.string().min(1).max(80),
-    choiceId: z.string().min(1).max(80),
-  }),
-  z.strictObject({
-    kind: z.literal('chaos-duel:submit'),
-    roundId: z.string().min(1).max(80),
-    text: z.string().min(1).max(90),
-  }),
-  z.strictObject({
-    kind: z.literal('chaos-duel:vote'),
-    roundId: z.string().min(1).max(80),
-    matchupId: z.string().min(1).max(80),
-    submissionId: z.string().min(1).max(80),
-  }),
-  z.strictObject({
-    kind: z.literal('share-or-steal:bluff'),
-    roundId: z.string().min(1).max(80),
-    cardIndex: z.number().int().min(0).max(3),
-  }),
-  z.strictObject({
-    kind: z.literal('share-or-steal:decide'),
-    roundId: z.string().min(1).max(80),
-    choice: z.enum(['share', 'steal']),
-  }),
-  z.strictObject({
-    kind: z.literal('share-or-steal:vip-predict'),
-    roundId: z.string().min(1).max(80),
-    prediction: z.enum(['both-share', 'one-steals', 'both-steal']),
-  }),
-  z.strictObject({
-    kind: z.literal('cursed-gifts:decide'),
-    roundId: z.string().min(1).max(80),
-    stepNumber: z.number().int().min(0).max(12),
-    decision: z.enum(['continue', 'cash-out']),
-  }),
-  z.strictObject({
-    kind: z.literal('cursed-gifts:react'),
-    roundId: z.string().min(1).max(80),
-    emoji: z.enum(['😂', '😱', '🔥', '💸']),
-  }),
-  z.strictObject({
-    kind: z.literal('blind-ranking:place'),
-    roundId: z.string().min(1).max(80),
-    itemIndex: z.number().int().min(0).max(4),
-    slot: z.number().int().min(1).max(5),
-  }),
-  z.strictObject({
-    kind: z.literal('closest-shot:submit'),
-    roundId: z.string().min(1).max(80),
-    value: z.number().finite().min(-1_000_000_000).max(1_000_000_000),
-  }),
-  z.strictObject({
-    kind: z.literal('wavelength:clue'),
-    roundId: z.string().min(1).max(80),
-    clue: z.string().min(1).max(60),
-  }),
-  z.strictObject({
-    kind: z.literal('wavelength:guess'),
-    roundId: z.string().min(1).max(80),
-    value: z.number().int().min(0).max(100),
-  }),
-  z.strictObject({
-    kind: z.literal('catch-lyrics:submit'),
-    roundId: z.string().min(1).max(80),
-    indices: z.array(z.number().int().min(0).max(10)).min(1).max(10),
-  }),
-  z.strictObject({
-    kind: z.literal('pixel-draw:stroke'),
-    roundId: z.string().min(1).max(80),
-    deltas: z
-      .array(
-        z.strictObject({
-          index: z.number().int().min(0).max(99),
-          color: z.number().int().min(0).max(8),
-        })
-      )
-      .min(1)
-      .max(100),
-  }),
-  z.strictObject({
-    kind: z.literal('pixel-draw:undo'),
-    roundId: z.string().min(1).max(80),
-  }),
-  z.strictObject({
-    kind: z.literal('pixel-draw:clear'),
-    roundId: z.string().min(1).max(80),
-  }),
-  z.strictObject({
-    kind: z.literal('pixel-draw:guess'),
-    roundId: z.string().min(1).max(80),
-    text: z.string().min(1).max(60),
+    picks: z.array(z.number().int().min(0).max(100)).min(1).max(36),
   }),
 ]);
 
 const OptionalDurationSec = z.union([z.literal(0), z.number().int().min(5).max(300)]);
-const ActiveDurationSec = z.union([z.literal(0), z.number().int().min(10).max(300)]);
 const RevealDurationSec = z.union([z.literal(0), z.number().int().min(5).max(180)]);
-
-export const ManifestArenaSettingsSchema = z.strictObject({
-  category: z.enum(MANIFEST_ARENA_CATEGORIES),
-  rounds: z.number().int().min(1).max(15),
-  questionDurationSec: OptionalDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
 
 export const ManifestQuizSettingsSchema = z.strictObject({
   questionCount: z.union([z.literal(10), z.literal(15), z.literal(25)]),
@@ -238,219 +59,22 @@ export const ManifestQuizSettingsSchema = z.strictObject({
   autoAdvanceOnAllDone: z.boolean(),
 });
 
-export const WhoManifestedSettingsSchema = z.strictObject({
-  collectDurationSec: ActiveDurationSec,
-  guessDurationSec: ActiveDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-export const CommonMindSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(12),
-  answeringDurationSec: ActiveDurationSec,
-  reviewDurationSec: OptionalDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-export const EmojiCipherSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(12),
-  pickEmojisDurationSec: ActiveDurationSec,
-  guessDurationSec: ActiveDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-export const WhoAmongUsSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(15),
-  votingDurationSec: ActiveDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-export const MidnightPanicSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(10),
-  initialTurnSec: z.number().int().min(5).max(60),
-  minTurnSec: z.number().int().min(3).max(30),
-  stepDecreaseMs: z.number().int().min(0).max(5000),
-  roundOverDurationSec: RevealDurationSec,
-});
-
-export const SilentAgentSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(10),
-  secretMode: z.boolean(),
-  clueDurationSec: ActiveDurationSec,
-  voteDurationSec: ActiveDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-export const BluffMasterSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(10),
-  writingDurationSec: ActiveDurationSec,
-  votingDurationSec: ActiveDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-export const ChaosDuelSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(8),
-  writingDurationSec: ActiveDurationSec,
-  votingDurationSec: ActiveDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-const FastPhaseDurationSec = z.union([z.literal(0), z.number().int().min(4).max(120)]);
-
-export const ShareOrStealSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(8),
-  bluffDurationSec: FastPhaseDurationSec,
-  decisionDurationSec: FastPhaseDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-export const CursedGiftsSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(8),
-  decisionDurationSec: FastPhaseDurationSec,
-  roundOverDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-export const BlindRankingSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(8),
-  itemDurationSec: FastPhaseDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-export const ClosestShotSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(15),
-  answeringDurationSec: ActiveDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-export const WavelengthSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(10),
-  clueDurationSec: ActiveDurationSec,
-  guessDurationSec: ActiveDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-export const CatchLyricsSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(15),
-  roundDurationSec: OptionalDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
-export const PixelDrawSettingsSchema = z.strictObject({
-  rounds: z.number().int().min(1).max(10),
-  drawDurationSec: ActiveDurationSec,
-  revealDurationSec: RevealDurationSec,
-  autoAdvanceOnAllDone: z.boolean(),
-});
-
+const arcadeSettings = z
+  .strictObject({
+    rounds: z.number().int().min(1).max(10),
+    questionDurationSec: OptionalDurationSec,
+    revealDurationSec: RevealDurationSec,
+    autoAdvanceOnAllDone: z.boolean(),
+  })
+  .partial();
 export const GameSettingsUpdatePayloadSchema = z.discriminatedUnion('gameId', [
-  z.strictObject({
-    gameId: z.literal('manifest-arena'),
-    settings: ManifestArenaSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('manifest-quiz'),
-    settings: ManifestQuizSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('who-manifested'),
-    settings: WhoManifestedSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('common-mind'),
-    settings: CommonMindSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('emoji-cipher'),
-    settings: EmojiCipherSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('who-among-us'),
-    settings: WhoAmongUsSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('midnight-panic'),
-    settings: MidnightPanicSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('silent-agent'),
-    settings: SilentAgentSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('bluff-master'),
-    settings: BluffMasterSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('chaos-duel'),
-    settings: ChaosDuelSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('share-or-steal'),
-    settings: ShareOrStealSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('cursed-gifts'),
-    settings: CursedGiftsSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('blind-ranking'),
-    settings: BlindRankingSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('closest-shot'),
-    settings: ClosestShotSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('wavelength'),
-    settings: WavelengthSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('catch-lyrics'),
-    settings: CatchLyricsSettingsSchema.partial(),
-  }),
-  z.strictObject({
-    gameId: z.literal('pixel-draw'),
-    settings: PixelDrawSettingsSchema.partial(),
-  }),
+  z.strictObject({ gameId: z.literal('manifest-quiz'), settings: ManifestQuizSettingsSchema.partial() }),
+  z.strictObject({ gameId: z.enum(ARCADE_IDS), settings: arcadeSettings }),
 ]);
-
 export const ModStartGameSchema = z.strictObject({
   gameId: z.enum(GAME_IDS),
-  category: z.enum(MANIFEST_ARENA_CATEGORIES).optional(),
-  settings: z
-    .union([
-      ManifestArenaSettingsSchema.partial(),
-      ManifestQuizSettingsSchema.partial(),
-      WhoManifestedSettingsSchema.partial(),
-      CommonMindSettingsSchema.partial(),
-      EmojiCipherSettingsSchema.partial(),
-      WhoAmongUsSettingsSchema.partial(),
-      MidnightPanicSettingsSchema.partial(),
-      SilentAgentSettingsSchema.partial(),
-      BluffMasterSettingsSchema.partial(),
-      ChaosDuelSettingsSchema.partial(),
-      ShareOrStealSettingsSchema.partial(),
-      CursedGiftsSettingsSchema.partial(),
-      BlindRankingSettingsSchema.partial(),
-      ClosestShotSettingsSchema.partial(),
-      WavelengthSettingsSchema.partial(),
-      CatchLyricsSettingsSchema.partial(),
-      PixelDrawSettingsSchema.partial(),
-    ])
-    .optional(),
+  settings: z.union([arcadeSettings, ManifestQuizSettingsSchema.partial()]).optional(),
 });
-
 export const ModActionSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('create-room'),
@@ -571,21 +195,6 @@ export const ModActionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('set-entry-pin'),
     entryPin: z.string().max(64).optional(),
     enabled: z.boolean().optional(),
-  }),
-  z.strictObject({
-    kind: z.literal('common-mind:merge-groups'),
-    roundId: z.string().min(1).max(80),
-    sourceGroupId: z.string().min(1).max(80),
-    targetGroupId: z.string().min(1).max(80),
-  }),
-  z.strictObject({
-    kind: z.literal('common-mind:finalize'),
-    roundId: z.string().min(1).max(80),
-  }),
-  z.strictObject({
-    kind: z.literal('midnight-panic:reject-word'),
-    roundId: z.string().min(1).max(80),
-    wordId: z.string().min(1).max(80),
   }),
   z.strictObject({
     kind: z.literal('update-game-settings'),

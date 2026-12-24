@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Flag, Infinity as InfinityIcon, MessageCircle, Pause, Play, Plus, SkipForward } from 'lucide-react';
+import {
+  Flag,
+  Infinity as InfinityIcon,
+  MessageCircle,
+  Pause,
+  Play,
+  Plus,
+  SkipForward,
+} from 'lucide-react';
 import type { ActionAck, GamePublicState, ModActionInput } from '@yilbasi/shared';
 import { soundEngine } from '../../lib/soundEngine.js';
 
@@ -17,272 +25,20 @@ interface StepDescriptor {
 }
 
 function describeStep(game: GamePublicState): StepDescriptor {
-  switch (game.gameId) {
-    case 'manifest-arena': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'question'
-            ? 'Cevabı Aç'
-            : isLast
-              ? 'Oyunu Bitir'
-              : 'Sonraki Soru',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'manifest-quiz': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'question'
-            ? 'Cevabı Aç'
-            : isLast
-              ? 'Oyunu Bitir'
-              : 'Sonraki Soruya Geç',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'who-manifested': {
-      const isLast =
-        game.currentManifest !== null && game.currentManifest.index >= game.currentManifest.total;
-      return {
-        nextLabel:
-          game.phase === 'collecting'
-            ? 'Tahmine Geç'
-            : game.phase === 'guessing'
-              ? 'Sahibini Aç'
-              : isLast
-                ? 'Oyunu Bitir'
-                : 'Sonraki Dilek',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'common-mind': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'answering'
-            ? 'İncelemeye Geç'
-            : game.phase === 'review'
-              ? 'Sonuçları Aç'
-              : isLast
-                ? 'Oyunu Bitir'
-                : 'Sonraki Tur',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'emoji-cipher': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'narrator-picking'
-            ? 'Turu Geç'
-            : game.phase === 'guessing'
-              ? 'Cevabı Aç'
-              : isLast
-                ? 'Oyunu Bitir'
-                : 'Sonraki Tur',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'who-among-us': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'voting'
-            ? 'Sonucu Aç'
-            : isLast
-              ? 'Oyunu Bitir'
-              : 'Sonraki Soru',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'midnight-panic': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      const isRoundOver = game.phase === 'round-over';
-      return {
-        nextLabel:
-          game.phase === 'playing'
-            ? 'Turu Bitir'
-            : isLast
-              ? 'Oyunu Bitir'
-              : 'Sonraki Tur',
-        isManual: isRoundOver && game.roundOverEndsAt == null,
-        canMakeManual: isRoundOver && game.roundOverEndsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'silent-agent': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'clue'
-            ? 'Oylamaya Geç'
-            : game.phase === 'voting'
-              ? 'Ajanı Aç'
-              : isLast
-                ? 'Oyunu Bitir'
-                : 'Sonraki Tur',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'bluff-master': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'writing'
-            ? 'Şıkları Aç'
-            : game.phase === 'voting'
-              ? 'Gerçeği Aç'
-              : isLast
-                ? 'Oyunu Bitir'
-                : 'Sonraki Tur',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'chaos-duel': {
-      const isLastRound = game.roundNumber >= game.totalRounds;
-      const isLastMatchup =
-        game.currentMatchup !== null &&
-        game.currentMatchup.index + 1 >= game.currentMatchup.total;
-      return {
-        nextLabel:
-          game.phase === 'writing'
-            ? 'Düellolara Geç'
-            : game.phase === 'voting'
-              ? 'Sonucu Aç'
-              : !isLastMatchup
-                ? 'Sonraki Düello'
-                : isLastRound
-                  ? 'Oyunu Bitir'
-                  : 'Sonraki Tur',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'share-or-steal': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'bluff'
-            ? 'Karara Geç'
-            : game.phase === 'decision'
-              ? 'Kartları Aç'
-              : isLast
-                ? 'Oyunu Bitir'
-                : 'Sonraki Tur',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'cursed-gifts': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'choosing'
-            ? 'Kutuyu Aç'
-            : isLast
-              ? 'Oyunu Bitir'
-              : 'Sonraki Tur',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'blind-ranking': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      const isLastItem = game.itemIndex + 1 >= game.totalItems;
-      return {
-        nextLabel:
-          game.phase === 'placing'
-            ? isLastItem
-              ? 'Sonuçları Aç'
-              : 'Sonraki Öğe'
-            : isLast
-              ? 'Oyunu Bitir'
-              : 'Sonraki Tur',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'closest-shot': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'answering'
-            ? 'Radarı Aç'
-            : isLast
-              ? 'Oyunu Bitir'
-              : 'Sonraki Soru',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'wavelength': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'medium-clue'
-            ? 'Tahmine Geç'
-            : game.phase === 'guessing'
-              ? 'Hedefi Aç'
-              : isLast
-                ? 'Oyunu Bitir'
-                : 'Sonraki Tur',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'catch-lyrics': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'playing'
-            ? 'Doğru Sırayı Aç'
-            : isLast
-              ? 'Oyunu Bitir'
-              : 'Sonraki Tur',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-    case 'pixel-draw': {
-      const isLast = game.roundNumber >= game.totalRounds;
-      return {
-        nextLabel:
-          game.phase === 'drawing'
-            ? 'Kelimeyi Aç'
-            : isLast
-              ? 'Oyunu Bitir'
-              : 'Sonraki Tur',
-        isManual: game.endsAt == null,
-        canMakeManual: game.endsAt != null,
-        isFinished: game.phase === 'finished',
-      };
-    }
-  }
+  const isLast = game.roundNumber >= game.totalRounds;
+  return {
+    nextLabel:
+      game.phase === 'preview'
+        ? 'Deseni gizle'
+        : game.phase === 'question'
+          ? 'Cevabı Aç'
+          : isLast
+            ? 'Oyunu Bitir'
+            : 'Sonraki Tur',
+    isManual: game.endsAt == null,
+    canMakeManual: game.phase !== 'preview' && game.endsAt != null,
+    isFinished: game.phase === 'finished',
+  };
 }
 
 export function ModStepBar({ game, isPaused, onModAction }: ModStepBarProps) {
@@ -342,6 +98,7 @@ export function ModStepBar({ game, isPaused, onModAction }: ModStepBarProps) {
 
         <button
           type="button"
+          disabled={game.phase === 'preview'}
           onClick={() => {
             soundEngine.playPop();
             void onModAction({ kind: 'adjust-timer', deltaSec: 15 });
@@ -422,9 +179,7 @@ export function ModStepBar({ game, isPaused, onModAction }: ModStepBarProps) {
           }}
           title="Kısayol: N"
           className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold transition active:scale-95 ${
-            step.isManual
-              ? 'bg-[#C5DF3A] text-[#1A2603]'
-              : 'bg-[#C91868] text-white hover:bg-[#B0145A]'
+            step.isManual ? 'bg-[#C5DF3A] text-[#1A2603]' : 'bg-[#C91868] text-white hover:bg-[#B0145A]'
           }`}
         >
           <span>{step.nextLabel}</span>

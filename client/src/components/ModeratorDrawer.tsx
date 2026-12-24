@@ -27,7 +27,6 @@ import {
   type BestNSetting,
   type DefaultBanScope,
   type GameId,
-  type ManifestArenaCategory,
   type ManifestQuizQuestionCount,
   type ModActionInput,
   type RoomPublicState,
@@ -46,7 +45,7 @@ interface ModeratorDrawerProps {
   selectedGame: GameId;
   onSelectGame: (gameId: GameId) => void;
   onClose: () => void;
-  onStartGame: (gameId: GameId, category?: ManifestArenaCategory) => Promise<unknown>;
+  onStartGame: (gameId: GameId) => Promise<unknown>;
   onModAction: (action: ModActionInput) => Promise<unknown>;
   onLogout: () => Promise<void>;
 }
@@ -125,7 +124,6 @@ export function ModeratorDrawer({
   if (!roomState.mod?.authenticated) return null;
 
   const safeGameSettings = mergeWithDefaultGameSettings(roomState.gameSettings);
-  const arenaCategory = safeGameSettings['manifest-arena'].category;
   const quizQuestionCount = safeGameSettings['manifest-quiz'].questionCount;
   const waitingCount = roomState.mod.waitingQueue?.length ?? 0;
   const securityAlertCount =
@@ -368,36 +366,6 @@ export function ModeratorDrawer({
                         </div>
                       )}
 
-                      {selectedGame === 'manifest-arena' && (
-                        <div>
-                          <label
-                            htmlFor="mod-arena-category"
-                            className="mb-1 block text-[11px] font-extrabold text-[#5F2F48] dark:text-[#DAB5C9]"
-                          >
-                            Soru Kategorisi
-                          </label>
-                          <Select
-                            id="mod-arena-category"
-                            wrapperClassName="w-full"
-                            value={arenaCategory}
-                            onChange={(e) =>
-                              void onModAction({
-                                kind: 'update-game-settings',
-                                payload: {
-                                  gameId: 'manifest-arena',
-                                  settings: { category: e.target.value as ManifestArenaCategory },
-                                },
-                              })
-                            }
-                            className="min-h-[44px] w-full rounded-xl border border-[#C91868]/20 bg-white pl-3 text-sm font-bold text-[#240B18] dark:border-[#FF6BB0]/25 dark:bg-[#200E19] dark:text-[#FCEEF5]"
-                          >
-                            <option value="mixed">Karışık (Hepsi)</option>
-                            <option value="music-pop">Müzik &amp; Pop Kültür</option>
-                            <option value="gundem-2026">2026 Gündem &amp; Yılbaşı</option>
-                          </Select>
-                        </div>
-                      )}
-
                       {selectedGame === 'manifest-quiz' && (
                         <div>
                           <label
@@ -436,10 +404,7 @@ export function ModeratorDrawer({
                         type="button"
                         onClick={() => {
                           soundEngine.playChime();
-                          void onStartGame(
-                            selectedGame,
-                            selectedGame === 'manifest-arena' ? arenaCategory : undefined
-                          );
+void onStartGame(selectedGame);
                         }}
                         className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#C91868] px-3 text-xs font-extrabold text-white transition hover:bg-[#B0145A] active:scale-[0.98]"
                       >
