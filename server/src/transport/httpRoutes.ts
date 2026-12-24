@@ -100,7 +100,7 @@ export function registerHttpRoutes(
     return {
       ok: true,
       serverTime: Date.now(),
-      features: { chat: true, voice: true, games: GAME_IDS },
+      features: { chat: true, voice: true, games: GAME_IDS, practiceBots: true },
     };
   });
 

@@ -1,7 +1,9 @@
 import { Portrait } from './games/Portrait.js';
 import { useEffect, useRef, useState } from 'react';
 import {
+  Bot,
   Check,
+  Minus,
   ChevronDown,
   Copy,
   Dices,
@@ -37,7 +39,7 @@ interface LobbyViewProps {
   roomState: RoomPublicState;
   featuredGameId: GameId;
   onSelectFeaturedGame: (gameId: GameId) => void;
-  onStartGame: (gameId: GameId) => Promise<unknown>;
+  onStartGame: (gameId: GameId, practiceBots?: number) => Promise<unknown>;
   onModAction: (action: ModActionInput) => Promise<unknown>;
   onLeaveRoom?: () => Promise<void>;
 }
@@ -62,6 +64,8 @@ export function LobbyView({
   const isMod = Boolean(roomState.mod?.authenticated);
   const [selectedCategory, setSelectedCategory] = useState<GameCategoryId>('all');
   const [editingGameId, setEditingGameId] = useState<GameId | null>(null);
+  const [practiceSize, setPracticeSize] = useState(4);
+  const [starting, setStarting] = useState(false);
   const [showAllPlayers, setShowAllPlayers] = useState(false);
   const [customPinDraft, setCustomPinDraft] = useState('');
   const [pinCopied, setPinCopied] = useState(false);
@@ -103,6 +107,11 @@ export function LobbyView({
   };
 
   const featuredGame = GAME_CATALOG[featuredGameId];
+  const minimumBots = Math.max(1, featuredGame.minPlayers - 1);
+  const botCount = Math.max(minimumBots, practiceSize);
+  const solo =
+    isMod &&
+    !roomState.players.some((p) => p.isBot || (p.isConnected && p.id !== roomState.me?.playerId));
   const featuredTheme = STAGE_GAME_THEME[featuredGameId];
   const safeGameSettings = mergeWithDefaultGameSettings(roomState.gameSettings);
   const filteredGameIds = GAME_IDS.filter(
@@ -579,6 +588,59 @@ export function LobbyView({
               )}
             </div>
 
+            {solo && (
+              <div className="mt-4 rounded-2xl bg-[#21192f] p-4 text-white">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="flex items-center gap-2 text-base font-extrabold">
+                      <Bot className="size-5 text-[#d6f45a]" /> Tek kişilik deneme
+                    </h3>
+                    <p className="mt-1 text-xs text-[#e4d8ef]">
+                      Sen ve {botCount} bot · Lig puanın değişmez.
+                      {featuredGameId === 'tombala' ? ' Her saniye bir taş çekilir.' : ''}
+                    </p>
+                  </div>
+                  <div className="inline-flex items-center gap-2 rounded-xl bg-white/10">
+                    <button
+                      type="button"
+                      className="grid size-11 place-items-center disabled:opacity-30"
+                      aria-label="Bot azalt"
+                      disabled={starting || botCount <= minimumBots}
+                      onClick={() => setPracticeSize(botCount - 1)}
+                    >
+                      <Minus size={18} />
+                    </button>
+                    <strong aria-live="polite" className="min-w-6 text-center">
+                      {botCount}
+                    </strong>
+                    <button
+                      type="button"
+                      className="grid size-11 place-items-center disabled:opacity-30"
+                      aria-label="Bot ekle"
+                      disabled={starting || botCount >= 12}
+                      onClick={() => setPracticeSize(botCount + 1)}
+                    >
+                      <Plus size={18} />
+                    </button>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={starting}
+                  onClick={async () => {
+                    setStarting(true);
+                    try {
+                      await onStartGame(featuredGameId, botCount);
+                    } finally {
+                      setStarting(false);
+                    }
+                  }}
+                  className="mt-3 min-h-12 w-full rounded-xl bg-[#d6f45a] px-3 py-2 text-sm font-extrabold text-[#1a2603] disabled:opacity-60"
+                >
+                  {starting ? 'Masa kuruluyor…' : 'Botlarla oyna · ' + featuredGame.title}
+                </button>
+              </div>
+            )}
             {isMod && editingGameId === featuredGameId && (
               <div className="mt-5 border-t border-[#C91868]/10 pt-5 dark:border-[#FF6BB0]/15">
                 <GameSettingsPanel

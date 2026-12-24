@@ -710,7 +710,12 @@ export function attachSocketHandlers(
         return;
       }
 
+      if (parsed.data.practiceBots && (!session.playerId || !room.hasPlayer(session.playerId))) {
+        ensureModSessionPlayer(session);
+      }
       const res = room.startGame(parsed.data.gameId, {
+        practiceBots: parsed.data.practiceBots,
+        playerId: session.playerId,
         settings: parsed.data.settings,
       });
       ack?.(res);

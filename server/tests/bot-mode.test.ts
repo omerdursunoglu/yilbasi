@@ -1,3 +1,6 @@
+import { wordBank } from '../src/engine/botRunner.js';
+import { validateUserContent } from '../src/security/sanitizer.js';
+
 import { describe, expect, it } from 'vitest';
 import { GAME_IDS } from '@yilbasi/shared';
 import { RoomManager } from '../src/engine/RoomManager.js';
@@ -35,7 +38,7 @@ describe('Test Bot Modu', () => {
     const toggleOff = room.handleModAction(
       { kind: 'toggle-bot-auto-answer', enabled: false },
       'mod-1',
-      now
+      now,
     );
     expect(toggleOff.ok).toBe(true);
 
@@ -78,7 +81,9 @@ describe('Test Bot Modu', () => {
         }
       }
 
-      expect(room.getPublicStateForViewer({playerId:null,waitingId:null,isMod:true,now}).roomPhase).toBe('podium');
+      expect(
+        room.getPublicStateForViewer({ playerId: null, waitingId: null, isMod: true, now }).roomPhase,
+      ).toBe('podium');
       room.handleModAction({ kind: 'back-to-lobby' }, 'mod-1', now);
     }
 
@@ -110,7 +115,7 @@ describe('Test Bot Modu', () => {
     const switchRes = room.handleModAction(
       { kind: 'switch-test-seat', playerId: firstSeatId! },
       'mod-1',
-      now
+      now,
     );
     expect(switchRes.ok).toBe(true);
 
@@ -133,4 +138,64 @@ describe('Test Bot Modu', () => {
 
     store.close();
   });
+});
+
+it('Botların her harf için beş kategoride kullanılabilir sözcükleri var', () => {
+  for (const letter of 'ABCÇDEFGHİKLMNOPRSTUYZ') {
+    const row = wordBank.get(letter)!;
+    expect(row).toHaveLength(5);
+    for (const choices of row)
+      for (const word of choices) {
+        expect(word.toLocaleUpperCase('tr').startsWith(letter), word).toBe(true);
+        expect(validateUserContent(word, { minLength: 2, maxLength: 36 }).ok, word).toBe(true);
+      }
+  }
+});
+
+it('Tek kişi dört botla oynar, botlar itiraz ve oylama yapar, sonuç lige yazılmaz', () => {
+  const { room, store } = createTestRoom();
+  const now = Date.now();
+  const { playerId } = room.ensureModeratorPlayer({ ipHash: 'user', now });
+  const state = () => room.getPublicStateForViewer({ playerId, isMod: true, waitingId: null });
+  expect(room.startGame('vampir', { now, playerId, practiceBots: 2 }).ok).toBe(false);
+  expect(state().players).toHaveLength(1);
+  expect(room.startGame('isim', { now, playerId, practiceBots: 4, settings: { rounds: 1 } }).ok).toBe(
+    true,
+  );
+  expect(state().players).toHaveLength(5);
+  expect(room.startGame('onu', { now, playerId, practiceBots: 4 }).ok).toBe(false);
+  room.tick(now + 9000);
+  expect(state().activeGame?.submittedPlayerIds).toHaveLength(4);
+  room.handleModAction({ kind: 'next-step' }, 'mod', now + 10000);
+  room.tick(now + 15000);
+  const review = state().activeGame!;
+  if (review.gameId !== 'isim') throw Error();
+  expect(review.entries).toHaveLength(20);
+  expect(review.entries.filter((e) => e.challenger)).toHaveLength(1);
+  const entry = review.entries.find((e) => !e.challenger)!;
+  expect(
+    room.handlePlayerGameAction(
+      playerId,
+      { kind: 'party:play', move: 'challenge', target: entry.key, roundId: review.roundId },
+      now + 15500,
+    ).ok,
+  ).toBe(true);
+  room.handleModAction({ kind: 'next-step' }, 'mod', now + 16000);
+  room.tick(now + 19000);
+  room.tick(now + 19500);
+  const votes = state().activeGame!;
+  if (votes.gameId !== 'isim') throw Error();
+  expect(votes.entries.find((e) => e.key === entry.key)?.yes).toBe(3);
+  room.handleModAction({ kind: 'next-step' }, 'mod', now + 20000);
+  room.handleModAction({ kind: 'next-step' }, 'mod', now + 21000);
+  expect(state().podium?.practice).toBe(true);
+  expect(state().podium?.rankings).toHaveLength(5);
+  expect(state().players).toHaveLength(1);
+  expect(state().overallLeaderboard).toHaveLength(0);
+  expect(state().gameRecords).toEqual({});
+  room.handleModAction({ kind: 'back-to-lobby' }, 'mod', now + 22000);
+  expect(room.startGame('vampir', { playerId, practiceBots: 3 }).ok).toBe(true);
+  room.handleModAction({ kind: 'back-to-lobby' }, 'mod');
+  expect(state().players).toHaveLength(1);
+  store.close();
 });

@@ -50,7 +50,7 @@ import { BotRunner } from './botRunner.js';
 
 import { ARCADE_IDS } from '@yilbasi/shared';
 import { arcadeModule, type ArcadeState } from '../games/arcade.js';
-type AnyGameInternalState = ManifestQuizInternalState | ArcadeState;
+type AnyGameInternalState = (ManifestQuizInternalState | ArcadeState) & { practice?: boolean };
 const GAME_MODULES = Object.fromEntries([
   ['manifest-quiz', manifestQuizModule],
   ...ARCADE_IDS.map((id) => [id, arcadeModule(id)]),
@@ -314,7 +314,7 @@ export class RoomManager {
       for (const p of parsed.players ?? []) {
         this.players.set(p.id, {
           ...p,
-          isConnected: false,
+          isConnected: Boolean(p.isBot),
         });
       }
     } catch {
@@ -963,6 +963,8 @@ export class RoomManager {
     gameId: GameId,
     options: {
       settings?: Record<string, unknown>;
+      practiceBots?: number;
+      playerId?: string | null;
       now?: number;
     } = {},
   ): ActionAck {
@@ -975,6 +977,20 @@ export class RoomManager {
     }
     const now = options.now ?? Date.now();
     const meta = GAME_CATALOG[gameId];
+    if (options.practiceBots !== undefined) {
+      const count = options.practiceBots;
+      const human = options.playerId && this.players.get(options.playerId);
+      if (this.roomPhase !== 'lobby' || !human || !human.isConnected || human.isBot ||
+          !Number.isInteger(count) || count < 1 || count > 12 || count + 1 < meta.minPlayers ||
+          Array.from(this.players.values()).some(p => p.isBot || (p.isConnected && p.id !== human.id))) {
+        return { ok: false, message: 'Tek kişilik deneme için lobide yalnız olmalısın. Bot sayısını da kontrol et.' };
+      }
+      human.isAfk = false;
+      human.consecutiveMissedRounds = 0;
+      this.addBots(count, now);
+    } else if (this.activeGame?.practice) {
+      return { ok: false, message: 'Önce denemeyi bitir.' };
+    }
     const eligiblePlayers = Array.from(this.players.values()).filter((p) => !p.isAfk && p.isConnected);
 
     if (eligiblePlayers.length < meta.minPlayers) {
@@ -1012,8 +1028,12 @@ export class RoomManager {
     const initOpts: GameInitOptions = {
       settings: { ...this.gameSettings[gameId] },
     };
+    if (options.practiceBots && gameId === 'tombala' && initOpts.settings) {
+      initOpts.settings.questionDurationSec = 1;
+    }
     const mod = GAME_MODULES[gameId] as GameModule<AnyGameInternalState>;
     this.activeGame = mod.createInitialState(ctx, initOpts);
+    if (options.practiceBots) this.activeGame.practice = true;
     this.roomPhase = 'in-game';
     this.botRunner.reset();
     this.runBotTurns(now);
@@ -1087,7 +1107,7 @@ export class RoomManager {
         this.roomLocked = false;
         this.isPaused = false;
         this.pausedAt = null;
-        this.activeGame = null;
+        this.discardGame();
         this.podium = null;
         this.lastGamePodium = null;
         this.panicNotice = null;
@@ -1109,7 +1129,7 @@ export class RoomManager {
         this.roomLocked = false;
         this.isPaused = false;
         this.pausedAt = null;
-        this.activeGame = null;
+        this.discardGame();
         this.podium = null;
         this.lastGamePodium = null;
         this.panicNotice = null;
@@ -1210,7 +1230,7 @@ export class RoomManager {
       }
 
       case 'back-to-lobby': {
-        this.activeGame = null;
+        this.discardGame();
         this.podium = null;
         this.lastGamePodium = null;
         this.pendingModeration.length = 0;
@@ -1234,7 +1254,7 @@ export class RoomManager {
           this.lastGamePodium = null;
         }
         const overallLeaderboard = this.buildOverallLeaderboard();
-        this.activeGame = null;
+        this.discardGame();
         this.pendingModeration.length = 0;
         this.panicNotice = null;
         this.isPaused = false;
@@ -1304,7 +1324,7 @@ export class RoomManager {
           const mod = GAME_MODULES[this.activeGame.gameId] as GameModule<AnyGameInternalState>;
           mod.wipeUserTexts(this.activeGame);
         }
-        this.activeGame = null;
+        this.discardGame();
         this.podium = null;
         this.lastGamePodium = null;
         this.pendingModeration.length = 0;
@@ -1679,6 +1699,7 @@ export class RoomManager {
       }
 
       case 'add-bots': {
+        if (this.activeGame?.practice) return {ok:false, message:'Önce denemeyi bitir.'};
         const added = this.addBots(action.count, now);
         if (added === 0) {
           return { ok: false, message: 'Maksimum bot sayısına (12) ulaşıldı.' };
@@ -1689,6 +1710,7 @@ export class RoomManager {
       }
 
       case 'clear-bots': {
+        if (this.activeGame?.practice) return {ok:false, message:'Önce denemeyi bitir.'};
         const removed = this.clearBots();
         this.store.logAudit(modSessionId, 'clear-bots', `removed=${removed}`, now);
         this.broadcaster.onStateChanged();
@@ -1763,6 +1785,11 @@ export class RoomManager {
     if (changed) {
       this.broadcaster.onStateChanged();
     }
+  }
+
+  private discardGame(): void {
+    if (this.activeGame?.practice) this.clearBots();
+    this.activeGame = null;
   }
 
   private addBots(count: number, now = Date.now()): number {
@@ -1903,7 +1930,7 @@ export class RoomManager {
   }
 
   private runBotTurns(now: number): boolean {
-    if (!this.botsAutoAnswer || !this.activeGame || this.roomPhase !== 'in-game' || this.isPaused) {
+    if ((!this.botsAutoAnswer && !this.activeGame?.practice) || !this.activeGame || this.roomPhase !== 'in-game' || this.isPaused) {
       return false;
     }
 
@@ -1919,7 +1946,7 @@ export class RoomManager {
     for (const bot of bots) {
       if (!this.activeGame || this.roomPhase !== 'in-game') break;
       const botView = mod.getPublicState(this.activeGame, bot.id, false);
-      const action = this.botRunner.buildAction(bot.id, botView);
+      const action = this.botRunner.buildAction(bot.id, botView, now);
       if (!action) continue;
 
       const res = mod.handlePlayerAction(ctx, this.activeGame, bot.id, action);
@@ -1959,7 +1986,8 @@ export class RoomManager {
       (p) => !p.isBot && !p.isTestSeat && (participantSet.has(p.id) || p.participatedCurrentGame),
     );
 
-    const placements = computeGamePlacements(
+    const practice = this.activeGame.practice;
+    const placements = practice ? [] : computeGamePlacements(
       eligible.map((p) => ({
         playerId: p.id,
         score: p.currentGameScore,
@@ -1981,6 +2009,7 @@ export class RoomManager {
 
     const gameLeaderboard = this.buildCurrentGameLeaderboard();
     const gamePodium: PodiumSummary = {
+      practice,
       mode: 'game',
       canToggleGameView: true,
       gameId,
@@ -1998,7 +2027,7 @@ export class RoomManager {
     this.lastGamePodium = gamePodium;
     this.podium = gamePodium;
 
-    this.activeGame = null;
+    this.discardGame();
     this.pendingModeration.length = 0;
     this.roomPhase = 'podium';
     this.saveSnapshot(`finish-game-${gameId}`, now);
@@ -2006,7 +2035,7 @@ export class RoomManager {
 
   private buildCurrentGameLeaderboard(): LeaderboardEntry[] {
     const entries = Array.from(this.players.values())
-      .filter((p) => p.participatedCurrentGame && !p.isBot && !p.isTestSeat)
+      .filter((p) => p.participatedCurrentGame && (!p.isBot || this.activeGame?.practice) && !p.isTestSeat)
       .map((p) => ({
         playerId: p.id,
         nickname: p.nickname,

@@ -80,6 +80,7 @@ export const GameSettingsUpdatePayloadSchema = z.discriminatedUnion('gameId', [
   z.strictObject({ gameId: z.enum(ARCADE_IDS), settings: arcadeSettings }),
 ]);
 export const ModStartGameSchema = z.strictObject({
+  practiceBots: z.number().int().min(1).max(12).optional(),
   gameId: z.enum(GAME_IDS),
   settings: z.union([arcadeSettings, ManifestQuizSettingsSchema.partial()]).optional(),
 });

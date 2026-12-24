@@ -199,6 +199,7 @@ export interface LeaderboardEntry {
 }
 
 export interface PodiumSummary {
+  practice?: boolean;
   mode?: 'game' | 'final';
   canToggleGameView?: boolean;
   gameId: GameId | 'overall';

@@ -793,11 +793,11 @@ export function useGameClient() {
   }, []);
 
   const startGame = useCallback(
-    async (gameId: GameId): Promise<ActionAck> => {
+    async (gameId: GameId, practiceBots?: number): Promise<ActionAck> => {
       const socket = socketRef.current;
       if (!socket) return { ok: false };
       return new Promise((resolve) => {
-        socket.emit('mod:start-game', { gameId }, (ack: ActionAck) => {
+        socket.emit('mod:start-game', { gameId, practiceBots }, (ack: ActionAck) => {
           if (!ack.ok && ack.message) showToast('error', ack.message);
           resolve(ack);
         });

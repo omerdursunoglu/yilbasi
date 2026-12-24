@@ -110,7 +110,7 @@ export function PodiumView({ podium, myPlayerId, bestN, isMod, onModAction }: Po
         <h2 className="font-display mt-3 break-words text-xl font-extrabold text-[#240B18] dark:text-[#FCEEF5] sm:text-3xl">
           {isFinal ? 'Genel Sıralama' : `${podium.gameTitle} Tamamlandı`}
         </h2>
-        {!isFinal && <p className="mt-2 text-xs">Lig puanı, oyunda alabileceğin toplam puanın yüzdesidir. Tekrar oynarsan en iyi sonucun sayılır.</p>}
+        {!isFinal && <p className="mt-2 text-xs">{podium.practice ? 'Botlarla deneme tamamlandı. Bu sonuç lig puanını etkilemez.' : 'Lig puanı, oyunda alabileceğin toplam puanın yüzdesidir. Tekrar oynarsan en iyi sonucun sayılır.'}</p>}
         {isFinal && bestN && (
           <p className="mt-1 text-xs font-bold text-[#7D4B65] dark:text-[#B488A0]">
             {bestN === 'all' ? 'Tüm Oyunlar Toplamı' : `En iyi ${bestN} farklı oyunun toplamı`}
