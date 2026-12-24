@@ -309,6 +309,9 @@ export class RoomManager {
       this.completedGames = Array.isArray(parsed.completedGames) ? parsed.completedGames : [];
       this.podium = parsed.podium ?? null;
       this.activeGame = parsed.activeGame ?? null;
+      if (this.activeGame?.gameId === 'onu') {
+        this.activeGame.deck.unshift(...this.activeGame.piles.splice(1));
+      }
 
       this.players.clear();
       for (const p of parsed.players ?? []) {

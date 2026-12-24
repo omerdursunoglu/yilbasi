@@ -1,6 +1,6 @@
 import {
   matches,
-  ten,
+  rank,
   type GameActionInput,
   type GamePublicState,
   type ArcadePublicState,
@@ -107,13 +107,10 @@ export class BotRunner {
       }
     }
     if (s.stage === 'hamle') {
-      const moves = s.hand.flatMap((card) =>
-        s.piles.flatMap((x, pile) => (matches(x, card) ? [{ card, pile, extra: ten(x, card) }] : [])),
-      );
-      const best = moves.find((m) => m.extra) ?? pick(moves);
-      return best
-        ? { ...base, move: 'play', card: best.card, pile: best.pile }
-        : { ...base, move: 'draw' };
+      const options = s.hand.filter((card) => matches(card, s.piles[0]!));
+      // Serbest kartı normal eşleşme kalmayana kadar sakla.
+      const best = options.find((card) => rank(card) !== 10) ?? options[0];
+      return best !== undefined ? { ...base, move: 'play', card: best } : { ...base, move: 'draw' };
     }
     if (s.targets.length && !s.choice) {
       const candidates = s.players.filter((p) => s.targets.includes(p.id));

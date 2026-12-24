@@ -43,7 +43,7 @@ const PENTATONIC_SCALE = [
 ];
 
 /**
- * 100% telifsiz ve ücretsiz, tarayıcı içi Web Audio API sentezli
+ * Web Audio API ile efekt ve örnek ses çalma.
  * Toz Pembe Dreamhouse ses efekti motoru.
  */
 class SoundEngine {
@@ -241,10 +241,36 @@ class SoundEngine {
     src.stop(end + 0.02);
   }
 
+  private cards?: Promise<AudioBuffer>;
+  private cardSource?: AudioBufferSourceNode;
+  public async playCard(cue: 'shuffle' | 'draw' | 'play') {
+    const ctx = this.getContext();
+    if (!ctx || !this.masterGain) return;
+    try {
+      this.cards ??= fetch(import.meta.env.BASE_URL + 'sounds/onu.wav')
+        .then((r) => r.arrayBuffer())
+        .then((bytes) => ctx.decodeAudioData(bytes));
+      const buffer = await this.cards;
+      if (this.muted || ctx.state !== 'running') return;
+      const [offset, duration] = ({ shuffle: [0, 0.7], draw: [0.8, 0.45], play: [1.4, 0.3] } as const)[
+        cue
+      ];
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(this.masterGain);
+      this.cardSource?.stop();
+      this.cardSource = source;
+      source.start(0, offset, duration);
+    } catch {
+      this.cards = undefined;
+    }
+  }
+
   public isMuted = (): boolean => this.muted;
 
   public setMuted = (next: boolean): void => {
     this.muted = next;
+    if (next) this.cardSource?.stop();
     try {
       localStorage.setItem(STORAGE_SOUND_MUTED, next ? '1' : '0');
     } catch {

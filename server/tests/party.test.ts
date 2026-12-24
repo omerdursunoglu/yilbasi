@@ -80,18 +80,28 @@ it('Cırrık kuşu için itiraz, tek oy, çoğunluk, ortak cevap', () => {
   next();
   expect(s.scores).toEqual({ a: 30, b: 10 });
 });
-it('Onu sıra ve gizlilik kontrolü, on yapınca ikinci hamle', () => {
+it('ONU tek açık kart, geçerli hamleler ve kart sesleri', () => {
   const { s, send, view } = setup('onu');
-  const p = s.turn;
-  s.piles = [3, 2];
-  s.hands[p] = [15, 12];
-  const m = { move: 'play', card: 15, pile: 0 } as const;
-  expect(send(s.ids[1]!, m)).toBe(false);
-  expect(view('')).toMatchObject({ hand: [] });
-  expect(send(p, m)).toBe(true);
-  expect(s.turn).toBe(p);
-  expect(send(p, { ...m, card: 12, pile: 1 })).toBe(true);
-  expect(s.scores[p]).toBe(100);
+  const [a, b, c, d] = s.ids as [string, string, string, string];
+  expect(s.piles).toHaveLength(1);
+  expect(view('')).toMatchObject({ hand: [], cardCue: 'shuffle' });
+  s.piles = [3];
+  s.hands[a] = [15, 13];
+  s.hands[b] = [25];
+  s.hands[c] = [19, 6];
+  s.hands[d] = [22, 5];
+  expect(send(b, { move: 'play', card: 25 })).toBe(false);
+  expect(send(a, { move: 'play', card: 15 })).toBe(false);
+  expect(send(a, { move: 'play', card: 13, pile: 1 })).toBe(false);
+  expect(send(a, { move: 'draw' })).toBe(false);
+  expect(send(a, { move: 'play', card: 13 })).toBe(true);
+  expect(view(b)).toMatchObject({ cardCue: 'play', piles: [13] });
+  expect(send(b, { move: 'draw' })).toBe(true);
+  expect(view(c)).toMatchObject({ cardCue: 'draw' });
+  expect(send(c, { move: 'play', card: 19 })).toBe(true);
+  expect(send(d, { move: 'play', card: 5 })).toBe(true);
+  expect(send(a, { move: 'play', card: 15 })).toBe(true);
+  expect(s.scores[a]).toBe(100);
 });
 it('Tombala kartları ve tekrarsız çekiliş', () => {
   const { s, next } = setup('tombala');

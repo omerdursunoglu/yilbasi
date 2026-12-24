@@ -395,7 +395,7 @@ export function App() {
                         )}
                         {roomState.activeGame.gameId !== 'manifest-quiz' && (
                           <ArcadeView
-                            key={roomState.activeGame.roundId}
+                            key={roomState.activeGame.gameId === 'onu' ? 'onu' : roomState.activeGame.roundId}
                             state={roomState.activeGame}
                             serverNow={roomState.pausedAt ?? serverNow}
                             disabled={

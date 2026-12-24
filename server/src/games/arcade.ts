@@ -3,7 +3,7 @@ import {
   DEFAULT_GAME_SETTINGS,
   GAME_CATALOG,
   matches,
-  ten,
+  cardName,
   categories,
   type ArcadeId,
   type ArcadeSettings,
@@ -38,6 +38,7 @@ export interface ArcadeState {
   hands: Table<number[]>;
   deck: number[];
   piles: number[];
+  cardCue?: ArcadePublicState['cardCue'];
   turn: string;
   drawn: number[];
   lines: number;
@@ -115,7 +116,8 @@ function start(
   };
   if (gameId === 'onu') {
     s.deck = mix(range(Math.ceil((ids.length * 9 + 20) / 40) * 40).map((i) => i % 40));
-    s.piles = s.deck.splice(0, 2);
+    s.piles = s.deck.splice(0, 1);
+    s.cardCue = 'shuffle';
     for (const id of ids) s.hands[id] = s.deck.splice(0, 6);
     stage(c, s, 'hamle');
   } else if (gameId === 'tombala') {
@@ -144,21 +146,21 @@ function finish(c: Context, s: ArcadeState, message: string) {
   for (const id of s.ids) c.awardPoints(id, s.scores[id] ?? 0);
   c.onRoundFinished('party-result', s.ids);
 }
-function play(c: Context, s: ArcadeState, card?: number, pile?: number) {
+function play(c: Context, s: ArcadeState, card?: number) {
   const p = s.turn,
     hand = s.hands[p]!;
-  let extra = false;
-  if (card !== undefined && pile !== undefined) {
-    const old = s.piles[pile]!;
-    extra = ten(card, old);
+  if (card !== undefined) {
+    const old = s.piles[0]!;
+    s.cardCue = 'play';
     hand.splice(hand.indexOf(card), 1);
-    s.piles[pile] = card;
+    s.piles[0] = card;
     s.deck.unshift(old);
-    s.log.unshift(s.names[p] + (extra ? ' 10 yaptı, tekrar oynuyor!' : ' kart oynadı.'));
+    s.log.unshift(s.names[p] + ' oynadı · ' + cardName(card));
   } else {
     if (!s.deck.length) s.deck = mix(range(40));
     hand.push(s.deck.pop()!);
-    s.log.unshift(s.names[p] + ' pas geçti.');
+    s.cardCue = 'draw';
+    s.log.unshift(s.names[p] + ' kart çekti.');
   }
   s.moves++;
   if (!hand.length || s.moves >= s.ids.length * 30) {
@@ -168,7 +170,7 @@ function play(c: Context, s: ArcadeState, card?: number, pile?: number) {
     finish(c, s, 'Kazanan · ' + winners.map((id) => s.names[id]).join(', '));
     return;
   }
-  if (!extra) s.turn = s.ids[(s.ids.indexOf(p) + 1) % s.ids.length]!;
+  s.turn = s.ids[(s.ids.indexOf(p) + 1) % s.ids.length]!;
   stage(c, s, 'hamle');
 }
 function draw(c: Context, s: ArcadeState) {
@@ -348,12 +350,18 @@ export function arcadeModule(id: ArcadeId): GameModule<ArcadeState> {
         s.stage === 'hamle' &&
         s.turn === p &&
         card !== undefined &&
-        pile !== undefined &&
+        (pile === undefined || pile === 0) &&
         s.hands[p]!.includes(card) &&
-        matches(card, s.piles[pile]!)
+        matches(card, s.piles[0]!)
       )
-        play(c, s, card, pile);
-      else if (move === 'draw' && s.stage === 'hamle' && s.turn === p) play(c, s);
+        play(c, s, card);
+      else if (
+        move === 'draw' &&
+        s.stage === 'hamle' &&
+        s.turn === p &&
+        !s.hands[p]!.some((x) => matches(x, s.piles[0]!))
+      )
+        play(c, s);
       else return reject;
       c.markPlayerAction(p);
       return { accepted: true };
@@ -396,6 +404,7 @@ export function arcadeModule(id: ArcadeId): GameModule<ArcadeState> {
         startedAt,
         endsAt,
         piles,
+        cardCue: s.cardCue,
         turn,
         drawn,
         day,

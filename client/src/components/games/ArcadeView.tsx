@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   categories,
   GAME_CATALOG,
   matches,
   rank,
-  ten,
+  cardName,
+  cardColors,
   type ArcadePublicState as State,
   type GameActionInput,
   type ActionAck,
@@ -37,6 +38,10 @@ export function ArcadeView({
 }) {
   const [pending, setPending] = useState(false),
     [error, setError] = useState('');
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (s.gameId === 'onu') panel.current?.scrollIntoView({ block: 'start' });
+  }, [s.gameId, s.roundNumber]);
   const left = s.endsAt === null ? null : Math.max(0, Math.ceil((s.endsAt - serverNow) / 1000));
   async function send(a: Move) {
     if (pending) return;
@@ -51,7 +56,7 @@ export function ArcadeView({
   }
   const Game = { onu: Onu, isim: Words, vampir: Village, tombala: Bingo }[s.gameId];
   return (
-    <section className={'masa ' + s.gameId}>
+    <section ref={panel} className={'masa ' + s.gameId}>
       <header>
         <div>
           <small>
@@ -186,7 +191,7 @@ function Words({ s, send }: Props) {
 function Card({ n }: { n: number }) {
   const suit = Math.floor(n / 10);
   return (
-    <span className={'tile suit' + suit}>
+    <span className={rank(n) === 10 ? 'tile wild' : 'tile suit' + suit}>
       <b>{rank(n)}</b>
       <svg viewBox="0 0 40 40" aria-hidden>
         <path
@@ -202,65 +207,91 @@ function Card({ n }: { n: number }) {
           }
         />
       </svg>
-      <small>{['Lale', 'Çini', 'Nazar', 'Hilal'][suit]}</small>
+      <small>{rank(n) === 10 ? 'SERBEST' : cardColors[suit]}</small>
     </span>
   );
 }
 function Onu({ s, send }: Props) {
-  const [pick, set] = useState<number>();
-  const mine = s.turn === s.me;
+  const top = s.piles[0]!;
+  const mine = s.phase === 'question' && s.turn === s.me;
+  const canPlay = s.hand.some((card) => matches(card, top));
+  const mustDraw = mine && !canPlay;
+  const color = cardColors[Math.floor(top / 10)];
+  const hint = rank(top) === 10 ? 'Her kart olur' : color + ', ' + rank(top) + ' veya 10';
   return (
     <>
       <div className="seats">
         {s.players.map((p) => (
-          <span key={p.id} aria-current={p.id === s.turn}>
+          <span key={p.id} aria-current={p.id === s.turn && s.phase === 'question'}>
             {p.id === s.me ? 'Sen' : p.name} · {p.count}
           </span>
         ))}
       </div>
-      <p>{s.log[0] || 'Aynı renk, aynı sayı veya toplam 10. On yaparsan bir kez daha oyna.'}</p>
-      <div className="piles">
-        {s.piles.map((x, i) => (
-          <button
-            key={i}
-            disabled={!mine || pick === undefined || !matches(pick, x)}
-            onClick={() => send({ move: 'play', pile: i, card: pick })}
-          >
-            <Card n={x} />
-            {pick !== undefined && ten(pick, x) ? 'Ek hamle' : i ? 'Sağ' : 'Sol'}
-          </button>
-        ))}
+      <div className="tabletop">
+        <button
+          className="drawDeck"
+          aria-label="Bir kart çek ve sırayı geçir"
+          disabled={!mustDraw}
+          onClick={() => send({ move: 'draw' })}
+        >
+          <span className="deckBack">
+            <b>ONU</b>
+          </span>
+          <span>Kart çek</span>
+        </button>
+        <div className="faceUp" aria-label={'Ortadaki kart ' + cardName(top)}>
+          <Card key={s.cardCue === 'play' ? s.roundId : top} n={top} />
+          <span>Orta</span>
+        </div>
       </div>
       {s.phase === 'question' && (
-        <h3>
-          {mine
-            ? pick === undefined
-              ? 'Sıra sende · Bir kart seç'
-              : 'Hangi desteye?'
-            : 'Sıra · ' + name(s, s.turn)}
-        </h3>
+        <div className="turnCue" data-active={mine} role="status">
+          <b>
+            {mine
+              ? mustDraw
+                ? 'Sıra sende · Kart çek'
+                : 'Sıra sende · ' + hint
+              : 'Sıra · ' + name(s, s.turn)}
+          </b>
+          <span>
+            {mine
+              ? mustDraw
+                ? 'Eşleşme yok. Kapalı desteye dokun.'
+                : 'Parlak kartlardan birine dokun.'
+              : s.log[0] || 'Aynı renk veya sayı eşleşir.'}
+          </span>
+        </div>
       )}
-      <div className="hand">
-        {s.hand.map((x, i) => (
-          <button
-            key={i}
-            aria-pressed={pick === x}
-            disabled={!mine || !s.piles.some((y) => matches(x, y))}
-            onClick={() => set(pick === x ? undefined : x)}
-          >
-            <Card n={x} />
-          </button>
-        ))}
-      </div>
-      {mine && s.phase === 'question' && (
-        <button className="primary" onClick={() => send({ move: 'draw' })}>
-          Kart çek ve geç
-        </button>
+      {s.hand.length > 0 && (
+        <>
+          <div className="handTitle">
+            <b>Elin · {s.hand.length} kart</b>
+            <span>10 her kartla eşleşir</span>
+          </div>
+          <div className="hand">
+            {s.hand.map((x, i) => {
+              const valid = mine && matches(x, top);
+              return (
+                <button
+                  key={i}
+                  className={valid ? 'playable' : mine ? 'blocked' : ''}
+                  disabled={!valid}
+                  aria-label={cardName(x) + (valid ? ' oyna' : '')}
+                  onClick={() => send({ move: 'play', card: x })}
+                >
+                  <Card n={x} />
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
       <details>
-        <summary>Nasıl oynanır?</summary>Aynı rengi veya sayıyı eşleştir. Toplam 10 her renkle oynanır
-        ve ek hamle verir. İlk bitiren ya da kişi başı ortalama 30 hamle sonunda en az kartı kalan
-        kazanır.
+        <summary>Nasıl oynanır?</summary>
+        Ortadaki kartla aynı renkte veya aynı sayıda bir kart oyna. 10 her kartın üstüne konur. Ortada
+        10 varsa istediğin kartı oynarsın. Uygun kartın yoksa bir kart çek ve sıranı geçir. Süre dolarsa
+        otomatik kart çekersin. Elini ilk bitiren kazanır. Oyuncu başına ortalama 30 hamlede oyun
+        bitmezse en az kartı kalan kazanır.
       </details>
     </>
   );

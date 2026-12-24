@@ -377,7 +377,10 @@ export function useGameClient() {
       const nextWaitingLen = normalized.mod?.waitingQueue.length ?? 0;
 
       if (prevMeta) {
-        if (normalized.roomPhase !== prevMeta.roomPhase && normalized.roomPhase !== 'podium') {
+        const game = normalized.activeGame;
+        if (game?.gameId === 'onu' && game.cardCue && nextRoundId !== prevMeta.activeRoundId) {
+          void soundEngine.playCard(game.cardCue);
+        } else if (normalized.roomPhase !== prevMeta.roomPhase && normalized.roomPhase !== 'podium') {
           soundEngine.playWhoosh();
         } else if (nextRoundId && nextRoundId !== prevMeta.activeRoundId) {
           soundEngine.playWhoosh();

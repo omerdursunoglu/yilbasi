@@ -49,11 +49,11 @@ export const GAME_CATALOG: Record<GameId, GameModuleMeta> = {
   },
   onu: {
     id: 'onu',
-    title: 'Onu',
+    title: 'ONU',
     subtitle: 'Kart · 2+ kişi',
     badge: 'Kart',
     description:
-      'İki desteden birine aynı renk veya sayıyı oyna. Toplamı 10 yaparsan bir kez daha oynarsın. Elini ilk bitiren kazanır.',
+      'Ortadaki kartla aynı renkte veya aynı sayıda bir karta dokun. 10 her kartla eşleşir. Elini ilk bitiren kazanır.',
     minPlayers: 2,
     accentHex: '#FAC5B4',
   },
@@ -152,6 +152,7 @@ export interface ArcadePublicState {
   players: { id: string; name: string; alive: boolean; count: number; role?: Role; points: number }[];
   hand: number[];
   piles: number[];
+  cardCue?: 'shuffle' | 'play' | 'draw';
   turn: string;
   drawn: number[];
   log: string[];
